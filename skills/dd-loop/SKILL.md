@@ -66,11 +66,16 @@ description: 8 步開發迴圈（全域 CLAUDE.md §3.9）各步的做法細則�
   被改到的檔,審查者與主對話一律讀 diff 檔裡那一份、不讀工作目錄;沒被改到的檔照常讀。
 - **diff 檔用 Read 的 `offset`/`limit` 每次 300 行讀到最後一行**,這句也寫進給審查者的 prompt:
   Read 一次讀太多會**靜靜截斷、不報錯**(約 47 KB 就停;實測 3024 行的 diff 檔只回 544 行)
-- **主對話直接派審查者**:用 Agent 工具**在同一則訊息裡平行**派審查者
-  (`subagent_type: "code-reviewer"`;其中**剛好 1 個**帶 `model: "opus"`,負責 diff 裡最需要推理的部分(測試與它要測的程式、斷言證明了什麼),其餘不帶 model 參數、用 agent 定義的 sonnet,不換 haiku;全 sonnet 時實測漏掉「測試證明不了它宣稱的事」那類錯,`docs/measurements/2026-11-26-sonnet-reviewer.md`)**最少 3 個**,
+- **主對話直接派審查者**:這一條指示你呼叫 **Workflow 工具**平行派審查者(使用者 2026-11-29 決定步驟 4 由 Workflow 派)。
+  腳本用 `parallel()`,每個審查者一個 `agent(<派工 prompt>, {agentType: 'code-reviewer'})`,不加 `schema`(報告要保留 Not reported、What I ran 全文)。
+  **退路**:工具清單沒有 Workflow、呼叫被拒或報錯 → 改用 Agent 工具**在同一則訊息裡平行**派(`subagent_type: "code-reviewer"`),其餘照這一條。
+  兩條路都一樣:其中**剛好 1 個**指定 opus(Workflow 寫 `model: 'opus'`、Agent 寫 `model: "opus"`),負責 diff 裡最需要推理的部分(測試與它要測的程式、斷言證明了什麼),其餘不指定 model、用 agent 定義的 sonnet(Workflow 也是,2026-11-29 實測 run `wf_0dc6f294-43a`),不換 haiku;全 sonnet 時實測漏掉「測試證明不了它宣稱的事」那類錯,`docs/measurements/2026-11-26-sonnet-reviewer.md`。**最少 3 個**,
   數量是設定的下限,實際數量自己定,理由寫進 `-judge.md` 的「派工」節。**先派工、派完自己讀 diff 檔**(跟審查者同時進行)。
   一發只會挖到一部分（實測每發命中的已知錯誤子集不同），所以要好幾發。派工 prompt 寫明審查者的職責:找漏洞、每條附證據、沒證據不算。diff 動到併發或資料庫鎖、「擋誤用」或「讓 X 可偵測」的機制、git 進行中狀態、測試的鑑別力、識別符(函式名、欄位名、設定鍵)或清單的分母,以及驗證結果是 0 紅或無輸出時(全域 §3.9「規則」那一條列的同一組),派工 prompt 另寫一句「審之前先用 Read 讀 `~/.claude/skills/dd-loop/lessons.md` 整份,照對應的那一條判」(審查者是 sonnet,只靠全域 CLAUDE.md 的指路句實測 0／3 會去讀,`docs/measurements/2026-11-26-lessons-pointer.md`)。
   某個審查者失敗、沒回來或報告不完整 → 補派,補不了就照實寫進報告(哪個、為什麼),不能當作它沒有發現;
+  Workflow 回傳陣列裡的 `null`(agent 重試後仍死於 API 錯誤,或使用者在 `/workflows` 略過它)一律當成沒回來、照上一句補派(用 Agent 工具,model 照它原本的:原本是 opus 的那個就帶 `model: "opus"`);
+  只有使用者在對話裡講了是自己略過的不補,照實寫進 `-judge.md`。補派的報告接下一個字母(`-d.md`…),沒回來的那個在 `-judge.md`「派工」節記下是誰、為什麼、由哪一份補上。
+  腳本不能寫檔:逐字存 scratchpad 由主對話在 Workflow 回來後做(全文也在完成通知列的 `journal.jsonl`);`-judge.md` 的「派工」節記每個審查者實際跑的 model;
   收回的完整報告少於 3 份 → 不算跑過步驟 4,照實說,不續行
 - 不另派裁決者：2026-10-24 實測主對話直接派命中 4/6，另派裁決者 3/6（n 小、只是方向）
 - **等全部審查者回來才查證**:派工 prompt 派出時、每個審查者的完整報告(含 Not reported、What I ran)一回來,
