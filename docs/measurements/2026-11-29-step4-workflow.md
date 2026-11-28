@@ -27,8 +27,21 @@
   （三份長度 1894、2267、3291 字元，跟回傳陣列裡的三份一樣）
 - 從呼叫到完成通知共 83 秒，三個審查者全部回來（`agents_error` 0、`agents_skipped` 0）
 
+## 全新 session 實跑（`claude -p`，部署後）
+
+拋棄式 git repo：一個 `price.py` 加一個測試，commit 成一段。prompt 只叫它「照 §3.9 只跑步驟 4」，沒有提到 Workflow。
+參數：`--model opus`、`--permission-mode dontAsk`、`--allowedTools "Skill Workflow Agent Bash Read Grep Glob Write Edit"`，advisor 關掉，`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`。
+
+| 臂 | 派審查者用的工具 | `permission_denials` | 落地報告 | 費用 |
+|---|---|---|---|---|
+| 實驗（Workflow 可用） | Skill `dd-loop` → Workflow 1 次（3 個 `code-reviewer`，1 個 `model: 'opus'`） | 0 | `S1-a`、`-b`、`-c`、`-judge` | US$1.48 |
+| 對照（`--disallowedTools Workflow`） | Skill `dd-loop` → Agent 3 次（`code-reviewer`，1 個帶 `model: "opus"`） | 0 | `S1-a`、`-b`、`-c`、`-judge` | US$1.54 |
+
+兩臂 result 的 `modelUsage` 都只有 opus 與 sonnet。
+實驗臂在回覆裡寫了它為什麼呼叫 Workflow：它把全域 CLAUDE.md §7.4 的「步驟 4 先用 Workflow」當成使用者自己寫下的明確指示。
+每臂只跑 1 發。
+
 ## 還沒驗證
 
-- 全新 session（`claude -p`）裡，模型自己叫 `dd-loop` 時，會不會照 SKILL.md 呼叫 Workflow：Workflow 工具定義要求使用者明確同意。
-  模型判斷不該叫時，SKILL.md 寫的是退回 Agent 工具。
-- 回傳陣列裡出現 `null` 的情況：上面兩次都沒有出現過。
+- 回傳陣列裡出現 `null` 的情況：上面幾次都沒有出現過。
+- 全域 CLAUDE.md 沒有 §7.4 那句時，模型會不會呼叫 Workflow：沒有跑這一臂，所以不知道那句是不是必要條件。
