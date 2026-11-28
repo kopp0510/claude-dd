@@ -305,7 +305,7 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
   plugin 形式的工具（如 claude-mem，`npx claude-mem install` 走 hooks + plugin 系統）
   列進去檢查會**永遠回報未安裝**，應改列 README 的「推薦第三方 Plugin」段落
 - 可選 MCP 推薦名單比照使用率盤點制：上游 deprecated／改名（如 cipher → byterover-cli，
-  2026-08-11 移除）或本機實際使用紀錄已斷即移除；後繼品未經實證使用不自動遞補
+  2026-08-11 移除；zeabur 因廠商倒閉，2026-11-29 移除）或本機實際使用紀錄已斷即移除；後繼品未經實證使用不自動遞補
 
 - **跑任何 `claude -p` 實驗、或拿另一個 session 當受測對象之前，先 Read `docs/measurements/CLAUDE.md` 整份**，「已知的坑」一節每一條都要看：先部署、先關掉 advisor、權限模式會擋什麼、輸出進 repo 前去識別等（這裡只舉幾項，不是全部）
 - **同一則訊息裡派的幾個 subagent 不一定同時開跑**（prompt 很長時實測一個隔約 75 秒，`docs/measurements/2026-11-15-reviewer-effort.md`；是不是 Claude Code 一般的行為沒查文件）：

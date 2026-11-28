@@ -106,7 +106,6 @@ OPTIONAL_MCP=(
     "context7"
     "sequential-thinking"
     "serena"
-    "zeabur"
     "google-docs"
     "googleDrive"
 )

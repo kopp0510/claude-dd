@@ -20,6 +20,7 @@
 
 ### Changed
 
+- **可選 MCP 拿掉 zeabur（2026-11-29）**：Zeabur 廠商已倒閉。安裝腳本的 `OPTIONAL_MCP` 與兩份 README 的 MCP 可選表都拿掉 zeabur；已經裝在自己機器上的 zeabur MCP 不會被動到，要清請自己用 `claude mcp remove zeabur`（依當初安裝的 scope 帶 `--scope`）。
 - **git 歷史改寫（2026-11-28）**：全部 commit 的作者與提交者、全部 tag 的 tagger 統一成同一個身分，所以每個 commit 編號都變了，tag 也跟著指到新的 commit。repo 檔案裡引用的舊編號已換成新的，只有兩處沒換：本檔已發布區塊裡的編號是改寫前的（CI 不准改已發布區塊），`templates/global/CLAUDE.md` 裡的 `f46d4de` 是範例值。改寫前就 clone 的人要重新 clone，或在沒有未 push 改動時跑 `git fetch origin --force --tags && git reset --hard origin/main`。
 
 ## 1.6.18 — 2026-11-26
