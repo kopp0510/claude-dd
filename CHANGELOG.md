@@ -20,7 +20,7 @@
 
 ### Changed
 
-- **步驟 4 改用 Workflow 工具派審查者（2026-11-29）**：`dd-loop` 的步驟 4 改成呼叫 Claude Code 的 Workflow 工具平行派 `code-reviewer`（剛好 1 個 opus、其餘用 agent 定義的 sonnet，實測 Workflow 不指定 model 時跑的是 sonnet）；工具清單沒有 Workflow、呼叫被拒或報錯時退回原本的 Agent 工具同一則訊息平行派。查證仍由主對話做、報告落地方式不變。全域模板與 `/dd-init` 蓋章區塊的寫法沒變，不跳 `dd-loop-rev`。
+- **步驟 4 改用 Workflow 工具派審查者（2026-11-29）**：`dd-loop` 的步驟 4 改成呼叫 Claude Code 的 Workflow 工具平行派 `code-reviewer`（剛好 1 個 opus、其餘用 agent 定義的 sonnet，實測 Workflow 不指定 model 時跑的是 sonnet）；工具清單沒有 Workflow、模型照工具規則判斷不該呼叫、呼叫被拒或報錯時退回原本的 Agent 工具同一則訊息平行派。查證仍由主對話做、報告落地方式不變。全域模板 §3.9 與 `/dd-init` 蓋章區塊的寫法沒變，不跳 `dd-loop-rev`；全域模板 §7.4 補一句「用哪個工具派照 `dd-loop`」，免得 §7.2「用 Agent 工具派」那列蓋掉它。
 - **可選 MCP 拿掉 zeabur（2026-11-29）**：Zeabur 廠商已倒閉。安裝腳本的 `OPTIONAL_MCP` 與兩份 README 的 MCP 可選表都拿掉 zeabur；已經裝在自己機器上的 zeabur MCP 不會被動到，要清請自己用 `claude mcp remove zeabur`（依當初安裝的 scope 帶 `--scope`）。
 - **git 歷史改寫（2026-11-28）**：全部 commit 的作者與提交者、全部 tag 的 tagger 統一成同一個身分，所以每個 commit 編號都變了，tag 也跟著指到新的 commit。repo 檔案裡引用的舊編號已換成新的，只有兩處沒換：本檔已發布區塊裡的編號是改寫前的（CI 不准改已發布區塊），`templates/global/CLAUDE.md` 裡的 `f46d4de` 是範例值。改寫前就 clone 的人要重新 clone，或在沒有未 push 改動時跑 `git fetch origin --force --tags && git reset --hard origin/main`。
 

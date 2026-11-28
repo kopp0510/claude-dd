@@ -618,7 +618,7 @@ C) 先停下討論
 
 - **§2 零幻覺優先**:skill description 對應 ≠ 跳過事實驗證
 - **§4.2 破壞性指令必先確認**:就算 skill 該觸發,破壞性動作仍要等使用者批准
-- **§3.9 迴圈裡的步驟 3、4**:§7.2 的 `code-simplifier` / `code-reviewer` 兩列照樣適用,但派之前先照 §3.9 呼叫 `dd-loop`
+- **§3.9 迴圈裡的步驟 3、4**:§7.2 的 `code-simplifier` / `code-reviewer` 兩列照樣適用,但派之前先照 §3.9 呼叫 `dd-loop`,用哪個工具派照 `dd-loop`(步驟 4 先用 Workflow)
 
 ### 7.5 強制顯性化(命中 §7.2 時必跑)
 
