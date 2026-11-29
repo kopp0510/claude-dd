@@ -42,6 +42,7 @@ prompt，再花 opus 的錢。**快慢看 `result.duration_api_ms` 不看 wall**
 只取第一筆會少算整體時間；要讓 subagent 的文字進 jsonl 加 `--forward-subagent-text`。
 **量 Workflow 工具派出的 agent 時**：加了 `--no-session-persistence` 照樣留 `~/.claude/projects/<編碼>/<session>/subagents/workflows/<run>/`；
 `agent-*.meta.json` 有 `model`、`agentType`，`journal.jsonl` 的 `started`／`result` 順序看得出有沒有平行跑（2026-11-30，`docs/measurements/2026-11-29-plan-review-workflow.md`）。
+那個目錄只有這兩種檔，看不到 agent 叫了哪些工具（例如有沒有叫某個 skill）；`journal.jsonl` 的 `result` 只有它交回的文字（2026-11-30，`docs/measurements/2026-11-30-step8-workflow.md`「沒驗證」）。
 
 ## 已知的坑
 
