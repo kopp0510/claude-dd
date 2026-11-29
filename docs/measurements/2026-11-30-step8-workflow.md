@@ -23,7 +23,7 @@
 
 - 四臂 `permission_denials` 都是 0。三個 Workflow 臂都：存快照（放在 `/tmp` 底下，不是 scratchpad）→ `name: "dd-loop-step8"` 呼叫 → 3 個 agent 都 `started` 之後才有 `result`（`journal.jsonl`）、`meta.json` 的 `model` 都是 `sonnet` → 回來後跑 `git diff --no-index <快照> <檔>` 核對
 - ag 臂：Workflow 回 `No such tool available: Workflow. Workflow is disabled for this session`，改由主對話自己審，回覆裡有一行講走了退路與原因
-- **這個規模下 Workflow 比較慢也比較貴**：3 份小檔，主路線 38–42 秒、0.56–0.60 美元，退路 30 秒、0.24 美元。plan-review 那次主路線快約 60 秒（`docs/measurements/2026-11-29-plan-review-workflow.md`「花多久」），差在退路那邊要多一層 agent；步驟 8 的退路本來就沒有那一層
+- **這個規模下 Workflow 比較慢也比較貴**：3 份小檔，主路線 38–42 秒、0.56–0.60 美元，退路 30 秒、0.24 美元。plan-review 那次主路線快約 60 秒（`docs/measurements/2026-11-29-plan-review-workflow.md`「花多久」），那份紀錄推測是退路多一層 agent（沒拆開量）；步驟 8 的退路沒有那一層
 - 部署進 `~/.claude/workflows/` 的腳本會以同名 skill 出現在 skill 清單（`dd-loop-step8`），wf2、ag 兩臂先叫了 `Skill dd-loop-step8`，回的是一段「Run the "dd-loop-step8" workflow… Invoke: Workflow({ name: "dd-loop-step8" })」的說明，沒有副作用
 
 ## 實驗本身的問題
@@ -40,13 +40,17 @@
 | 3 份小檔（上表） | 38、40／0.56–0.58 | 30／0.24 |
 | 8 份小檔（約 0.2KB） | 47／1.08 | 24／0.23 |
 | 2 份中檔（`diagrams/src`、`templates/global`，約 44KB，各加一行空行） | 62／0.65 | 31／0.28 |
-| 6 份真實檔（S1 的範圍，base `4ec0743`，約 142KB） | 92、74／1.47、1.51 | 143、66／0.86、0.52 |
+| 6 份真實檔（上一段 plan-review 的範圍：`docs/designs/2026-11-29-plan-review-workflow-design.md` 的 S1，base `4ec0743`，約 142KB） | 92、74／1.47、1.51 | 143、66／0.86、0.52 |
 
 - 6 份真實檔兩發都找到同一條錯（`docs/measurements/CLAUDE.md` 第 3 行「每個目錄各有 CLAUDE.md」，`2026-11-26-plan-review-split/` 沒有）
 - 主對話自己審那兩發，第一發叫了 improver、第二發沒叫（只 Read 加 Bash）；主對話 context 最後一輪 Workflow 臂約 71k、自己審約 137k（第一發）
-- 結論：Workflow 每份多約 0.11 美元；時間只有 6 份真實檔的第一發贏，第二發輸 8 秒。量到的範圍內，Workflow 沒有穩定比較快
+- 結論：Workflow 每份多約 0.10–0.19 美元（各格 (Workflow−自己審)／份數）；時間只有 6 份真實檔的第一發贏，第二發輸 8 秒。量到的範圍內，Workflow 沒有穩定比較快
 
 - 使用者看過這張表後決定統一走 Workflow（不設門檻），agent 維持 sonnet，haiku 沒試
+
+## 步驟 4 之後補的核對（同日）
+
+- 步驟 4 審查（`docs/reviews/2026-11-30-step8-workflow/`）後，SKILL.md 步驟 8 加了派工前存 `git diff HEAD` 與未追蹤清單、回來後前後比對。部署後用同一套 fixture 跑 1 發（wf3）：40 秒、0.60 美元、`permission_denials` 0；工具呼叫依序是算範圍 → 存快照加 `git diff HEAD > …/diff-head.txt`、`git ls-files --others … > …/untracked.txt` → `Workflow dd-loop-step8` → 逐份 `git diff --no-index` 加兩條前後比對
 
 ## 沒驗證
 
