@@ -53,6 +53,8 @@ source ./install-dd-pipeline.sh
 [ -x "$SANDBOX/.claude/scripts/dd-stop.sh" ]
 [ "$(ls "$SANDBOX"/.claude/output-styles/*.md | wc -l)" -eq "${#DD_OUTPUT_STYLES[@]}" ]
 grep -qx 'name: ADHD' "$SANDBOX/.claude/output-styles/adhd.md"
+# skill 附帶的 Workflow 腳本另外放進 workflows/（Workflow 工具的 name 只認那裡）
+cmp -s skills/plan-review/review.workflow.js "$SANDBOX/.claude/workflows/plan-review.review.workflow.js"
 echo "✅ 首次安裝部署內容正確"
 
 # 冪等：重跑不得改動內容、不得產生備份
@@ -92,10 +94,13 @@ echo "✅ 非互動 uninstall 預設取消，未誤刪"
 UN_SANDBOX=$(mktemp -d "$WORK/un.XXXXXX")
 HOME="$UN_SANDBOX" ./install-dd-pipeline.sh < /dev/null
 printf -- '---\nname: Mine\n---\n' > "$UN_SANDBOX/.claude/output-styles/mine.md"
+printf 'export const meta = { name: "mine", description: "x" }\nreturn 1\n' > "$UN_SANDBOX/.claude/workflows/mine.js"
 HOME="$UN_SANDBOX" ./install-dd-pipeline.sh --uninstall --yes < /dev/null
 [ ! -e "$UN_SANDBOX/.claude/output-styles/adhd.md" ]
 [ -f "$UN_SANDBOX/.claude/output-styles/mine.md" ]
-echo "✅ uninstall --yes 移除 adhd.md、保留使用者自己的風格檔"
+[ ! -e "$UN_SANDBOX/.claude/workflows/plan-review.review.workflow.js" ]
+[ -f "$UN_SANDBOX/.claude/workflows/mine.js" ]
+echo "✅ uninstall --yes 移除 adhd.md 與部署的 workflow 腳本、保留使用者自己的風格檔與 workflow"
 
 # ---------------------------------------------------------------------------
 # 以下各組：T1–T9 在 2026-11-14 補上（碰設定檔、備份與完成訊息的路徑），T10 在 2026-11-15 補上（環境檢查的自動壓縮視窗那一行），

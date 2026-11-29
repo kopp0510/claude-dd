@@ -80,6 +80,9 @@ repo 只保留**有實證使用紀錄**的元件，全部預設部署；清單�
    （2026-10-30 dd-loop 的「US$5.13」被換成 repo 路徑）。金額寫「美元」；shell 範例裡的 `$0`／`$1` 要實測會不會被換。
    自查：`grep -rn '\$[0-9]' skills/*/SKILL.md commands/*.md`
 
+8. skill 要附 Workflow 腳本時放成 `skills/<名字>/<檔名>.workflow.js`：安裝腳本的 `install_skill_workflows()` 另外複製到 `~/.claude/workflows/<名字>.<檔名>.workflow.js`，
+   SKILL.md 用 `name`（腳本的 `meta.name`）叫它。不要寫成用 `scriptPath` 叫 skills 底下那份：Workflow 工具不收工作目錄以外的檔（2026-11-30 實測，`skills/plan-review/CLAUDE.md`）
+
 ### Skill hook 路徑規範（強制）
 
 skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd 解析的路徑：

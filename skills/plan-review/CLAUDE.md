@@ -1,11 +1,12 @@
 # skills/plan-review
 
-`SKILL.md` 第 2 步的主路線是主對話用 Workflow 工具的 `scriptPath` 跑 `review.workflow.js`；退路是 `SKILL.md` 寫的 Agent 裁決者。
+`SKILL.md` 第 2 步的主路線是主對話用 Workflow 工具的 `name: "plan-review"` 跑 `review.workflow.js`；退路是 `SKILL.md` 寫的 Agent 裁決者。
 設計與實測：`docs/designs/2026-11-29-plan-review-workflow-design.md`、`docs/measurements/2026-11-29-plan-review-workflow.md`。
 
 ## review.workflow.js
 
-部署後在 `~/.claude/skills/plan-review/review.workflow.js`（安裝腳本整個 skill 目錄 `cp -r`）。流程：
+部署兩份：整個 skill 目錄 `cp -r` 到 `~/.claude/skills/plan-review/`，另外 `install_skill_workflows()` 把它複製成使用者層 workflows 目錄的 `plan-review.review.workflow.js`（skill 目錄裡每個 `*.workflow.js` 都這樣放，檔名前面加 skill 名）。
+主對話叫的是後者：`name` 認腳本的 `meta.name`、不認檔名（2026-11-30 實測），`scriptPath` 不收工作目錄以外的檔，skills 底下那份叫不到。改 `meta.name` 要連 `SKILL.md` 第 2 步一起改。流程：
 檢查 args → 平行派 haiku 審查者（Review）→ 一個 opus 做讀檔檢查（Check，`schema` 回每個代號過不過）→ 沒過的重派一次、代號加 `b` → 有效不足 3 個補派新代號一次 →
 仍不足 3 個就不派裁決者、回 `無法判定` → 一個 opus 裁決者（Judge）查證、下結論。腳本只 `return` 裁決報告字串，審查者報告不進主對話（在 workflow 的 `journal.jsonl`）。
 

@@ -8,7 +8,7 @@ export const meta = {
   ],
 }
 
-// 由 skills/plan-review/SKILL.md 第 2 步呼叫（scriptPath）。範本文字只在 SKILL.md，這裡只填欄位、叫 agent 去讀那一段。
+// 由 skills/plan-review/SKILL.md 第 2 步用 name 呼叫（認的是下面 meta.name，改名要連 SKILL.md 一起改）。範本文字只在 SKILL.md，這裡只填欄位、叫 agent 去讀那一段。
 // args：{ pack, lines, round, root, skill, reviewers: [{ code, direction }] }，欄位說明見同目錄 CLAUDE.md。
 
 const MAX = 6

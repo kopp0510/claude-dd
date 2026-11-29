@@ -16,8 +16,8 @@
 ## 開工前的實測（2026-11-29，Claude Code 2.1.332，`claude -p`，haiku，各 1 發）
 
 - Agent 派出的 general-purpose subagent 叫不到 Workflow：`ToolSearch select:Workflow` 回 `No matching deferred tools found`；主 session 自己叫得到
-- 主 session 用 `scriptPath` + `args` 叫 Workflow 成功，這一發沒有載入 `workflow-authoring`；自己寫 inline script 的那一發先載入了它（17,269 字元）
-- `--permission-mode plan` 下主 session 照樣能用 `scriptPath` 叫 Workflow
+- 主 session 用 `scriptPath` + `args` 叫 Workflow 成功（腳本放在 cwd 裡；部署路徑會被拒，見下方 S1-7 實測），這一發沒有載入 `workflow-authoring`；自己寫 inline script 的那一發先載入了它（17,269 字元）
+- `--permission-mode plan` 下主 session 照樣能用 `scriptPath` 叫 Workflow（同上，腳本在 cwd 裡）
 - Workflow 完成通知的 `<result>` 就是腳本 `return` 的值（GlucoHub S124 那場的紀錄）
 
 ## 計畫
@@ -26,6 +26,8 @@
 預估 1 個功能段落（一圈 8 步迴圈）。
 
 ## 做法
+
+> 2026-11-30 S1-7 實測後改：做法 1、2 的「`scriptPath` 指向部署後的檔」改成安裝腳本把腳本放進 `~/.claude/workflows/`、主對話用 `name: "plan-review"` 呼叫（使用者選的，理由見 S1-7 實測）。
 
 1. 新增 `skills/plan-review/review.workflow.js`（整個 skill 目錄會被 cp -r 部署，不必改部署陣列）。主對話用 Workflow 工具的 `scriptPath` 指向部署後的檔（`~/.claude/skills/plan-review/review.workflow.js` 展開成絕對路徑）、`args` 傳：審查包路徑、行數、輪次、根目錄、審查者清單（代號＋方向，由主對話照現行「段落數 → 人數與方向」規則算好，含「超過 6 個就把相鄰的段併給同一個審查者」）、SKILL.md 的絕對路徑。
    腳本流程：
@@ -111,3 +113,4 @@ S1-7 實測（2026-11-30，2.1.332；`claude -p` 主 session 用 sonnet，demo �
 - 退路：拿掉 Workflow（agent）、plan mode（plan）兩發都走退路、告知、抓到漏改
 - 重派與補派（本 session 直接用 `scriptPath` 跑副本）：R3 叫它不引檔 → 讀檔檢查沒過 → R3b 重派仍沒過 → 補派 R4 → 有效 3 個 → 裁決 `不通過（1 條重大）`；9 個 agent
 - 參數不合法兩發見 S1-2 的 commit
+- 使用者選改部署成具名 workflow（2026-11-30）：安裝腳本放進 `~/.claude/workflows/`、SKILL.md 改用 `name`。wfC、wfD 兩發都走主路線、抓到漏改；逐發數字與沒驗證的分支見 `docs/measurements/2026-11-29-plan-review-workflow.md`

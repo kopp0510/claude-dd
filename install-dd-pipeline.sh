@@ -31,6 +31,7 @@ AGENTS_DIR="$CLAUDE_DIR/agents"
 SKILLS_DIR="$CLAUDE_DIR/skills"
 SCRIPTS_DIR="$CLAUDE_DIR/scripts"
 OUTPUT_STYLES_DIR="$CLAUDE_DIR/output-styles"
+WORKFLOWS_DIR="$CLAUDE_DIR/workflows"       # skill 附帶的 Workflow 腳本（見 install_skill_workflows）
 
 # Skills 部署清單（使用率盤點制：只保留實證常用的元件，其餘刪除、git 歷史可回溯）
 # 註：原 misc 桶（11 skills / 5 NS commands）與 deprecated 桶（34 skills /
@@ -800,7 +801,32 @@ install_builtin_skills() {
         fi
     done
 
+    install_skill_workflows
     echo ""
+}
+
+# skill 目錄裡的 *.workflow.js 另外複製到 ~/.claude/workflows/<skill>.<檔名>，讓 Workflow 工具用 name 叫得到。
+# Workflow 的 scriptPath 不收工作目錄以外的檔（2026-11-30 實測），留在 skills/ 底下的那份叫不到；
+# name 認的是腳本 meta.name，不是檔名（同日實測），檔名前面加 skill 名只是免得不同 skill 的同名檔互蓋
+install_skill_workflows() {
+    local skill f target
+    for skill in "${BUILTIN_SKILLS[@]}"; do
+        for f in "$SCRIPT_DIR/skills/$skill"/*.workflow.js; do
+            [ -f "$f" ] || continue
+            mkdir -p "$WORKFLOWS_DIR"
+            target="$WORKFLOWS_DIR/$skill.$(basename "$f")"
+            if [ ! -f "$target" ]; then
+                cp "$f" "$target"
+                echo -e "└── workflow $skill.$(basename "$f"): ${GREEN}已安裝（新）${NC}"
+            elif cmp -s "$f" "$target"; then
+                echo -e "└── workflow $skill.$(basename "$f"): ${YELLOW}已是最新${NC}"
+            else
+                backup_before_overwrite "workflows" "$target"
+                cp "$f" "$target"
+                echo -e "└── workflow $skill.$(basename "$f"): ${GREEN}已更新${NC}"
+            fi
+        done
+    done
 }
 
 # 檢查內建 Agents（僅檢查，不安裝）
@@ -1373,7 +1399,7 @@ uninstall() {
     echo "即將移除以下內容（本 repo 部署過的項目；更早的 misc/deprecated 部署請先依 UPGRADING.md 清理）："
     echo "├── ~/.claude/commands/ 中的 ${#ALL_DD_COMMANDS[@]} 個 DD Commands 與 ${#ALL_NS_COMMANDS[@]} 個命名空間 Commands"
     echo "├── ~/.claude/templates/dd/（舊版部署殘留；現行版本已不再部署文件模板）"
-    echo "├── ~/.claude/skills/ 中的 ${#ALL_SKILLS[@]} 個內建 skill"
+    echo "├── ~/.claude/skills/ 中的 ${#ALL_SKILLS[@]} 個內建 skill（連同它們放到 ~/.claude/workflows/ 的 Workflow 腳本）"
     echo "├── ~/.claude/agents/ 中的 ${#ALL_AGENTS[@]} 個內建 agent"
     echo "├── ~/.claude/scripts/ 中的 ${#DD_SCRIPTS[@]} 個輔助腳本（含 pre-commit gate — 移除後各專案掛著的 hook 會失效）"
     local style_list
@@ -1416,9 +1442,10 @@ uninstall() {
             rm -f "$OUTPUT_STYLES_DIR/$s"
         done
 
-        # 僅移除 ALL_SKILLS 列表中的 skill（不動使用者自己的）
+        # 僅移除 ALL_SKILLS 列表中的 skill（不動使用者自己的），連同它部署到 workflows/ 的腳本
         for skill in "${ALL_SKILLS[@]}"; do
             rm -rf "${SKILLS_DIR:?}/$skill"
+            rm -f "$WORKFLOWS_DIR/$skill."*.workflow.js
         done
 
         # 僅移除 ALL_AGENTS 列表中的 agent（不動使用者自己的）

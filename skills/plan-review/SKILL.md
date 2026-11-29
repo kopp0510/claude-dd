@@ -47,9 +47,9 @@ allowed-tools: Workflow, Agent, Read, Grep, Glob, Bash
 ### 2. 派審查與裁決
 
 **主路線：Workflow。** 這一條指示你呼叫 **Workflow 工具**。全域 CLAUDE.md §7.4 那句「使用者同意步驟 4 與 plan-review 用 Workflow 工具派審查者」就是 Workflow 工具要的「使用者明確同意」，照它呼叫、不用再問。
-腳本部署在 `~/.claude/skills/plan-review/review.workflow.js`，但 Workflow 工具的 `scriptPath` 不收工作目錄以外的檔（2026-11-30 實測：`scriptPath must be a script path this tool returned, or a file you can already read`；先 Read 過也一樣）。
-所以先用 Bash 把它複製到第 1 步放審查包的那個目錄（`cp ~/.claude/skills/plan-review/review.workflow.js <審查包所在目錄>/`），再把 `scriptPath` 設成那份副本的絕對路徑（同一天實測放 scratchpad 收得下）。
-不必載入 `workflow-authoring`。**不要把腳本內容貼進 Workflow 的 `script` 參數**：整份腳本會進主對話的 context 兩次，主對話省下的就沒了；`scriptPath` 被拒就走下面的退路。`args` 照下面填（欄位說明在本目錄的 `CLAUDE.md`）：
+呼叫時只給 `name: "plan-review"` 與 `args`，**不給 `script`、也不給 `scriptPath`**：安裝腳本把本目錄的 `review.workflow.js` 另外放進 Claude Code 使用者層的 workflows 目錄，`name` 叫得到它（2026-11-30 實測）。
+部署在本目錄的那份不能用 `scriptPath` 叫：工具不收工作目錄以外的檔（同日實測：`scriptPath must be a script path this tool returned, or a file you can already read`；先 Read 過也一樣；`claude -p` 裡複製到 scratchpad 照樣被拒）。
+不必載入 `workflow-authoring`、不要自己寫 script，也**不要把腳本內容貼進 `script` 參數**：整份腳本會進主對話的 context 兩次，主對話省下的就沒了。`args` 照下面填（欄位說明在本目錄的 `CLAUDE.md`）：
 
 - `pack`：第 1 步寫的審查包絕對路徑；`lines`：`wc -l` 數到的行數
 - `round`：輪次（`1`、`2`、`3`、`3C`）；`root`：專案根目錄的絕對路徑
@@ -60,7 +60,7 @@ allowed-tools: Workflow, Agent, Read, Grep, Glob, Bash
 沒有逾時機制：使用者問進度就照實說「還在跑」；使用者說不等了，就當成沒跑成（第 5 步）。
 回傳是 `null`、不是字串、或沒有【結論】→ 當成沒跑成（第 5 步）；有【結論】就照第 3 步判。
 
-**退路**（只有下面五種情況）：第 1 步沒寫成審查包、工具清單沒有 Workflow、全域 CLAUDE.md 沒有上面那句同意、那句在但你照 Workflow 工具的規則仍判斷不能呼叫、呼叫被拒或報錯。
+**退路**（只有下面五種情況）：第 1 步沒寫成審查包、工具清單沒有 Workflow、全域 CLAUDE.md 沒有上面那句同意、那句在但你照 Workflow 工具的規則仍判斷不能呼叫、呼叫被拒或報錯（含 `Workflow "plan-review" not found`：安裝版本太舊，告知時順便請使用者重跑 `./install-dd-pipeline.sh --force`）。
 走了退路就在這一輪的最後一則訊息用一行告訴使用者走了退路、是哪一種情況（第三種要引出你依據的那句 Workflow 規則原文；第二種要附上缺的那句，使用者補進 `~/.claude/CLAUDE.md` §7.4 就會改走 Workflow）。
 
 退路派裁決者，用 Agent 工具：`subagent_type: "general-purpose"`、`model: "opus"`，prompt 用下面的「裁決者範本」。
