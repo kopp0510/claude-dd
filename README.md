@@ -219,7 +219,7 @@ If those trade-offs still sound worse than the problem you have, use a single ro
 | design-brainstorm | Socratic design dialogue — look facts up yourself, only ask the human about decisions |
 | frontend-design | Frontend visual design |
 | gate-guard | Hook-only plugin (no skill): stops Claude from bypassing the `CLAUDE.md` gate with `git commit --no-verify` / `-n` / `-c core.hooksPath=` (turning hooks off beforehand with `git config core.hooksPath` is not caught) |
-| plan-review | Adversarial plan review — an adjudicator (Opus) sends 3+ reviewers (haiku) to attack the plan, then keeps only the criticism that checks out |
+| plan-review | Adversarial plan review — 3+ reviewers (haiku) attack the plan in parallel through a Workflow script, then an adjudicator (Opus) keeps only the criticism that checks out |
 | security-audit | Security guidance and vulnerability review; the full-audit workflow (reconnaissance → coverage-led hunting waves → independent validation → report artifacts) runs only on an explicit audit request (vendored from [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill), user-invoked — run it with `/security-audit`) |
 | self-improving-agent | Memory auditing and knowledge distillation |
 | task-planner | Feature-increment planning, with the progress table written into the design doc |

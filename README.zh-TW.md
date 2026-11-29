@@ -230,7 +230,7 @@ gate 要求的是「每個含程式碼的目錄一份 `CLAUDE.md`」，而不是
 | design-brainstorm | 蘇格拉底式設計對話（事實自己查、決策才問人） |
 | frontend-design | 前端視覺設計 |
 | gate-guard | 只有 hook、沒有 skill 的 plugin：擋 Claude 用 `git commit --no-verify`／`-n`／`-c core.hooksPath=` 繞過 CLAUDE.md gate（先用 `git config core.hooksPath` 把 hook 關掉的擋不到） |
-| plan-review | 計畫的對抗式審查：裁決者（Opus）派至少 3 個審查者（haiku）猛攻，只留查證屬實的批評 |
+| plan-review | 計畫的對抗式審查：用 Workflow 腳本平行派至少 3 個審查者（haiku）猛攻，裁決者（Opus）只留查證屬實的批評 |
 | security-audit | 安全問答與漏洞審查；只有明確要求稽核時才跑完整流程（偵察 → 依覆蓋清單分波找漏洞 → 逐條獨立驗證 → 產出報告檔）（vendored 自 [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)，user-invoked，用 `/security-audit` 叫） |
 | self-improving-agent | 記憶審計與知識沉澱 |
 | task-planner | 功能段落規劃，進度表寫進設計文件 |

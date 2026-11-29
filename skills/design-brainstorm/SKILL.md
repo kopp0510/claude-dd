@@ -18,7 +18,8 @@ allowed-tools: Read, Grep, Glob, Bash, Write, Agent, AskUserQuestion
 plan mode 由 harness 擋住所有寫入，還在 plan mode 裡就跑第 6 步的 `Write`，那次寫檔會被擋下來。
 `ExitPlanMode` 是 harness 的批准，拿不掉，使用者按一次。
 
-- plan mode 裡照樣派 `general-purpose` 的裁決者：plan mode 的系統提示會說規劃階段只用 Explore subagent，
+- plan mode 裡寫不成 plan-review 的審查包（2026-11-30 `claude -p --permission-mode plan` 實測，受測 session 照 plan mode 的系統提示不寫計畫檔以外的檔），
+  所以 plan-review 走它第 2 步的退路、照貼：照樣派 `general-purpose` 的裁決者。plan mode 的系統提示會說規劃階段只用 Explore subagent，
   那是文字指示、不擋（2026-10-24 用 `claude -p --permission-mode plan` 實測巢狀派工成功），而 Explore 不能再派審查者
 - `ExitPlanMode` 被拒 → 留在 plan mode 照回饋改；改到設計內容就接續原本的輪次回 `plan-review` 再送一輪；
   已經是第 3 輪（含確認輪）、或先前選了「不審直接交」就不再送，把「因為你的回饋改了哪裡」列給使用者後再送 `ExitPlanMode`。只改措辭就直接再送 `ExitPlanMode`
