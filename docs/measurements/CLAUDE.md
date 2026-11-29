@@ -40,6 +40,8 @@ prompt，再花 opus 的錢。**快慢看 `result.duration_api_ms` 不看 wall**
 沒有時間；subagent 的訊息靠 `parent_tool_use_id != null` 認（每則有 `timestamp`）；**父 session 會有兩筆
 `result`**（`result_index` 0 與 1 —— subagent 在背景跑，父層先結束一輪、它完成後再被喚起），
 只取第一筆會少算整體時間；要讓 subagent 的文字進 jsonl 加 `--forward-subagent-text`。
+**量 Workflow 工具派出的 agent 時**：加了 `--no-session-persistence` 照樣留 `~/.claude/projects/<編碼>/<session>/subagents/workflows/<run>/`；
+`agent-*.meta.json` 有 `model`、`agentType`，`journal.jsonl` 的 `started`／`result` 順序看得出有沒有平行跑（2026-11-30，`docs/measurements/2026-11-29-plan-review-workflow.md`）。
 
 ## 已知的坑
 
@@ -82,3 +84,5 @@ prompt，再花 opus 的錢。**快慢看 `result.duration_api_ms` 不看 wall**
   同一份檔放到平常工作的專案底下的子目錄當 cwd 就載入了（連同上層目錄的 CLAUDE.md）。是 scratchpad 那個位置被排除、還是那個目錄沒被信任，沒查。
   要比兩版全域模板：兩臂各一個專案底下的子目錄、模板存成 `CLAUDE.md`，加 `--setting-sources project` 排掉使用者層那份；跑之前先照貼驗一次兩臂各只有自己那一版
   （`docs/measurements/2026-11-19-global-6.2-retry.md`）。`--append-system-prompt-file` 送得進去，但那是 system prompt，不是 CLAUDE.md 的管道。
+  `--setting-sources project,local` 會連使用者層的 skill 與 `~/.claude/workflows/` 一起排掉（回 `Unknown skill`），要測的 skill 得複製進專案的 `.claude/skills/`；
+  它也擋不住模型用 Bash 讀磁碟上的 `~/.claude/CLAUDE.md`，要模擬「全域檔沒有某句」得換 HOME（`docs/measurements/2026-11-29-plan-review-workflow.md`）。
