@@ -21,8 +21,8 @@ args 欄位（主對話照 `SKILL.md` 第 2 步填）：
 
 ## 維護規則
 
-- 審查者範本、讀檔檢查、查證與結論的文字**只在 `SKILL.md` 一處**。`review.workflow.js` 只填欄位，叫 agent 去讀 `SKILL.md` 的哪一段（用段落標題定位：【審查者範本】到「（審查者範本到此結束）」、【第二步：查證】的第一段、【第二步：查證】到【最終報告格式】結尾）。
-  改了這幾個標題或那兩句起訖句，`review.workflow.js` 裡引用它們的字串要一起改：`grep -n '【\|「' skills/plan-review/review.workflow.js`
+- 審查者範本、讀檔檢查、查證與結論的文字**只在 `SKILL.md` 一處**。`review.workflow.js` 只填欄位，叫 agent 去讀 `SKILL.md` 的哪一段（用段落標題定位：【審查者範本】到「（審查者範本到此結束）」、【第二步：查證】的第一段、「再對**每一條**批評做對抗驗證」那一行到【最終報告格式】結尾）。
+  改了這幾個標題或起訖句，`review.workflow.js` 裡引用它們的字串要一起改：`grep -n '【\|「' skills/plan-review/review.workflow.js`
 - 驗語法：腳本有頂層 `return`，`node --check` 不能直接跑。包成 async 函式再查：
   `sed -e 's/^export const meta/const meta/' skills/plan-review/review.workflow.js | { echo '(async () => {'; cat; echo '})'; } > <scratchpad>/wf-check.js && node --check <scratchpad>/wf-check.js`
 - 腳本裡不能用 `Date.now()`、`Math.random()`、檔案系統（Workflow 工具的限制）
