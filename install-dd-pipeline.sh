@@ -1467,6 +1467,7 @@ uninstall() {
 # 建立 / 比對全域 CLAUDE.md
 create_global_claude_md() {
     print_step "7/7" "檢查全域 CLAUDE.md"
+    echo -e "├── ${CYAN}模板 §7.4 有一句「使用者同意步驟 4 用 Workflow 工具派審查者」：裝了就算同意；不同意就保留自己的版本（選 k、不要用 --force）並刪掉那句${NC}"
 
     local source="$SCRIPT_DIR/templates/global/CLAUDE.md"
     local target="$CLAUDE_DIR/CLAUDE.md"
