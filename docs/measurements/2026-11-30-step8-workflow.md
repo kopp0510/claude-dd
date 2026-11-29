@@ -31,8 +31,23 @@
 - `svc/a` 那行「未 commit 的改動」`- 程式碼放 src/。` 我當成正確內容，但 `svc/a/` 底下沒有 `src/`，wf1、wf2、doc 的 agent 都把它當錯改掉（ag 也改了）。所以「未 commit 的改動有沒有保留」這一項判不出來；快照比對本身有跑、改動都限在那一份檔
 - wf2 的 `svc/b`、doc 的 `svc/a` 沒改：agent 判斷找不到正確值。主對話都有把它列出來
 
+## 補量：範圍大小（同日，使用者選「份數多才用 Workflow」之後）
+
+同一支 `run.sh`，每格 1 發（真實那格 2 發）；小檔臂是 `mk8.sh` 產的 8 份一行檔，真實與中間臂是本 repo 的 clone（checkout `2f62243`）。
+
+| 範圍 | Workflow 秒／美元 | 主對話自己審 秒／美元 |
+|---|---|---|
+| 3 份小檔（上表） | 38、40／0.56–0.58 | 30／0.24 |
+| 8 份小檔（約 0.2KB） | 47／1.08 | 24／0.23 |
+| 2 份中檔（`diagrams/src`、`templates/global`，約 44KB，各加一行空行） | 62／0.65 | 31／0.28 |
+| 6 份真實檔（S1 的範圍，base `4ec0743`，約 142KB） | 92、74／1.47、1.51 | 143、66／0.86、0.52 |
+
+- 6 份真實檔兩發都找到同一條錯（`docs/measurements/CLAUDE.md` 第 3 行「每個目錄各有 CLAUDE.md」，`2026-11-26-plan-review-split/` 沒有）
+- 主對話自己審那兩發，第一發叫了 improver、第二發沒叫（只 Read 加 Bash）；主對話 context 最後一輪 Workflow 臂約 71k、自己審約 137k（第一發）
+- 結論：Workflow 每份多約 0.11 美元；時間只有 6 份真實檔的第一發贏，第二發輸 8 秒。量到的範圍內，Workflow 沒有穩定比較快
+
 ## 沒驗證
 
 - agent 有沒有真的用 Skill 叫 `claude-md-improver`、doc 臂有沒有改讀 `writing.md`：`--no-session-persistence` 下 workflow 只留 `meta.json` 與 `journal.jsonl`，沒有 agent 的工具紀錄。開工前那一發（設計文件「開工前的實測」）證明 agent 叫得到 improver
-- 範圍大（十幾份以上）時的時間差
+- 十幾份以上、總量超過 142KB 時的時間差
 - 「全域 CLAUDE.md 沒有同意句」那種退路
