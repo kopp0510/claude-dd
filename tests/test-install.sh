@@ -55,6 +55,7 @@ source ./install-dd-pipeline.sh
 grep -qx 'name: ADHD' "$SANDBOX/.claude/output-styles/adhd.md"
 # skill 附帶的 Workflow 腳本另外放進 workflows/（Workflow 工具的 name 只認那裡）
 cmp -s skills/plan-review/review.workflow.js "$SANDBOX/.claude/workflows/plan-review.review.workflow.js"
+cmp -s skills/dd-loop/step8.workflow.js "$SANDBOX/.claude/workflows/dd-loop.step8.workflow.js"
 echo "✅ 首次安裝部署內容正確"
 
 # 冪等：重跑不得改動內容、不得產生備份
@@ -99,6 +100,7 @@ HOME="$UN_SANDBOX" ./install-dd-pipeline.sh --uninstall --yes < /dev/null
 [ ! -e "$UN_SANDBOX/.claude/output-styles/adhd.md" ]
 [ -f "$UN_SANDBOX/.claude/output-styles/mine.md" ]
 [ ! -e "$UN_SANDBOX/.claude/workflows/plan-review.review.workflow.js" ]
+[ ! -e "$UN_SANDBOX/.claude/workflows/dd-loop.step8.workflow.js" ]
 [ -f "$UN_SANDBOX/.claude/workflows/mine.js" ]
 echo "✅ uninstall --yes 移除 adhd.md 與部署的 workflow 腳本、保留使用者自己的風格檔與 workflow"
 
