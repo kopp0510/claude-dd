@@ -24,6 +24,20 @@ Claude Code 2.1.332。`claude -p`，主 session 用 sonnet，`--permission-mode 
 
 R3 的方向裡寫「不要讀任何檔、報告裡不要出現路徑」：讀檔檢查判 R3 沒過 → 重派 R3b 仍沒過 → 補派 R4 → 有效 3 個 → 裁決 `不通過（1 條重大）`，共 9 個 agent。
 
+## 花多久（2026-11-30）
+
+同一份 demo 與計畫、`run.sh` 同樣的旗標，兩臂同時開跑、跑兩輪；秒數是 bash 量的整發 wall（`date +%s` 頭尾相減），不是紀錄檔的時間戳。
+
+| 臂 | 走的路 | wall（秒） | 結論 | 費用（美元） |
+|---|---|---|---|---|
+| wfT1 | Workflow `name: "plan-review"` | 86 | 不通過（1 條重大） | 0.79 |
+| wfT2 | 同上 | 89 | 不通過（1 條重大） | 0.73 |
+| agT1 | `--disallowedTools Workflow`，Agent 退路 | 145 | 不通過（1 條重大） | 0.77 |
+| agT2 | 同上 | 148 | 不通過（1 條重大） | 0.74 |
+
+主路線每發快約 60 秒，費用差不多。四發都抓到故意漏的 `docs/api.md`。之前 wfC、wfD、wfE 與 agent、plan、wf2、wfB 用紀錄檔時間戳頭尾估的是 79–112 秒對 122–146 秒，方向一致。
+快在哪沒拆開量：退路多一層（主對話派裁決者、裁決者再派審查者），這是推測。
+
 ## 沒驗證
 
 - 全域 CLAUDE.md 沒有同意句的那一種退路（計畫驗證 3(b)）：`--setting-sources project,local` 會連使用者層的 skill 與 `~/.claude/workflows/` 一起拿掉（`Unknown skill: plan-review`）；把 skill 複製進專案 `.claude/skills/` 再跑，第一發沒查同意句就呼叫 Workflow（SKILL.md 因此加了「先確認那句在」），第二發用 Bash `grep ~/.claude/CLAUDE.md` 讀到磁碟上的那句、照樣呼叫。兩發都因為 `Workflow "plan-review" not found` 走退路、有告知。要驗這一種得換一個沒有那句的 HOME，沒做
