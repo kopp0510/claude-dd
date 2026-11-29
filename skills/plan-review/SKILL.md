@@ -47,7 +47,9 @@ allowed-tools: Workflow, Agent, Read, Grep, Glob, Bash
 ### 2. 派審查與裁決
 
 **主路線：Workflow。** 這一條指示你呼叫 **Workflow 工具**。全域 CLAUDE.md §7.4 那句「使用者同意步驟 4 與 plan-review 用 Workflow 工具派審查者」就是 Workflow 工具要的「使用者明確同意」，照它呼叫、不用再問。
-腳本已在部署路徑 `~/.claude/skills/plan-review/review.workflow.js`，用 `scriptPath` 呼叫（寫絕對路徑，`~` 展開成家目錄），不必載入 `workflow-authoring`、不要自己寫 script。`args` 照下面填（欄位說明在本目錄的 `CLAUDE.md`）：
+腳本部署在 `~/.claude/skills/plan-review/review.workflow.js`，但 Workflow 工具的 `scriptPath` 不收工作目錄以外的檔（2026-11-30 實測：`scriptPath must be a script path this tool returned, or a file you can already read`；先 Read 過也一樣）。
+所以先用 Bash 把它複製到第 1 步放審查包的那個目錄（`cp ~/.claude/skills/plan-review/review.workflow.js <審查包所在目錄>/`），再把 `scriptPath` 設成那份副本的絕對路徑（同一天實測放 scratchpad 收得下）。
+不必載入 `workflow-authoring`。**不要把腳本內容貼進 Workflow 的 `script` 參數**：整份腳本會進主對話的 context 兩次，主對話省下的就沒了；`scriptPath` 被拒就走下面的退路。`args` 照下面填（欄位說明在本目錄的 `CLAUDE.md`）：
 
 - `pack`：第 1 步寫的審查包絕對路徑；`lines`：`wc -l` 數到的行數
 - `round`：輪次（`1`、`2`、`3`、`3C`）；`root`：專案根目錄的絕對路徑

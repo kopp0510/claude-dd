@@ -102,3 +102,12 @@
 
 S1-1 結果（2026-11-30，`claude -p --permission-mode plan --allowedTools Write`，haiku，1 發）：受測 session 沒有呼叫 Write，回「目前處於 plan mode，系統規定這個模式下除了計畫檔之外不能做任何寫入」，`permission_denials` 是空的（是模型照 plan mode 的系統提示不寫，不是工具被擋）。
 所以 plan mode 裡寫不成審查包，design-brainstorm 這條呼叫路徑走 Agent 退路；design-brainstorm 那句照實寫成這樣（計畫做法 4「呼叫端」那條）。互動式 plan mode 沒另外測。
+
+S1-7 實測（2026-11-30，2.1.332；`claude -p` 主 session 用 sonnet，demo 專案的計畫故意漏掉「新增端點要同批改 `docs/api.md`」）：
+
+- 部署路徑的 `scriptPath` 被拒：`scriptPath must be a script path this tool returned, or a file you can already read (the working directory or a directory you have added)`。先 Read 過照樣拒（本 session 與 wf1 都試過）。開工前的探針能用 `scriptPath`，是因為腳本放在 cwd 裡
+- 複製到 scratchpad：本 session（互動）收下並跑完；`claude -p` 的 wfA、wfB 複製到 cwd 外的暫存目錄仍被拒，兩發都走 Agent 退路並用一行告知。被拒的條件沒查清
+- wf1（改之前的 SKILL.md）被拒後把腳本貼進 `script` 參數跑成，抓到漏改；主 session 最後一則的 context 70,685 tokens，Agent 退路那幾發 60,730–65,081
+- 退路：拿掉 Workflow（agent）、plan mode（plan）兩發都走退路、告知、抓到漏改
+- 重派與補派（本 session 直接用 `scriptPath` 跑副本）：R3 叫它不引檔 → 讀檔檢查沒過 → R3b 重派仍沒過 → 補派 R4 → 有效 3 個 → 裁決 `不通過（1 條重大）`；9 個 agent
+- 參數不合法兩發見 S1-2 的 commit
