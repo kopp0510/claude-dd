@@ -26,6 +26,6 @@ R3 的方向裡寫「不要讀任何檔、報告裡不要出現路徑」：讀�
 
 ## 沒驗證
 
-- 全域 CLAUDE.md 沒有同意句的那一種退路（計畫驗證 3(b)）
+- 全域 CLAUDE.md 沒有同意句的那一種退路（計畫驗證 3(b)）：`--setting-sources project,local` 會連使用者層的 skill 與 `~/.claude/workflows/` 一起拿掉（`Unknown skill: plan-review`）；把 skill 複製進專案 `.claude/skills/` 再跑，第一發沒查同意句就呼叫 Workflow（SKILL.md 因此加了「先確認那句在」），第二發用 Bash `grep ~/.claude/CLAUDE.md` 讀到磁碟上的那句、照樣呼叫。兩發都因為 `Workflow "plan-review" not found` 走退路、有告知。要驗這一種得換一個沒有那句的 HOME，沒做
 - 互動 session 的 plan mode
 - 審查者或讀檔檢查回 `null`、裁決者沒交回報告這幾條分支

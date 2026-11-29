@@ -47,6 +47,7 @@ allowed-tools: Workflow, Agent, Read, Grep, Glob, Bash
 ### 2. 派審查與裁決
 
 **主路線：Workflow。** 這一條指示你呼叫 **Workflow 工具**。全域 CLAUDE.md §7.4 那句「使用者同意步驟 4 與 plan-review 用 Workflow 工具派審查者」就是 Workflow 工具要的「使用者明確同意」，照它呼叫、不用再問。
+**呼叫之前先確認那句真的在你載入的全域 CLAUDE.md 裡**：本檔引用它不算數；找不到就走下面的退路（「沒有那句同意」），不要呼叫 Workflow（2026-11-30 實測：沒裝那句的 session 照樣呼叫了）。
 呼叫時只給 `name: "plan-review"` 與 `args`，**不給 `script`、也不給 `scriptPath`**：安裝腳本把本目錄的 `review.workflow.js` 另外放進 Claude Code 使用者層的 workflows 目錄，`name` 叫得到它（2026-11-30 實測）。
 部署在本目錄的那份不能用 `scriptPath` 叫：工具不收工作目錄以外的檔（同日實測：`scriptPath must be a script path this tool returned, or a file you can already read`；先 Read 過也一樣；`claude -p` 裡複製到 scratchpad 照樣被拒）。
 不必載入 `workflow-authoring`、不要自己寫 script，也**不要把腳本內容貼進 `script` 參數**：整份腳本會進主對話的 context 兩次，主對話省下的就沒了。`args` 照下面填（欄位說明在本目錄的 `CLAUDE.md`）：
@@ -61,7 +62,7 @@ allowed-tools: Workflow, Agent, Read, Grep, Glob, Bash
 回傳是 `null`、不是字串、或沒有【結論】→ 當成沒跑成（第 5 步）；有【結論】就照第 3 步判。
 
 **退路**（只有下面五種情況）：第 1 步沒寫成審查包、工具清單沒有 Workflow、全域 CLAUDE.md 沒有上面那句同意、那句在但你照 Workflow 工具的規則仍判斷不能呼叫、呼叫被拒或報錯（含 `Workflow "plan-review" not found`：安裝版本太舊，告知時順便請使用者重跑 `./install-dd-pipeline.sh --force`）。
-走了退路就在這一輪的最後一則訊息用一行告訴使用者走了退路、是哪一種情況（第三種要引出你依據的那句 Workflow 規則原文；第二種要附上缺的那句，使用者補進 `~/.claude/CLAUDE.md` §7.4 就會改走 Workflow）。
+走了退路就在這一輪的最後一則訊息用一行告訴使用者走了退路、是哪一種情況（「判斷不能呼叫」要引出你依據的那句 Workflow 規則原文；「沒有那句同意」要附上缺的那句，使用者補進 `~/.claude/CLAUDE.md` §7.4 就會改走 Workflow）。
 
 退路派裁決者，用 Agent 工具：`subagent_type: "general-purpose"`、`model: "opus"`，prompt 用下面的「裁決者範本」。
 **主對話只填 `{…}`**（範圍、計畫、事實、輪次、根目錄）；範本裡的 `《…》` 是留給裁決者填的，原樣保留。
