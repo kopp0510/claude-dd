@@ -46,6 +46,8 @@
 - 主對話自己審那兩發，第一發叫了 improver、第二發沒叫（只 Read 加 Bash）；主對話 context 最後一輪 Workflow 臂約 71k、自己審約 137k（第一發）
 - 結論：Workflow 每份多約 0.11 美元；時間只有 6 份真實檔的第一發贏，第二發輸 8 秒。量到的範圍內，Workflow 沒有穩定比較快
 
+- 使用者看過這張表後決定統一走 Workflow（不設門檻），agent 維持 sonnet，haiku 沒試
+
 ## 沒驗證
 
 - agent 有沒有真的用 Skill 叫 `claude-md-improver`、doc 臂有沒有改讀 `writing.md`：`--no-session-persistence` 下 workflow 只留 `meta.json` 與 `journal.jsonl`，沒有 agent 的工具紀錄。開工前那一發（設計文件「開工前的實測」）證明 agent 叫得到 improver

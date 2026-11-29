@@ -9,6 +9,7 @@
 - 問「還有一個地方能改 worktree?」（指 Workflow），我列了步驟 8 與新增 skill 的乾跑，建議步驟 8
 - 「但省下的是時間對吧?」→ 量了 plan-review 兩條路各 2 發：Workflow 86、89 秒，Agent 退路 145、148 秒（`docs/measurements/2026-11-29-plan-review-workflow.md`「花多久」）
 - 「那步驟 8 也改成 Workflow」
+- 實測後（`docs/measurements/2026-11-30-step8-workflow.md`）Workflow 沒有穩定比較快、每份多約 0.11 美元，只有主對話 context 穩定少一半。使用者問了 context 污染、速度、時間、量大這幾項後，決定統一走 Workflow，agent 維持 sonnet（使用者決定，2026-11-30）
 
 ## 開工前的實測（2026-11-30，`claude -p`，sonnet，1 發）
 
