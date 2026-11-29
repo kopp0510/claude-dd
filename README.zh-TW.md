@@ -60,7 +60,7 @@ cd claude-dd
 6. 安裝 `/dd-init`、`/dd-stop` 兩個 Command 到 `~/.claude/commands/`
 7. **比對全域 CLAUDE.md**（`~/.claude/CLAUDE.md`）：若與 repo 模板不同，顯示 diff 並詢問是否覆蓋（預設保留本地）。**全新機器上本機還沒有全域 CLAUDE.md 時，這步是詢問是否安裝且預設「否」**（非互動環境同樣採預設值）— 要拿到完整 profile 得答 `y` 或帶 `--force`。`--force` 同時會跳過 diff 詢問直接覆蓋，見[升級](#升級)
 
-另有不編號的附加步驟：步驟 2 結尾另把 `plan-review` 的 Workflow 腳本複製到 `~/.claude/workflows/`（Workflow 工具只從那裡用 `name` 叫得到）；步驟 2 之前檢查每個 skill 的 `hooks.json` 指令路徑（有相對路徑就中止），步驟 6、7 之間部署 `check-claude-md.sh`（gate 本體）、`dd-init-upgrade.sh`（`/dd-init` 升級舊蓋章區塊時分出範本行與自己加的內容）與 `dd-stop.sh`（`/dd-stop` 的本體）到 `~/.claude/scripts/`、`adhd.md`（ADHD 回覆風格）到 `~/.claude/output-styles/`。
+另有不編號的附加步驟：步驟 2 結尾另把 `plan-review` 與 `dd-loop`（迴圈步驟 8）附帶的 Workflow 腳本複製到 `~/.claude/workflows/`（Workflow 工具只從那裡用 `name` 叫得到）；步驟 2 之前檢查每個 skill 的 `hooks.json` 指令路徑（有相對路徑就中止），步驟 6、7 之間部署 `check-claude-md.sh`（gate 本體）、`dd-init-upgrade.sh`（`/dd-init` 升級舊蓋章區塊時分出範本行與自己加的內容）與 `dd-stop.sh`（`/dd-stop` 的本體）到 `~/.claude/scripts/`、`adhd.md`（ADHD 回覆風格）到 `~/.claude/output-styles/`。
 
 ### 安裝會改到什麼
 
@@ -126,7 +126,7 @@ git pull && ./install-dd-pipeline.sh --force
 
 步驟 7 是「加」、步驟 8 是「整理」，順序不可反 —— 先跑 8 的話，7 會立刻把新東西塞進剛整理好的檔案。**步驟 7 跳過不代表步驟 8 跳過**：gate 逼著更新的 `CLAUDE.md` 一樣要審，gate 只確認「有寫」、不確認「寫得對」。步驟 3、4、8 都從段落起點算整段（步驟 1 之前用 `~/.claude/scripts/check-claude-md.sh --start-segment` 記下、`--segment-base` 取出；有 `task-planner` 進度表時以表上記的起點為準），只看最後一個 commit 會漏掉大半。用 `/dd-stop on` 暫停期間 `--start-segment` 不記新起點（印「迴圈暫停中」）：那時只做步驟 1、2。
 
-三個品質機制各管一軸：simplifier 管可讀性、code-review 管正確性/合規（另有 12 項 Fowler 壞味道基準，只在該次變更有新增或重構程式碼時掛）、真實環境驗證管行為。步驟 4 有一個例外：該段 diff 全是資料、設定、註解或文件，或改動已被專案的機械檢查完全覆蓋時，不派 agent，改成自己逐條核對、在回報附證據。要派時，主對話**用 Workflow 工具直接平行派最少 3 個審查者**（全域 CLAUDE.md §7.4 有一句使用者同意步驟 4 與 plan-review 用 Workflow，裝了模板就算同意，不同意就在互動比對時選 k、不要用 `--force` 更新，並刪掉那句；沒有那句、或 Workflow 不能用時才退回用 Agent 工具在同一則訊息裡派，並告訴使用者走了退路）（一發只挖到一部分，五發實驗見 [CHANGELOG.md](CHANGELOG.md)，搜「兩發聯集平均」），全部回來後逐條讀程式碼查證；中間不另派裁決者（比較見 `docs/measurements/2026-10-23-reviewer-real-sessions.md`）。派工要附什麼、報告怎麼落地，見 `skills/dd-loop/SKILL.md`（全域 §3.9 只留步驟清單、關卡與驗證教訓，並明寫呼叫這個 skill）。
+三個品質機制各管一軸：simplifier 管可讀性、code-review 管正確性/合規（另有 12 項 Fowler 壞味道基準，只在該次變更有新增或重構程式碼時掛）、真實環境驗證管行為。步驟 4 有一個例外：該段 diff 全是資料、設定、註解或文件，或改動已被專案的機械檢查完全覆蓋時，不派 agent，改成自己逐條核對、在回報附證據。要派時，主對話**用 Workflow 工具直接平行派最少 3 個審查者**（全域 CLAUDE.md §7.4 有一句使用者同意步驟 4、8 與 plan-review 用 Workflow，裝了模板就算同意，不同意就在互動比對時選 k、不要用 `--force` 更新，並刪掉那句；沒有那句、或 Workflow 不能用時才退回用 Agent 工具在同一則訊息裡派，並告訴使用者走了退路）（一發只挖到一部分，五發實驗見 [CHANGELOG.md](CHANGELOG.md)，搜「兩發聯集平均」），全部回來後逐條讀程式碼查證；中間不另派裁決者（比較見 `docs/measurements/2026-10-23-reviewer-real-sessions.md`）。派工要附什麼、報告怎麼落地，見 `skills/dd-loop/SKILL.md`（全域 §3.9 只留步驟清單、關卡與驗證教訓，並明寫呼叫這個 skill）。
 
 **要跨好幾段的工作**先交給 `task-planner`：拆成依序執行的段落，段落裡再列小任務，進度表寫進 `docs/designs/` 的設計文件。小任務只走步驟 1、2，全部 commit 完整段才跑步驟 3–8；草稿先交 `plan-review` 審過才寫檔，換 session 或 `/compact` 之後照表接手。不用你開口：複雜工作動手前要先估段落數，兩段以上就自己叫 `task-planner`（規則見 `templates/global/CLAUDE.md` §4.1 與 `skills/task-planner/SKILL.md`）。
 

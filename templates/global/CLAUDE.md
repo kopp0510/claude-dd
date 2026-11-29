@@ -619,7 +619,7 @@ C) 先停下討論
 - **§2 零幻覺優先**:skill description 對應 ≠ 跳過事實驗證
 - **§4.2 破壞性指令必先確認**:就算 skill 該觸發,破壞性動作仍要等使用者批准
 - **§3.9 迴圈裡的步驟 3、4**:§7.2 的 `code-simplifier` / `code-reviewer` 兩列照樣適用,但派之前先照 §3.9 呼叫 `dd-loop`;步驟 4 用哪個工具派照 `dd-loop`(先用 Workflow)。
-  **使用者同意步驟 4 與 plan-review 用 Workflow 工具派審查者,不必每次另外問**(plan-review 怎麼派照它的 SKILL.md 第 2 步):裝了這份模板就算同意,這句就是 Workflow 工具要的「使用者明確同意」;不同意就刪掉這句,之後也不要用 `--force` 更新(會把這句裝回來)
+  **使用者同意步驟 4、8 與 plan-review 用 Workflow 工具派 agent,不必每次另外問**(步驟 8 怎麼派照 `dd-loop` 的「步驟 8：先算範圍」,plan-review 照它的 SKILL.md 第 2 步):裝了這份模板就算同意,這句就是 Workflow 工具要的「使用者明確同意」;不同意就刪掉這句,之後也不要用 `--force` 更新(會把這句裝回來)
 
 ### 7.5 強制顯性化(命中 §7.2 時必跑)
 
