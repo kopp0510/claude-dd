@@ -67,8 +67,10 @@ description: 8 步開發迴圈（全域 CLAUDE.md §3.9）各步的做法細則�
 - **diff 檔用 Read 的 `offset`/`limit` 每次 300 行讀到最後一行**,這句也寫進給審查者的 prompt:
   Read 一次讀太多會**靜靜截斷、不報錯**(約 47 KB 就停;實測 3024 行的 diff 檔只回 544 行)
 - **主對話直接派審查者**:這一條指示你呼叫 **Workflow 工具**平行派審查者。
+  全域 CLAUDE.md §7.4 那句「使用者同意步驟 4 用 Workflow 工具派審查者」是使用者自己裝進去的,就是 Workflow 工具要的「使用者明確同意」,照它呼叫、不用再問;沒有那句就照下面的退路。
   腳本用 `parallel()`,每個審查者一個 `agent(<派工 prompt>, {agentType: 'code-reviewer'})`,不加 `schema`(報告要保留 Not reported、What I ran 全文)。
-  **退路**:工具清單沒有 Workflow、你照 Workflow 工具自己的使用規則判斷不該呼叫、呼叫被拒或報錯 → 改用 Agent 工具**在同一則訊息裡平行**派(`subagent_type: "code-reviewer"`),其餘照這一條。
+  **退路**(只在 Workflow 不能用時):工具清單沒有 Workflow、全域 CLAUDE.md 沒有上面那句同意、呼叫被拒或報錯 → 改用 Agent 工具**在同一則訊息裡平行**派(`subagent_type: "code-reviewer"`),其餘照這一條;
+  走了退路就在這一輪的最後一則訊息用一行告訴使用者走了退路、是哪一種情況。
   兩條路都一樣:其中**剛好 1 個**指定 opus(Workflow 寫 `model: 'opus'`、Agent 寫 `model: "opus"`),負責 diff 裡最需要推理的部分(測試與它要測的程式、斷言證明了什麼),其餘不指定 model、用 agent 定義的 sonnet(Workflow 也是,`docs/measurements/2026-11-29-step4-workflow.md`),不換 haiku;全 sonnet 時實測漏掉「測試證明不了它宣稱的事」那類錯,`docs/measurements/2026-11-26-sonnet-reviewer.md`。**最少 3 個**,
   數量是設定的下限,實際數量自己定,理由寫進 `-judge.md` 的「派工」節。**先派工、派完自己讀 diff 檔**(跟審查者同時進行)。
   一發只會挖到一部分（實測每發命中的已知錯誤子集不同），所以要好幾發。派工 prompt 寫明審查者的職責:找漏洞、每條附證據、沒證據不算。diff 動到併發或資料庫鎖、「擋誤用」或「讓 X 可偵測」的機制、git 進行中狀態、測試的鑑別力、識別符(函式名、欄位名、設定鍵)或清單的分母,以及驗證結果是 0 紅或無輸出時(全域 §3.9「規則」那一條列的同一組),派工 prompt 另寫一句「審之前先用 Read 讀 `~/.claude/skills/dd-loop/lessons.md` 整份,照對應的那一條判」(審查者是 sonnet,只靠全域 CLAUDE.md 的指路句實測 0／3 會去讀,`docs/measurements/2026-11-26-lessons-pointer.md`)。

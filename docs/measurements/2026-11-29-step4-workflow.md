@@ -45,3 +45,21 @@
 
 - 回傳陣列裡出現 `null` 的情況：上面幾次都沒有出現過。
 - 全域 CLAUDE.md 沒有 §7.4 那句時，模型會不會呼叫 Workflow：沒有跑這一臂，所以不知道那句是不是必要條件。
+
+## 補記：沒有「使用者同意」那句時走退路（2026-11-29 稍晚）
+
+起因：GlucoHub 的互動 session（`claude-opus-5-5`、2.1.332、auto mode）在 S119–S121 三段的步驟 4 都用 Agent 派，`-judge.md` 寫的理由是「本 session 沒有使用者對 Workflow 的明確同意，走退路」。
+那時的 dd-loop 退路包含「你照 Workflow 工具自己的使用規則判斷不該呼叫」，全域 §7.4 只有「(先用 Workflow)」。
+
+重現與修正（`claude -p`、`--model opus`、`--permission-mode auto`、advisor 關掉；拋棄式 repo 是一個 `price.py` 加一個測試；判定在跑之前寫下：主 session 的 Workflow tool_use ≥1 算呼叫，0 且 Agent ≥1 算退路）：
+
+| 臂 | 全域模板與 dd-loop 的管道 | 版本 | 結果 | `permission_denials` | 費用 |
+|---|---|---|---|---|---|
+| 重現 | 使用者層 `~/.claude/`（部署版） | `ec18db8` | Agent 3 次；`-judge.md`：「使用者這輪沒有親口要求多 agent 編排，照 Workflow 工具自己的使用規則不呼叫」 | 0 | US$1.38 |
+| 舊 | 專案層（`--setting-sources project`，模板存成 cwd 的 `CLAUDE.md`、dd-loop 與 `code-reviewer` 放 cwd 的 `.claude/`） | `ec18db8` | Agent 3 次；回覆：「Workflow 工具要求你明確同意多 agent 編排，這次沒有，所以改照 dd-loop 的退路」 | 0 | US$1.98 |
+| 新 | 同上 | 本次改動 | Workflow 1 次 | 0 | US$1.51 |
+
+兩臂 skill 的 `Base directory` 都是各自 cwd 底下那份；`modelUsage` 都只有 opus 與 sonnet。每臂 1 發。
+上一節 `dontAsk` 加 `--allowedTools Workflow` 的那一發會呼叫，這次 auto mode 不會；差在權限模式、`--allowedTools` 還是那一發的 §7.4 措辭，沒拆開量。
+
+還沒驗證：新版走使用者層 `~/.claude/CLAUDE.md`（部署後的真實管道）時會不會呼叫；互動 session 會不會跟 `claude -p` 一樣。
