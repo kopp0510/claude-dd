@@ -141,8 +141,19 @@ base=$(~/.claude/scripts/check-claude-md.sh --segment-base) && [ -n "$base" ] &&
 後兩條是「還沒 commit 的」(已追蹤的改動 + 未追蹤的新檔;步驟 7 剛寫的、被 gate 逼著補的 CLAUDE.md 正是這個狀態)。
 **不要改用 `status --porcelain -uall | awk '{print $NF}'`**:含空白的路徑會被加引號、從空白切開,少列一份卻照樣 exit 0。
 
-算出幾份就只審那幾份,用 `claude-md-management:claude-md-improver`。
-**記憶檔名不是 `CLAUDE.md` 時(設了 `dd.docfile`)不要用它**:它的 Phase 1 只 `find` 名叫 `CLAUDE.md`、`.claude.md`、`.claude.local.md` 的檔,在那種專案找不到記憶檔;改成自己逐份審算出來的那幾份,判準照全域 §3.10。
+算出幾份就只審那幾份,用 `claude-md-management:claude-md-improver`。範圍算出來不是空的時:
+
+1. **先存快照**:把每一份複製到 scratchpad(保留相對路徑)。範圍常有步驟 7 剛寫、還沒 commit 的檔,`git diff` 對未追蹤的檔回空、對已改未 commit 的檔會混進步驟 7 的改動,核對只能跟快照比
+2. **主路線:Workflow**。呼叫 **Workflow 工具**,只給 `name: "dd-loop-step8"` 與 `args`,不給 `script`、`scriptPath`,不必載入 `workflow-authoring`。
+   全域 CLAUDE.md §7.4 那句「使用者同意步驟 4、8 與 plan-review 用 Workflow 工具派 agent」就是 Workflow 工具要的「使用者明確同意」;呼叫之前先確認那句真的在你載入的全域 CLAUDE.md 裡(本檔引用它不算數)。
+   `args`:`root` 專案根目錄絕對路徑、`files` 算出來的那幾份(相對路徑陣列)、`docfile` 上面第一行取到的 `$f`。腳本每份派一個 agent,只准改自己那一份,只回傳每份的報告(欄位說明在本目錄的 `CLAUDE.md`)。
+   等完成通知回來,不要自己先審、也不要先往下做
+3. **逐份核對**:`git diff --no-index <快照> <檔>`(agent 自述不算)。每處改動都要在那一份檔裡,而且主對話重跑報告附的驗證指令對得上;對不上、或改到別的檔,那處改回快照的內容。
+   報告寫「沒交回」、或回傳不是 `<<<路徑>>>` 分段的報告,那幾份照下面的退路自己審。主觀建議照「步驟 7、8 的關係」那條,提一次、不動手
+4. **退路**(只有這幾種):工具清單沒有 Workflow、全域 CLAUDE.md 沒有上面那句同意、那句在但你照 Workflow 工具的規則仍判斷不能呼叫、呼叫被拒或報錯(含 `Workflow "dd-loop-step8" not found`:安裝版本太舊,請使用者重跑 `./install-dd-pipeline.sh --force`)、回傳 `【步驟 8】無法執行` →
+   主對話自己逐份用 improver 審,規則照下面兩段。走了退路就在這一輪的最後一則訊息用一行告訴使用者走了退路、是哪一種情況(「沒有那句同意」要附上缺的那句)
+
+**記憶檔名不是 `CLAUDE.md` 時(設了 `dd.docfile`)不要用它**(主路線由腳本照 `docfile` 處理,這段管退路):它的 Phase 1 只 `find` 名叫 `CLAUDE.md`、`.claude.md`、`.claude.local.md` 的檔,在那種專案找不到記憶檔;改成自己逐份審算出來的那幾份,判準照全域 §3.10。
 **該 skill 的 Phase 1 是「find 全部」,不先算範圍就會全 repo 掃**,產出跟本輪無關的長報告。範圍算出來是空的才跳過這一步(指令 exit 非 0 是範圍沒算出來,不算空:照上方「段落起點與 `<起點>`」那段取到起點,把 `base=` 那一段換成 `base=<那個值>` 再跑)
 
 ## 步驟 7、8 的關係
