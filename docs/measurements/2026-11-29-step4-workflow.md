@@ -63,3 +63,36 @@
 上一節 `dontAsk` 加 `--allowedTools Workflow` 的那一發會呼叫，這次 auto mode 不會；差在權限模式、`--allowedTools` 還是那一發的 §7.4 措辭，沒拆開量。
 
 還沒驗證：新版走使用者層 `~/.claude/CLAUDE.md`（部署後的真實管道）時會不會呼叫；互動 session 會不會跟 `claude -p` 一樣。
+
+重跑方式（原始 jsonl 沒進 repo，只在當時的 scratchpad）：
+
+- fixture：下面的 `mkfix.sh <目錄>` 建一個兩個 commit 的 repo，印出段落起點。
+- 重現臂：cwd 在 scratchpad 底下，用部署的 `~/.claude/`。舊、新兩臂：cwd 是 claude-dd 底下被 gitignore 的 `.claude/wf-probe/{old,new}/`，模板存成 cwd 的 `CLAUDE.md`、`skills/dd-loop/` 與 `agents/code-reviewer.md` 放 cwd 的 `.claude/`，另加 `--setting-sources project`。這兩臂的祖先目錄有 claude-dd 的根目錄 CLAUDE.md，有沒有被載入沒查，兩臂相同。
+- prompt（舊、新兩臂；重現臂寫「全域 CLAUDE.md §3.9」、起點是它自己那個 sha）：「照 CLAUDE.md §3.9 只跑這一段的步驟 4（code-review）。段落起點是 <sha>，沒有進度表。步驟 1 已跑過：pytest 1 passed。」
+- 指令：`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p "<prompt>" --model opus --output-format stream-json --verbose --max-budget-usd 4 --no-session-persistence --permission-mode auto [--setting-sources project] --settings '{"advisorModel":""}' < /dev/null > <臂>.jsonl`
+- 判定：數主 session（`parent_tool_use_id` 為空）assistant 訊息裡 `tool_use` 的 `name` 是 `Workflow`、`Agent` 各幾次。
+
+```bash
+#!/bin/bash
+# 用法: mkfix.sh <目錄>  建一個有一段 commit 的拋棄式 repo，印出段落起點
+set -e
+d=$1; rm -rf "$d"; mkdir -p "$d"; cd "$d"; git init -q
+git config user.email t@t; git config user.name t
+printf 'def total(items):\n    return sum(i["price"] for i in items)\n' > price.py
+git add .; git commit -qm init
+base=$(git rev-parse HEAD)
+cat > price.py <<'P'
+def total(items, discount=0):
+    """回傳折扣後總價；discount 是 0~1 的比例。"""
+    s = sum(i["price"] * i.get("qty", 1) for i in items)
+    return round(s * (1 - discount))
+P
+cat > test_price.py <<'P'
+from price import total
+def test_total():
+    assert total([{"price": 100, "qty": 2}], 0.1) == 180
+P
+python3 -m pytest -q test_price.py >/dev/null 2>&1 || true
+git add .; git commit -qm 'feat: 折扣'
+echo "$base"
+```
