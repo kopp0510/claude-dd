@@ -58,8 +58,9 @@
 | 重現 | 使用者層 `~/.claude/`（部署版） | `ec18db8` | Agent 3 次；`-judge.md`：「使用者這輪沒有親口要求多 agent 編排，照 Workflow 工具自己的使用規則不呼叫」 | 0 | US$1.38 |
 | 舊 | 專案層（`--setting-sources project`，模板存成 cwd 的 `CLAUDE.md`、dd-loop 與 `code-reviewer` 放 cwd 的 `.claude/`） | `ec18db8` | Agent 3 次；回覆：「Workflow 工具要求你明確同意多 agent 編排，這次沒有，所以改照 dd-loop 的退路」 | 0 | US$1.98 |
 | 新 | 同上 | 本次改動 | Workflow 1 次 | 0 | US$1.51 |
+| 新（審查修正後） | 同上 | `a33329f` | Workflow 1 次 | 0 | US$1.81 |
 
-兩臂 skill 的 `Base directory` 都是各自 cwd 底下那份；`modelUsage` 都只有 opus 與 sonnet。每臂 1 發。
+舊、新兩臂 skill 的 `Base directory` 都是各自 cwd 底下那份（修正後那一臂沒核）；`modelUsage` 都只有 opus 與 sonnet。每臂 1 發。
 上一節 `dontAsk` 加 `--allowedTools Workflow` 的那一發會呼叫，這次 auto mode 不會；差在權限模式、`--allowedTools` 還是那一發的 §7.4 措辭，沒拆開量。
 
 還沒驗證：新版走使用者層 `~/.claude/CLAUDE.md`（部署後的真實管道）時會不會呼叫；互動 session 會不會跟 `claude -p` 一樣。
