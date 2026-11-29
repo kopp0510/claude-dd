@@ -71,7 +71,7 @@
 
 | ID | 段落 | 狀態 | 依賴 | 驗收（步驟 5 要看到什麼） | commits |
 |---|---|---|---|---|---|
-| S1 | plan-review 改走 Workflow | IN_PROGRESS | — | 計畫「驗證」1–7 都過 | 4ec0743.. |
+| S1 | plan-review 改走 Workflow | DONE | — | 計畫「驗證」1–7 都過 | 4ec0743..2086f83 |
 
 - 狀態只有 `TODO`、`IN_PROGRESS`、`BLOCKED`、`DONE`；同一時間最多一段 `IN_PROGRESS`
 - 下一段：由上往下第一個 `TODO`，而且它依賴的段落都已 `DONE`。有段落 `BLOCKED` 時先停下來問使用者，不自己跳去做別段
