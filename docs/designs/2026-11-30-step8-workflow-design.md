@@ -54,7 +54,7 @@
 
 | ID | 段落 | 狀態 | 依賴 | 驗收（步驟 5 要看到什麼） | commits |
 |---|---|---|---|---|---|
-| S1 | 步驟 8 改走 Workflow | IN_PROGRESS | — | 計畫「驗證」1–6 都過 | 2f62243.. |
+| S1 | 步驟 8 改走 Workflow | DONE | — | 計畫「驗證」1–6 都過 | 2f62243..5fce835 |
 
 - 狀態只有 `TODO`、`IN_PROGRESS`、`BLOCKED`、`DONE`；同一時間最多一段 `IN_PROGRESS`
 - 標 `DONE`：步驟 3–8 全部跑完才標；commits 欄補上終點，跟步驟 7、8 的 commit 一起送，7、8 都沒改檔就單獨開一個 docs commit。標到表上每段都 `DONE` 的那個 commit，刪掉根目錄 CLAUDE.md 的指路那段
@@ -70,3 +70,5 @@
 - S1-3：同意句擴大與引用處、README、CHANGELOG；`docs: 同意句涵蓋步驟 8（S1-3）`
 - S1-4：`tests/test-install.sh`、`tests/CLAUDE.md`；跑測試；`test: 驗 dd-loop 的 workflow 部署與移除（S1-4）`
 - S1-5：先 Read `docs/measurements/CLAUDE.md` 整份；`claude -p` 用 `--permission-mode dontAsk --allowedTools "Skill Workflow Read Glob Grep Bash Edit Write"`、`--settings '{"advisorModel":""}'`，跑完確認 `permission_denials` 是空的；部署時更新全域 CLAUDE.md（`--force`），`grep` `~/.claude/CLAUDE.md` 確認新同意句在了，再跑驗證 2–5，結果寫進 `docs/measurements/2026-11-30-step8-workflow.md`；`docs: 記步驟 8 Workflow 實測（S1-5）`
+
+步驟 3：code-simplifier 沒改。步驟 4：Workflow 派 3 個 code-reviewer（1 opus），採納 7 條 Important，修在 a1c7ce9，報告在 `docs/reviews/2026-11-30-step8-workflow/`。步驟 5：四支測試重跑全綠，新加的前後比對用 `claude -p` 實跑 1 發照做。步驟 7：5fce835。步驟 8：用新的 `dd-loop-step8` 審 5 份，都沒改，跟快照與派工前的 `git diff HEAD`、未追蹤清單比過都沒有差異
