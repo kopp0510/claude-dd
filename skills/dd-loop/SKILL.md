@@ -67,7 +67,7 @@ description: 8 步開發迴圈（全域 CLAUDE.md §3.9）各步的做法細則�
 - **diff 檔用 Read 的 `offset`/`limit` 每次 300 行讀到最後一行**,這句也寫進給審查者的 prompt:
   Read 一次讀太多會**靜靜截斷、不報錯**(約 47 KB 就停;實測 3024 行的 diff 檔只回 544 行)
 - **主對話直接派審查者**:這一條指示你呼叫 **Workflow 工具**平行派審查者。
-  全域 CLAUDE.md §7.4 那句「使用者同意步驟 4 用 Workflow 工具派審查者」就是 Workflow 工具要的「使用者明確同意」,照它呼叫、不用再問;沒有那句就照下面的退路。
+  全域 CLAUDE.md §7.4 那句「使用者同意步驟 4 與 plan-review 用 Workflow 工具派審查者」就是 Workflow 工具要的「使用者明確同意」,照它呼叫、不用再問;沒有那句就照下面的退路。
   腳本用 `parallel()`,每個審查者一個 `agent(<派工 prompt>, {agentType: 'code-reviewer'})`,不加 `schema`(報告要保留 Not reported、What I ran 全文)。
   **退路**(只有下面四種情況):工具清單沒有 Workflow、全域 CLAUDE.md 沒有上面那句同意、那句在但你照 Workflow 工具的規則仍判斷不能呼叫、呼叫被拒或報錯 → 改用 Agent 工具**在同一則訊息裡平行**派(`subagent_type: "code-reviewer"`),其餘照這一條;
   走了退路就在這一輪的最後一則訊息用一行告訴使用者走了退路、是哪一種情況(第三種要引出你依據的那句 Workflow 規則原文;第二種要附上缺的那句,使用者補進 `~/.claude/CLAUDE.md` §7.4 就會改走 Workflow)。
