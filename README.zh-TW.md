@@ -66,7 +66,7 @@ cd claude-dd
 
 跑之前值得先知道的事：
 
-- **同名的檔會被換掉，帶不帶 `--force` 都一樣。** `~/.claude/` 底下已經有跟這個 repo 同名、內容不同的 skill、agent、指令、腳本或輸出風格時，會換成 repo 的版本；舊的先備份到 `~/.claude/backups/pre-install-<時間>/`，結束時印出位置。安裝也會刪掉舊版這個 repo 部署過的指令檔（`~/.claude/commands/` 底下的 `dd-help.md`、`dd-docs.md`、`dd-revise.md`、`dd-status.md`），同樣先備份；你自己剛好有同名的檔也會被刪。`dd-stop.md` 以前也是其中一個，現在這個名字是新的 `/dd-stop`：舊的那份會被換成新版（先備份）。`--force` 多做的是全域 `CLAUDE.md`：不問直接覆蓋。
+- **同名的檔會被換掉，帶不帶 `--force` 都一樣。** `~/.claude/` 底下已經有跟這個 repo 同名、內容不同的 skill、agent、指令、腳本、輸出風格或 skill 附帶的 Workflow 腳本（`~/.claude/workflows/<skill>.<檔名>.workflow.js`）時，會換成 repo 的版本；舊的先備份到 `~/.claude/backups/pre-install-<時間>/`，結束時印出位置。安裝也會刪掉舊版這個 repo 部署過的指令檔（`~/.claude/commands/` 底下的 `dd-help.md`、`dd-docs.md`、`dd-revise.md`、`dd-status.md`），同樣先備份；你自己剛好有同名的檔也會被刪。`dd-stop.md` 以前也是其中一個，現在這個名字是新的 `/dd-stop`：舊的那份會被換成新版（先備份）。`--force` 多做的是全域 `CLAUDE.md`：不問直接覆蓋。
 - **兩個設定檔是就地改寫、不備份**：`~/.claude/settings.json` 的 `enabledPlugins`，以及 `~/.claude/plugins/installed_plugins.json` 裡兩個官方 plugin 的登記。只改這幾個鍵，但整個檔會重新輸出，排版可能跟原本不同。
 - **全域模板會改變 Claude 用的語言。** 模板一旦寫入（全新機器在第 7 步答 `y`；本機已有不同版本時選 `o`，或選 `s` 之後答 `y`；或帶 `--force`），它要求 Claude 用繁體中文回覆，commit 訊息也用繁體中文（專案另有規定時照專案）。`/dd-init` 也會用一筆中文訊息的 commit 把它的改動送進你的專案。
 - **有兩個 hook 會變成全域的**，因為它們跟著 skill 一起裝：`gate-guard`（每次 Bash 呼叫之前；它要靠 `jq` 或 `python3` 讀出指令，兩個都沒裝時一律放行；見下方 gate 的規則）與 `self-improving-agent` 的錯誤擷取（每次 Bash 呼叫之後 —— 它比對的是指令輸出的文字、不是結束碼，所以成功的指令只要印了 `error:` 或 `failed`，也會被插一段提醒進對話）。
@@ -84,9 +84,9 @@ cd claude-dd
 ./install-dd-pipeline.sh --uninstall --yes   # 免確認解除安裝（自動化用；非互動環境的互動詢問一律採預設值）
 ```
 
-`--check` 也會拿已部署的 skill、agent 跟這份 repo 比內容，比法跟安裝本身一樣。不同的那一行標「與 repo 不同」，代表重跑安裝會覆蓋它。部署的檔讀不到時改標「無法比對」。這項比對只提示：不改任何檔，也不影響結束碼。指令、腳本、輸出風格與全域 CLAUDE.md 不比。
+`--check` 也會拿已部署的 skill、agent 跟這份 repo 比內容，比法跟安裝本身一樣。不同的那一行標「與 repo 不同」，代表重跑安裝會覆蓋它。部署的檔讀不到時改標「無法比對」。這項比對只提示：不改任何檔，也不影響結束碼。指令、腳本、輸出風格、`~/.claude/workflows/` 的 Workflow 腳本與全域 CLAUDE.md 不比。
 
-`--uninstall` 移除這個 repo 部署的 skill、agent、指令、腳本與輸出風格，跟著 skill 一起裝的兩個全域 hook 也一併移除。它只認現行的部署清單：這個 repo 後來退場的元件（`review` skill 與 `workflow-review` 指令）會留在原地，重跑安裝與 `--uninstall` 都不會清，手動清理見 [UPGRADING.md](UPGRADING.md)。另外它會把 claude-md-management 與 skill-creator 從 `settings.json` 的 `enabledPlugins` 與 `installed_plugins.json` 拿掉，就算是你在裝這個 repo 之前自己裝的也一樣；其他 plugin 不動。（這一步要有 `jq` 或 `python3`、而且檔案解析得了，否則只印出要你手動移除什麼。）
+`--uninstall` 移除這個 repo 部署的 skill、agent、指令、腳本與輸出風格，跟著 skill 一起裝的兩個全域 hook 與放進 `~/.claude/workflows/` 的 Workflow 腳本也一併移除。它只認現行的部署清單：這個 repo 後來退場的元件（`review` skill 與 `workflow-review` 指令）會留在原地，重跑安裝與 `--uninstall` 都不會清，手動清理見 [UPGRADING.md](UPGRADING.md)。另外它會把 claude-md-management 與 skill-creator 從 `settings.json` 的 `enabledPlugins` 與 `installed_plugins.json` 拿掉，就算是你在裝這個 repo 之前自己裝的也一樣；其他 plugin 不動。（這一步要有 `jq` 或 `python3`、而且檔案解析得了，否則只印出要你手動移除什麼。）
 
 它留下什麼、留下之後會怎樣：
 

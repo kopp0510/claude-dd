@@ -806,24 +806,25 @@ install_builtin_skills() {
 }
 
 # skill 目錄裡的 *.workflow.js 另外複製到 ~/.claude/workflows/<skill>.<檔名>，讓 Workflow 工具用 name 叫得到。
-# Workflow 的 scriptPath 不收工作目錄以外的檔（2026-11-30 實測），留在 skills/ 底下的那份叫不到；
+# Workflow 的 scriptPath 叫 skills/ 底下那份會被拒（2026-11-30 實測：錯誤訊息說只收工作目錄或加入的目錄）；
 # name 認的是腳本 meta.name，不是檔名（同日實測），檔名前面加 skill 名只是免得不同 skill 的同名檔互蓋
 install_skill_workflows() {
-    local skill f target
+    local skill f name target
     for skill in "${BUILTIN_SKILLS[@]}"; do
         for f in "$SCRIPT_DIR/skills/$skill"/*.workflow.js; do
             [ -f "$f" ] || continue
             mkdir -p "$WORKFLOWS_DIR"
-            target="$WORKFLOWS_DIR/$skill.$(basename "$f")"
+            name="$skill.$(basename "$f")"
+            target="$WORKFLOWS_DIR/$name"
             if [ ! -f "$target" ]; then
                 cp "$f" "$target"
-                echo -e "└── workflow $skill.$(basename "$f"): ${GREEN}已安裝（新）${NC}"
+                echo -e "└── workflow ${name}: ${GREEN}已安裝（新）${NC}"
             elif cmp -s "$f" "$target"; then
-                echo -e "└── workflow $skill.$(basename "$f"): ${YELLOW}已是最新${NC}"
+                echo -e "└── workflow ${name}: ${YELLOW}已是最新${NC}"
             else
                 backup_before_overwrite "workflows" "$target"
                 cp "$f" "$target"
-                echo -e "└── workflow $skill.$(basename "$f"): ${GREEN}已更新${NC}"
+                echo -e "└── workflow ${name}: ${GREEN}已更新${NC}"
             fi
         done
     done

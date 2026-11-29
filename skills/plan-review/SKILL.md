@@ -47,7 +47,7 @@ allowed-tools: Workflow, Agent, Read, Grep, Glob, Bash
 ### 2. 派審查與裁決
 
 **主路線：Workflow。** 這一條指示你呼叫 **Workflow 工具**。全域 CLAUDE.md §7.4 那句「使用者同意步驟 4 與 plan-review 用 Workflow 工具派審查者」就是 Workflow 工具要的「使用者明確同意」，照它呼叫、不用再問。
-**呼叫之前先確認那句真的在你載入的全域 CLAUDE.md 裡**：本檔引用它不算數；找不到就走下面的退路（「沒有那句同意」），不要呼叫 Workflow（2026-11-30 實測：沒裝那句的 session 照樣呼叫了）。
+**呼叫之前先確認那句真的在你載入的全域 CLAUDE.md 裡**：本檔引用它不算數；找不到就走下面的退路（「沒有那句同意」），不要呼叫 Workflow（2026-11-30 用 `--setting-sources project,local` 不載入全域 CLAUDE.md 的 `claude -p` 照樣呼叫了；加了這句之後沒有驗過）。
 呼叫時只給 `name: "plan-review"` 與 `args`，**不給 `script`、也不給 `scriptPath`**：安裝腳本把本目錄的 `review.workflow.js` 另外放進 Claude Code 使用者層的 workflows 目錄，`name` 叫得到它（2026-11-30 實測）。
 部署在本目錄的那份不能用 `scriptPath` 叫：工具不收工作目錄以外的檔（同日實測：`scriptPath must be a script path this tool returned, or a file you can already read`；先 Read 過也一樣；`claude -p` 裡複製到 scratchpad 照樣被拒）。
 不必載入 `workflow-authoring`、不要自己寫 script，也**不要把腳本內容貼進 `script` 參數**：整份腳本會進主對話的 context 兩次，主對話省下的就沒了。`args` 照下面填（欄位說明在本目錄的 `CLAUDE.md`）：
@@ -157,7 +157,7 @@ Workflow 或裁決者回錯誤、回傳不是報告、報告缺「結論」或�
 
 ## 裁決者範本
 
-退路整份照用。主路線不用它組 prompt：`review.workflow.js` 叫審查者讀【審查者範本】那一段、讀檔檢查讀【第二步：查證】的第一段、裁決者讀「再對**每一條**批評做對抗驗證」到【最終報告格式】結尾 —— 改這幾段的標題或起訖句時照本目錄 `CLAUDE.md` 一起改腳本。
+退路整份照用。主路線不用它組 prompt：`review.workflow.js` 叫審查者讀【審查者範本】那一段、讀檔檢查讀【第二步：查證】的第一段、裁決者讀「再對**每一條**批評做對抗驗證」到【最終報告格式】結尾、外加【審查者範本】裡「三個都符合才是重大」那一條 —— 改這幾段的標題或起訖句時照本目錄 `CLAUDE.md` 一起改腳本。
 
 ````
 你是計畫審查的裁決者，這是第 {輪次} 輪。你的工作分兩半：先派審查者去攻擊這份計畫，再反過來查證他們的每一條批評。

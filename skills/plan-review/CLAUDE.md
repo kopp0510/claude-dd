@@ -6,7 +6,7 @@
 ## review.workflow.js
 
 部署兩份：整個 skill 目錄 `cp -r` 到 `~/.claude/skills/plan-review/`，另外 `install_skill_workflows()` 把它複製成使用者層 workflows 目錄的 `plan-review.review.workflow.js`（skill 目錄裡每個 `*.workflow.js` 都這樣放，檔名前面加 skill 名）。
-主對話叫的是後者：`name` 認腳本的 `meta.name`、不認檔名（2026-11-30 實測），`scriptPath` 不收工作目錄以外的檔，skills 底下那份叫不到。改 `meta.name` 要連 `SKILL.md` 第 2 步一起改。流程：
+主對話叫的是後者：`name` 認腳本的 `meta.name`、不認檔名（2026-11-30 實測），`scriptPath` 叫 skills 底下那份會被拒（`claude -p` 裡連複製到 scratchpad 的副本也拒；互動 session 收下 scratchpad 的副本，條件沒查清）。改 `meta.name` 要連 `SKILL.md` 第 2 步一起改。流程：
 檢查 args → 平行派 haiku 審查者（Review）→ 一個 opus 做讀檔檢查（Check，`schema` 回每個代號過不過）→ 沒過的重派一次、代號加 `b` → 有效不足 3 個補派新代號一次 →
 仍不足 3 個就不派裁決者、回 `無法判定` → 一個 opus 裁決者（Judge）查證、下結論。腳本只 `return` 裁決報告字串，審查者報告不進主對話（在 workflow 的 `journal.jsonl`）。
 
@@ -22,7 +22,7 @@ args 欄位（主對話照 `SKILL.md` 第 2 步填）：
 
 ## 維護規則
 
-- 審查者範本、讀檔檢查、查證與結論的文字**只在 `SKILL.md` 一處**。`review.workflow.js` 只填欄位，叫 agent 去讀 `SKILL.md` 的哪一段（用段落標題定位：【審查者範本】到「（審查者範本到此結束）」、【第二步：查證】的第一段、「再對**每一條**批評做對抗驗證」那一行到【最終報告格式】結尾）。
+- 審查者範本、讀檔檢查、查證與結論的文字**只在 `SKILL.md` 一處**。`review.workflow.js` 只填欄位，叫 agent 去讀 `SKILL.md` 的哪一段（用段落標題定位：【審查者範本】到「（審查者範本到此結束）」、【第二步：查證】的第一段、「再對**每一條**批評做對抗驗證」那一行到【最終報告格式】結尾、外加【審查者範本】裡「三個都符合才是重大」到「其他都是小事」那一條）。
   改了這幾個標題或起訖句，`review.workflow.js` 裡引用它們的字串要一起改：`grep -n '【\|「' skills/plan-review/review.workflow.js`
 - 驗語法：腳本有頂層 `return`，`node --check` 不能直接跑。包成 async 函式再查：
   `sed -e 's/^export const meta/const meta/' skills/plan-review/review.workflow.js | { echo '(async () => {'; cat; echo '})'; } > <scratchpad>/wf-check.js && node --check <scratchpad>/wf-check.js`

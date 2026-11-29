@@ -81,7 +81,7 @@ repo 只保留**有實證使用紀錄**的元件，全部預設部署；清單�
    自查：`grep -rn '\$[0-9]' skills/*/SKILL.md commands/*.md`
 
 8. skill 要附 Workflow 腳本時放成 `skills/<名字>/<檔名>.workflow.js`：安裝腳本的 `install_skill_workflows()` 另外複製到 `~/.claude/workflows/<名字>.<檔名>.workflow.js`，
-   SKILL.md 用 `name`（腳本的 `meta.name`）叫它。不要寫成用 `scriptPath` 叫 skills 底下那份：Workflow 工具不收工作目錄以外的檔（2026-11-30 實測，`skills/plan-review/CLAUDE.md`）
+   SKILL.md 用 `name`（腳本的 `meta.name`）叫它。不要寫成用 `scriptPath` 叫 skills 底下那份：會被拒（2026-11-30 實測；cwd 外的副本互動 session 收、`claude -p` 不收，條件見 `skills/plan-review/CLAUDE.md`）
 
 ### Skill hook 路徑規範（強制）
 

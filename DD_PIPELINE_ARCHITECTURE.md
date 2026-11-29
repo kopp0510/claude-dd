@@ -36,6 +36,7 @@ python3 擇一）、**設定與狀態分離**（repo 只放設定，執行期產
 ┌────────────────────────────────────────────────────────┐
 │  ~/.claude/（部署目標，可隨時由 repo 重建）               │
 │  skills/  agents/  commands/  scripts/  output-styles/  │
+│  workflows/（skill 附帶的 Workflow 腳本）                │
 │  CLAUDE.md（全域，互動比對安裝）  settings.json（plugin） │
 │  backups/pre-install-*/（覆蓋前自動備份）                │
 └───────────────────────┬────────────────────────────────┘
@@ -51,7 +52,7 @@ git 會忽略 `.git/hooks/`，`/dd-init` 改掛到該目錄下的 `pre-commit`�
 pre-commit 套件、lefthook 管理 hook 的專案不改它們產生的檔，改給設定片段；husky v9 掛 `.husky/pre-commit`。
 
 修改一律改 repo 再重新部署；直接改 `~/.claude/` 的 skills / agents / commands /
-scripts / output-styles 會在下次安裝時被覆蓋（覆蓋前自動備份到 `~/.claude/backups/`）。
+scripts / output-styles / workflows 會在下次安裝時被覆蓋（覆蓋前自動備份到 `~/.claude/backups/`）。
 **全域 CLAUDE.md 是例外**：不帶 `--force` 時互動選單預設 `k)` 保留本地版本，
 本地改動不會被覆蓋；帶 `--force` 才直接覆蓋（同樣先備份）。
 
@@ -74,10 +75,10 @@ scripts / output-styles 會在下次安裝時被覆蓋（覆蓋前自動備份�
   plugin 先登記（`installed_plugins.json`）、再啟用（`settings.json`），登記失敗就不啟用。
   jq 與 python3 兩條路徑在 `tests/test-install.sh` T2 列的那幾類輸入上結論相同（沒列的類別沒有保證）。
 - **`--check` 看得出部署版過期（只限 skills、agents）**：這兩段除了看在不在，還跟 repo 這份比內容（skill 用 `diff -rq`、agent 用 `cmp -s`，
-  與安裝本身相同），不同就在那一行標「與 repo 不同」，比不了（部署的檔讀不到）標「無法比對」；只提示、不改檔、不影響結束碼。commands、scripts、output styles、全域 CLAUDE.md 不比。
+  與安裝本身相同），不同就在那一行標「與 repo 不同」，比不了（部署的檔讀不到）標「無法比對」；只提示、不改檔、不影響結束碼。commands、scripts、output styles、`~/.claude/workflows/` 的 Workflow 腳本、全域 CLAUDE.md 不比。
 - **可回復**：覆蓋差異檔前備份到 `~/.claude/backups/pre-install-<時間>/`，
   完成訊息顯示位置；清掉舊版留下的指令檔之前也先備份；目標是指向檔案的 symlink 時，備份的是它指到的內容；
-  `--uninstall` 只移除本 repo 部署過的檔案，另外會取消登記 `OFFICIAL_PLUGINS` 列的官方 plugin（不管當初是誰裝的）；
+  `--uninstall` 只移除本 repo 部署過的檔案（含 skill 放進 `~/.claude/workflows/` 的腳本），另外會取消登記 `OFFICIAL_PLUGINS` 列的官方 plugin（不管當初是誰裝的）；
   安裝時被換掉的同名檔不會放回去，只在備份裡。`settings.json` 與 `installed_plugins.json` 是就地改寫、不備份。
 
 下面兩段 2026-11-16 從根目錄 CLAUDE.md 搬來；第二段與上面「`--check` 看得出部署版過期」那條講同一件事，改的時候兩處一起改。
