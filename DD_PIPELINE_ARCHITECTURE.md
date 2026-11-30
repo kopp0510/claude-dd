@@ -99,6 +99,64 @@ Claude Code 也讀 `--settings` 檔與 managed settings，這裡不讀，所以�
 `diff`／`cmp` 回 2 以上（例如部署的檔讀不到）另外印「無法比對」，不併進「不同」：那時重跑安裝會在覆蓋前的備份那一步失敗（2026-11-15 沙盒實跑 rc=1）。
 內容比對只有這兩段有：commands、scripts（gate 住在這層）、output styles、全域 CLAUDE.md 過期了 `--check` 看不出來。
 
+### 安裝會改到什麼
+
+這一節與下面三節（`--uninstall` 留下什麼、可選的前置需求、MCP 檢查）2026-11-30 從兩份 README 搬來，README 只留最要緊的幾條警告並連到這裡；改這幾節時看一下 README 那幾條還對不對。
+
+不編號的附加步驟：步驟 2 結尾另把 `plan-review` 與 `dd-loop`（迴圈步驟 8）附帶的 Workflow 腳本複製到 `~/.claude/workflows/`（Workflow 工具只從那裡用 `name` 叫得到）；步驟 2 之前檢查每個 skill 的 `hooks.json` 指令路徑（有相對路徑就中止），步驟 6、7 之間部署 `check-claude-md.sh`（gate 本體）、`dd-init-upgrade.sh`（`/dd-init` 升級舊蓋章區塊時分出範本行與自己加的內容）與 `dd-stop.sh`（`/dd-stop` 的本體）到 `~/.claude/scripts/`、`adhd.md`（ADHD 回覆風格）到 `~/.claude/output-styles/`。
+
+跑之前值得先知道的事：
+
+- **同名的檔會被換掉，帶不帶 `--force` 都一樣。** `~/.claude/` 底下已經有跟這個 repo 同名、內容不同的 skill、agent、指令、腳本、輸出風格或 skill 附帶的 Workflow 腳本（`~/.claude/workflows/<skill>.<檔名>.workflow.js`）時，會換成 repo 的版本；舊的先備份到 `~/.claude/backups/pre-install-<時間>/`，結束時印出位置。安裝也會刪掉舊版這個 repo 部署過的指令檔（`~/.claude/commands/` 底下的 `dd-help.md`、`dd-docs.md`、`dd-revise.md`、`dd-status.md`），同樣先備份；你自己剛好有同名的檔也會被刪。`dd-stop.md` 以前也是其中一個，現在這個名字是新的 `/dd-stop`：舊的那份會被換成新版（先備份）。`--force` 多做的是全域 `CLAUDE.md`：不問直接覆蓋。
+- **兩個設定檔是就地改寫、不備份**：`~/.claude/settings.json` 的 `enabledPlugins`，以及 `~/.claude/plugins/installed_plugins.json` 裡兩個官方 plugin 的登記。只改這幾個鍵，但整個檔會重新輸出，排版可能跟原本不同。
+- **全域模板會改變 Claude 用的語言。** 模板一旦寫入（全新機器在第 7 步答 `y`；本機已有不同版本時選 `o`，或選 `s` 之後答 `y`；或帶 `--force`），它要求 Claude 用繁體中文回覆，commit 訊息也用繁體中文（專案另有規定時照專案）。`/dd-init` 也會用一筆中文訊息的 commit 把它的改動送進你的專案。
+- **有兩個 hook 會變成全域的**，因為它們跟著 skill 一起裝：`gate-guard`（每次 Bash 呼叫之前；它要靠 `jq` 或 `python3` 讀出指令，兩個都沒裝時一律放行；見 README「CLAUDE.md 維護規則」）與 `self-improving-agent` 的錯誤擷取（每次 Bash 呼叫之後 —— 它比對的是指令輸出的文字、不是結束碼，所以成功的指令只要印了 `error:` 或 `failed`，也會被插一段提醒進對話）。
+- **Claude 會自己刪它開的 git worktree。** 模板寫入後，§5.2 要 Claude 在回報之前，自己移除它開的 worktree 目錄（你叫它開的也算），不先問，你說要留才留 —— 模板就算你對這一種刪除的事先同意。subagent 有改動而留下的 worktree，等成果收進來（merge、cherry-pick 或你說不要）才清。worktree 裡還有還沒 commit 的改動、或只存在那裡的被 ignore 檔（例如改過的 `.env`）時會先問；分支照 §5.3 不刪（你明確要求才刪）。
+- **在哪些環境跑過**：CI 在 `ubuntu-latest` 與 `macos-latest`（系統的 `/bin/bash` 3.2）上跑測試。Windows 沒有測過。Claude Code 比 2.1.154 舊時安裝腳本會警告、照樣繼續。
+- **裝了全域模板，就算同意 Claude 用 Workflow 工具派 agent**（迴圈步驟 4、8 與 plan-review）：全域模板 §7.4 有一句使用者同意的話。不同意就在互動比對時選 `k`、不要用 `--force` 更新，並刪掉那句；沒有那句、或 Workflow 不能用時，Claude 退回用 Agent 工具派，並告訴你走了退路。
+
+### --uninstall 留下什麼
+
+`--uninstall` 移除這個 repo 部署的 skill、agent、指令、腳本與輸出風格，跟著 skill 一起裝的兩個全域 hook 與放進 `~/.claude/workflows/` 的 Workflow 腳本也一併移除。它只認現行的部署清單：這個 repo 後來退場的元件（`review` skill 與 `workflow-review` 指令）會留在原地，重跑安裝與 `--uninstall` 都不會清，手動清理見 [UPGRADING.md](UPGRADING.md)。另外它會把 claude-md-management 與 skill-creator 從 `settings.json` 的 `enabledPlugins` 與 `installed_plugins.json` 拿掉，就算是你在裝這個 repo 之前自己裝的也一樣；其他 plugin 不動。（這一步要有 `jq` 或 `python3`、而且檔案解析得了，否則只印出要你手動移除什麼。）
+
+它留下什麼、留下之後會怎樣：
+
+- **你的全域 `CLAUDE.md`** 不動。如果那份就是這個 repo 的模板，它仍然要求 Claude 跑迴圈（呼叫 `dd-loop` skill、執行 `~/.claude/scripts/check-claude-md.sh`），而這兩樣已經被移除了。請自己換掉或刪掉它。
+- **`~/.claude/backups/`** 留著。安裝時被換掉的檔不會放回去，只在這裡面。
+- **`/dd-init` 放進各專案的東西**留著：蓋章區塊與 pre-commit hook。v1.3.0 起的 `/dd-init` 掛的 hook，找不到 gate 腳本時只印警告、放行那次 commit。更早的寫法（單獨一行 `"$HOME/.claude/scripts/check-claude-md.sh" || exit 1`），或你自己在 hook 裡呼叫 gate、非 0 就失敗的寫法，會讓每次 commit 都失敗，要把那一行拿掉才行。
+
+### 可選的前置需求
+
+ffmpeg、自動壓縮視窗、`AGENTS.md` 載入設定見上面環境檢查那段；自動壓縮視窗為什麼要設見「要花多少」一節。
+
+- **`jq` 或 `python3`（擇一）** — 軟性依賴。兩者皆缺時 plugin 步驟整步跳過、MCP 檢查退化成字串比對，而安裝照樣成功
+- 可選：給 `/security-audit` 用的 OS 層沙盒（上游要求它斷外網、只給白名單環境變數、限制資源、只准寫指定的 scratch 路徑）。沒有它時 full audit 不執行目標程式碼，要實跑才能確認的線索停在 `needs_validation`。Claude Code 自帶的 sandbox 能不能滿足這四項沒驗證
+
+### MCP 檢查
+
+安裝腳本只檢查不安裝，且會**區分設定範圍**：設在 `~/.claude.json` 根層 `mcpServers`
+（官方 scope 名稱 `user`，所有專案可用）才顯示 ✅；只設在個別專案下（官方 `local`）
+標示「僅 N 個專案設定」— 那在其他專案用不到，對「跨機器可攜的工作法」而言等同未安裝。
+
+退化狀態分開回報，讓「無從判定」不會退化成有把握的斷言：
+
+| 情況 | 回報為 |
+|---|---|
+| `~/.claude.json` 解析失敗（檔案損毀），或內容不是剛好一個物件 | 無法判定 |
+| 無 jq 也無 python3，字串比對命中 | 疑似已設定…範圍未知 |
+| 無 jq 也無 python3，字串比對未命中 | 未安裝（必要 MCP 另印 ❌） |
+
+最後一列是誠實的但書：字串比對沒命中就報未安裝，但它其實證明不了沒裝。
+
+> **限制**：官方第三種 scope（`project` — 專案根目錄的 `.mcp.json`）不在 `~/.claude.json` 內，
+> 本檢查看不到，該情況會低報。要看完整實況以 `claude mcp list` 為準（三種 scope 都會列出）。
+
+安裝 MCP 時建議指定 user scope，才是所有專案可用：
+
+```bash
+claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp@latest
+```
+
 ## 部署清單（使用率盤點制）
 
 依全 transcript 使用率盤點，repo 只保留有實證使用紀錄的元件並全數預設部署
@@ -153,6 +211,64 @@ SKIP 不是豁免：段落起點以來跳過、還沒補 CLAUDE.md 的目錄，�
 （就算沒改程式碼）一樣擋；細節見 `scripts/CLAUDE.md`。
 `/dd-stop on` 暫停期間 gate 放行並記帳、`--start-segment` 不記新起點，`/dd-stop off` 之後照追（`scripts/CLAUDE.md` 的「暫停旗標」條目）。
 
+## 為什麼要巢狀 CLAUDE.md
+
+gate 要求的是「每個含程式碼的目錄一份 `CLAUDE.md`」，而不是根目錄放一份大的。這是刻意的取捨，而且有代價。
+
+**機制**（依[官方文件](https://code.claude.com/docs/en/memory)）：工作目錄**往上**的 `CLAUDE.md` 會在啟動時全部載入
+（"loaded in full at launch"），**子目錄**的則是按需載入 —「當 Claude 讀取該目錄下的檔案時」才進 context。
+所有找到的檔案是**串接**而非互相覆蓋，順序由檔案系統根目錄往下，所以離你工作位置最近的那份最後被讀。
+
+**為什麼值得**
+
+- **context 才是稀缺資源。** 官方建議單一 `CLAUDE.md` 控制在 200 行以內，因為「更長的檔案吃更多 context 且降低遵循度」。
+  一個 monorepo 不可能用 200 行講完所有子系統。巢狀讓 `src/api/CLAUDE.md` 在 Claude 真的打開 `src/api/` 裡的東西之前，成本是零。
+- **`@import` 解決不了這件事。** 這是最直覺的替代方案，但對 context 無效：被匯入的檔案「仍會在啟動時載入並進入 context window」。
+  拆成 import 買到的是組織性，不是預算。真正的子目錄檔案才是唯一能延後載入的機制。
+- **文件跟著改動走。** 講 API 層的規則就放在 API 層旁邊，那一層改動時比較可能被一起更新 — 這正是 gate 用「同批更新」強制的事。
+
+**代價、已有的對策、以及剩下的風險**
+
+- **文件形式主義。** gate 只驗檔案存在且有被 staged，**驗不到內容是否屬實**。
+  *對策*：gate 擋下時印的訊息規定了修復格式（讀完該目錄再寫職責、關鍵檔案、慣例、與上層的關係），全域模板 §3.9 要求寫實際讀到的內容。
+  *殘餘*：那是 context 規則不是強制，想敷衍還是過得了；gate 提高的是造假的成本。
+- **小改動的摩擦。** 為了一個只想順手改一下的目錄補寫 `CLAUDE.md`，確實是額外成本。
+  *對策*：只對程式碼副檔名觸發；檢查點 commit 有 `SKIP_DOC_CHECK=1`，但只是延後，之後的正常 commit 一樣要補。
+  *殘餘*：新開一個放程式碼的目錄，第一次 commit 就得寫一份。
+- **檔案越多，矛盾越多。** 官方原文：「兩條規則互相牴觸時，Claude 可能任選一條」。
+  *對策*：迴圈步驟 8 用 `claude-md-improver` 稽核本輪動過的檔，§3.9 也要求逐層檢查上層。
+  *殘餘*：沒有東西會**偵測**矛盾，定期檢視仍是人的責任。
+- **巢狀檔撐不過 `/compact`。** 依官方文件，根目錄 `CLAUDE.md` 壓縮後會重新注入，巢狀檔則
+  「不會自動重新注入；要等下次 Claude 讀到該子目錄的檔案時才重新載入」。
+  *對策*：要改那個目錄的程式碼就得先讀檔，一讀就重新載入。
+  *殘餘*：只剩 compact 後完全沒讀檔就憑記憶改碼這種情況。
+
+如果這些取捨聽起來仍比你手上的問題更糟，那就用單一根目錄 `CLAUDE.md`、不要掛 gate：gate 只在 `/dd-init` 掛過 hook 的專案才會跑，那個專案不要跑 `/dd-init` 就好。已經掛過的專案只想暫時停一陣子，用 `/dd-stop on`（恢復後要補欠下的 `CLAUDE.md`）。8 步迴圈照樣由全域模板 §3.9 帶著走。有兩件事不管怎樣都還在：`gate-guard` 在每個專案都會擋 Claude 用 `--no-verify` commit（機器上要有 `jq` 或 `python3`）；§3.9 仍會要求更新巢狀 `CLAUDE.md`（只是文字，沒有東西強制）。
+
+## 要花多少
+
+這一節 2026-11-30 從兩份 README 搬來。
+
+### 審查那一步要花多少
+
+步驟 4 是最貴的一步。該段有人工寫的程式碼時，主對話至少派 3 個審查者，本 repo 部署的 `agents/code-reviewer.md` 定義的 model 是 sonnet（2026-11-26 前是 opus）；diff 全是資料、設定、註解或文件，或已被機械檢查完全覆蓋時不派。手上有兩組量測，量的不是同一件事，也都不是「每段要花多少」：
+
+- **真實 session 裡單個審查者的耗時，量在現行派工做法之前**：2026-10-23 從維護者自己的 session 紀錄（約前 30 天）取出 311 次審查者執行，中位 11.8 分、第 90 百分位 27.7 分。這是 wall time：含模型思考與工具執行；被喚醒續跑過的審查，中間閒置的時間也算在裡面。派工規則隔天就改了（現在先把 diff 準備成一個檔交給審查者，並由主對話直接派），之後沒有再量過真實 session。
+- **現行規則下一整次審查，在基準台上**：2026-10-24，拿兩份固定的測試 diff（203 行與 249 行）跑了 4 發。整發 221–327 秒（平均 269 秒），其中最慢的單一審查者 139–226 秒；費用每發 3.89–6.89 美元（平均 5.13），取自最後一筆 result 紀錄，量測檔自己註明可能偏低。只有 4 發、又是小的固定 diff，不能拿來估預算。
+
+兩組都在 `docs/measurements/2026-10-23-reviewer-real-sessions.md`，方法與限制寫在裡面。
+
+### 主對話那一塊要花多少
+
+另一大塊是主對話自己：每次請求都帶著到目前為止的整段對話，直到 Claude Code 把它壓縮。什麼時候壓縮，由自動壓縮視窗決定。2026-11-14（UTC）的一件工作，事後從 session 紀錄量的（一個 session、n=1；這裡沒有換算成錢）：
+
+- 104 分鐘裡主對話 124 次請求，每次帶的 context 從 244,546 長到 759,029 token。當時用的模型（`claude-fable-5-2`）沒有存自動壓縮視窗（做完之後隨即讀 `~/.claude/settings.json` 看到的）。
+- 同一個 session 較早的時候，那次讀到存著 400,000 視窗的模型（`claude-opus-5-5`）自動壓縮 12 次，每次在 366,594–385,382 token；沒存的那個模型自動壓縮 1 次，在 969,715 —— 只是一個模型的一次紀錄，不能推到別的模型。對它下了 `/autocompact 400000` 之後，下一次自動壓縮在 371,343。
+
+`/autocompact <token 數>` 只存給當下的模型（Claude Code v2.1.288 起；更早的版本是替每個模型存同一個視窗），所以最上層沒設的時候，換到沒設過的模型就回到那個模型的預設。`~/.claude/settings.json` 最上層的 `"autoCompactWindow"` 對每個模型生效，個別模型有值時以個別值為準；環境變數 `CLAUDE_CODE_AUTO_COMPACT_WINDOW` 優先於設定檔。安裝的環境檢查（步驟 1，`--check` 也會跑）讀 `~/.claude/settings.json` 與這個環境變數，報它在那裡看到什麼；其他設定檔不讀，而且它只報、不改。提早壓縮對後面工作的品質有什麼影響，沒有量。
+
+方法、腳本與限制：`docs/measurements/2026-11-15-main-session-context.md`。
+
 ## CI 防線（.github/workflows/ci.yml）
 
 | 檢查 | 防什麼 |
@@ -194,6 +310,27 @@ CI 直接 `source` 安裝腳本取用陣列（腳本尾端有 source guard）。
 不報錯：2026-08-31 迴圈 6→7→8 時標記停在 `6step`（舊專案跑 `/dd-init` 會被誤判為
 最新）、README 清單漏補一項；2026-09-04 在第五方範圍內抓到 9 處殘留，其中
 本檔那處是人工逐檔翻完仍漏掉、靠檢查腳本才抓到的
+
+## 清理外部殘留（手動）
+
+這一節 2026-11-30 從兩份 README 搬來。
+
+安裝腳本只管理**本 repo 部署過**的項目；其他來源（第三方 skill 安裝器、舊版安裝包）寫進
+`~/.claude/skills/` 的殘留需手動清理。已知會污染目錄的型態：
+
+| 類型 | 範例 | 風險 |
+|---|---|---|
+| 安裝包 zip | `~/.claude/skills/*.zip` | 純垃圾，不會載入但佔空間 |
+| 分類子目錄 | `~/.claude/skills/{communication,development,documentation,git,security}/` | 內含同名 skill（如 `code-reviewer`、`security-auditor`），與 DD 的同名 agent 撞名 |
+
+排查指令：
+
+```bash
+find ~/.claude/skills -maxdepth 1 -name '*.zip'                    # 查 zip 殘留（zsh 下 glob 無匹配會直接報錯，故用 find）
+ls -d ~/.claude/skills/{communication,development,documentation,git,security} 2>/dev/null  # 查分類目錄殘留
+```
+
+確認非 DD pipeline 內容後手動 `rm` / `rm -rf` 清掉。
 
 ## 授權
 

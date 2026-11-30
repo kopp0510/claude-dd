@@ -19,7 +19,7 @@
 | ID | 段落 | 狀態 | 依賴 | 驗收（步驟 5 要看到什麼） | commits |
 |---|---|---|---|---|---|
 | S1 | README 與 CLAUDE.md 補 worktree 自己清 | DONE | — | 四處逐項 grep 斷言（兩份 README 各 1 條、CLAUDE.md 注意事項 1 條、CHANGELOG 補句 1 處）；本機逐 step 跑 ci.yml lint job 全綠 | cb5b2b4..90d5768 |
-| S2 | 兩份 README 精簡成只留上手必要，細節搬到架構文件 | TODO | S1 | lint job 全綠；CI 驗字串保留清單逐項 grep 全過；README 與架構文件的頁內錨點都對得到標題；舊版每條警告／限制在新 README 或架構文件找得到；`wc -l` 前後照實報告 | |
+| S2 | 兩份 README 精簡成只留上手必要，細節搬到架構文件 | IN_PROGRESS | S1 | lint job 全綠；CI 驗字串保留清單逐項 grep 全過；README 與架構文件的頁內錨點都對得到標題；舊版每條警告／限制在新 README 或架構文件找得到；`wc -l` 前後照實報告 | 9c79934.. |
 
 - 狀態只有 `TODO`、`IN_PROGRESS`、`BLOCKED`、`DONE`；同一時間最多一段 `IN_PROGRESS`
 - 下一段：由上往下第一個 `TODO`，而且它依賴的段落都已 `DONE`。有段落 `BLOCKED` 時先停下來問使用者，不自己跳去做別段
