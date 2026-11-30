@@ -309,6 +309,8 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
 - **在規則文件裡加「例外條款」時，要掃同一份檔案裡所有把該規則寫死成指令的地方**：
   用 `<佔位符>` 描述的段落會自動套用新例外，**把指令逐字寫死的那一段不會**（同一節自己打架，沒有任何檢查抓得到）。
   判準：改完拿該規則涉及的**指令字串**去 grep（例如 `--segment-base`），逐處確認要不要跟著改
+- **全域模板 §5.2「自己開的 git worktree 做完自己清」的清法指向 `skills/worktree-manager/SKILL.md`「收尾」**：改其中一邊的指令（`status --porcelain --ignored`、`worktree remove`、`prune`）或「先問使用者」的條件時，另一邊一起改；
+  兩份 README「安裝會改到什麼」那條是改寫過的說法，也要看（`grep -n 'worktree' README.md README.zh-TW.md`）。實測紀錄在 `docs/measurements/2026-11-30-worktree-cleanup.md`
 - `OPTIONAL_MCP` 只收 **MCP server**（會註冊進 `~/.claude.json` `mcpServers` 的東西）；
   plugin 形式的工具（如 claude-mem，`npx claude-mem install` 走 hooks + plugin 系統）
   列進去檢查會**永遠回報未安裝**，應改列 README 的「推薦第三方 Plugin」段落
