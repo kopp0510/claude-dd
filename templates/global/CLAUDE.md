@@ -440,7 +440,8 @@ refactor: 將驗證邏輯抽至 auth/validator
   只 add 自己改的檔案,不用 `git add -A`(subagent 可能在 repo 留下測試 fixture)
 - 不合併多個邏輯變更為單一 commit
 - **不主動 push**
-- 自己開的 git worktree(含 subagent `isolation: worktree` 有改動而留下的)做完就自己清,不留給使用者:
+- 自己開的 git worktree(使用者叫我開的也算,含 subagent `isolation: worktree` 有改動而留下的)做完、回報之前就自己清,不留給使用者,
+  也不要用「你可能還要用」當理由留著:commit 在分支上,目錄不必留;使用者說要留才留。清法:
   `git -C <path> status --porcelain --ignored` 看還剩什麼 → `git worktree remove <path>` → `git worktree prune`,
   回報前跑 `git worktree list` 確認只剩開工前就有的。不加 `--force`:還沒 commit 的改動、只存在那裡的被 ignore 檔(例如改過的 `.env`)先問使用者。
   分支照 §5.3 不刪
