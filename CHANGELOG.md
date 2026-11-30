@@ -21,7 +21,7 @@
 ### Changed
 
 - **全域模板 §5.2：自己開的 git worktree 做完要自己清（2026-11-30）**：subagent `isolation: worktree` 有改動而留下的，等成果收進來再清；這條算使用者對 §4.2「刪除檔案/目錄」的預先同意，只限這種 worktree。先 `git -C <path> status --porcelain --ignored` 看還剩什麼，再 `git worktree remove` → `git worktree prune`，回報前 `git worktree list` 確認；不加 `--force`，還沒 commit 的改動與只存在那裡的被 ignore 檔先問使用者，分支照 §5.3 不刪。使用者叫 Claude 開的也算，不用「你可能還要用」當理由留著。使用者要求；實測（sonnet）沒有規則 0／2 清、第一版 0／2、補了這兩句的版本 3／3、步驟 4 修改後的版本 3／3（subagent 那條沒測）：`docs/measurements/2026-11-30-worktree-cleanup.md`。兩份 README「安裝會改到什麼」也寫了這條
-- **兩份 README 精簡成只留上手必要（2026-11-30）**：使用者要求用 ADHD 方式整理。README 留簡介、安裝（硬性需求、7 步、最要緊的幾條警告）、安裝選項、升級、8 步迴圈與 gate 規則、指令、元件表、MCP 表、授權；「安裝會改到什麼」完整版、`--uninstall` 留下什麼、可選的前置需求、MCP 檢查、為什麼要巢狀 CLAUDE.md、要花多少、清理外部殘留搬進 `DD_PIPELINE_ARCHITECTURE.md`，README 連過去（英文版標 *(Traditional Chinese)*）。README.md 323 → 209 行、README.zh-TW.md 338 → 211 行
+- **兩份 README 精簡成只留上手必要（2026-11-30）**：使用者要求用 ADHD 方式整理。README 留簡介、特色（3 行）、安裝（硬性需求、7 步、最要緊的幾條警告）、安裝選項、升級、8 步迴圈與 gate 規則、指令、元件表、MCP 表、授權；「安裝會改到什麼」完整版、`--uninstall` 留下什麼、可選的前置需求、MCP 檢查、為什麼要巢狀 CLAUDE.md、要花多少、清理外部殘留搬進 `DD_PIPELINE_ARCHITECTURE.md`，README 連過去（英文版標 *(Traditional Chinese)*）。README.md 323 → 215 行、README.zh-TW.md 338 → 217 行
 
 ## 1.6.20 — 2026-11-30
 

@@ -17,6 +17,12 @@ Items 2 and 3 only raise the floor: Claude Code loads `CLAUDE.md` as context, no
 **For**: people or small teams who use Claude Code daily and would rather have a commit blocked than docs that no longer match the code.
 **Not for**: anyone after a lightweight setup (the gate sometimes makes you write a `CLAUDE.md` for a small change). The rules, skills, gate messages and installer output are in Traditional Chinese; adopting it in another language takes more than translating the global template — the block `/dd-init` stamps into each project (and its commit message), the upgrade script that recognises that block line by line, and most skill and agent descriptions (which decide when each gets picked) need translating too.
 
+## Highlights
+
+- **Fewer stops to ask**: reversible steps just happen (including local commits); it stops only for destructive actions, scope changes, or information only you have. Pushing is always left to you
+- **Skipping leaves a reason**: when a skill should have fired and didn't, a one-line reason is written; docs and comments follow the criteria in `skills/dd-loop/writing.md`
+- **Only what gets used**: only components with an evidenced usage record are kept, all shipped by default
+
 ## Installation
 
 ### Prerequisites
