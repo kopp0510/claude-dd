@@ -16,6 +16,12 @@
 > 0.2.0 涵蓋專案初始（2025-12-15）到 2026-07-24 的所有變更，但只有 6 步迴圈改造
 > 這一項被逐條記錄；更早的細節見 git 歷史。
 
+## 未發布
+
+### Changed
+
+- **全域模板 §5.2：自己開的 git worktree 做完要自己清（2026-11-30）**：含 subagent `isolation: worktree` 有改動而留下的。先 `git -C <path> status --porcelain --ignored` 看還剩什麼，再 `git worktree remove` → `git worktree prune`，回報前 `git worktree list` 確認；不加 `--force`，還沒 commit 的改動與只存在那裡的被 ignore 檔先問使用者，分支照 §5.3 不刪。使用者要求；同日在拋棄式 repo 實測（sonnet 各 2 發），有這條規則的 session 都自己清掉、沒有的都留著
+
 ## 1.6.20 — 2026-11-30
 
 ### Changed
