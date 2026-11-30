@@ -21,7 +21,7 @@
 - 自動壓縮視窗那一行，設定檔只讀 `~/.claude/settings.json` 這一個，專案層等其他設定檔不讀，所以「都沒設」那一行印的是「沒有有效的設定（其他設定檔沒查）」，不寫成確定沒設
 - 印出的句子只寫官方文件原文撐得住的說法（出處在 `docs/designs/2026-11-15-speed-cost-design.md` 的 F15），「幾萬才壓縮」這類數字不進安裝輸出
 
-第 7 步（全域 CLAUDE.md）開頭固定印一行：全域模板 §7.4 的「使用者同意步驟 4、8 與 plan-review 用 Workflow 工具派 agent」裝了就算同意、不同意要選 k 並刪掉那句（2026-11-29 使用者決定，因為 `--force` 不問就覆蓋全域檔；同日擴大到涵蓋 plan-review，2026-11-30 再擴大到步驟 8）。改模板那句的字時，引它的地方一起改（`git grep -n '使用者同意步驟 4、8 與 plan-review 用 Workflow' -- . ':!docs'` 列出來；兩份 README 是改寫過的說法，不一定在 grep 裡，要另外看）。
+第 7 步（全域 CLAUDE.md）開頭固定印一行：全域模板 §7.4 的「使用者同意步驟 4、8 與 plan-review 用 Workflow 工具派 agent」裝了就算同意、不同意要選 k 並刪掉那句（2026-11-29 使用者決定，因為 `--force` 不問就覆蓋全域檔；同日擴大到涵蓋 plan-review，2026-11-30 再擴大到步驟 8）。改模板那句的字時，引它的地方一起改（`git grep -n '使用者同意步驟 4、8 與 plan-review 用 Workflow' -- . ':!docs'` 列出來；兩份 README 與 `DD_PIPELINE_ARCHITECTURE.md`「安裝會改到什麼」是改寫過的說法，不一定在 grep 裡，要另外看）。
 
 ## 部署清單（使用率盤點制）
 
@@ -144,7 +144,7 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
 
 1. 在 `output-styles/` 建立 `<name>.md`（frontmatter 含 `name`、`description`；要保留寫程式的行為就加 `keep-coding-instructions: true`）
 2. 加入 `install-dd-pipeline.sh` 頂層的 `DD_OUTPUT_STYLES` 陣列 —— CI 的「陣列與目錄一致性」有 `DD_OUTPUT_STYLES ↔ output-styles/*.md` 會擋。
-   **同批**手動改這幾處（CI 不驗）：`show_completion()` 的 `case` 補一行開關說明、兩份 README「指令一覽」與安裝步驟那句（目前寫死 `adhd.md`／`/output-style ADHD`）、
+   **同批**手動改這幾處（CI 不驗）：`show_completion()` 的 `case` 補一行開關說明、兩份 README「指令一覽」、`DD_PIPELINE_ARCHITECTURE.md`「安裝會改到什麼」開頭那句（目前寫死 `adhd.md`／`/output-style ADHD`）、
    `DD_PIPELINE_ARCHITECTURE.md` 部署清單那句、`CHANGELOG.md` 的 `## 未發布`；借了別人的內容就照收編清單處理授權（`output-styles/LICENSE.txt` 是 `adhd.md` 專用的）
 3. 執行 `./install-dd-pipeline.sh --force` 部署；Claude Code 啟動時才讀風格檔，要重開才看得到
 4. 新增或改了風格檔內文，要有行為驗收：開一個新的 `docs/measurements/<日期>-<風格>/`，照 `docs/measurements/2026-10-29-adhd-style/` 的 `run.sh`／`check.sh` 改出那個風格的臂與斷言
@@ -244,12 +244,11 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
   與 `DD_OUTPUT_STYLES ↔ output-styles/*.md`），數字宣稱只驗 skills / agents / commands；MCP 表格會靜靜過期。
   **CI 不驗、只能手動同步的區塊**（不寫總數 — 沒窮舉過，寫個數字只會變成下一個過期宣稱）：
   兩份 README 的安裝步驟清單、指令一覽、官方 Plugins、第三方 Plugin 推薦、MCP 必要表、
-  MCP 可選表、前置需求段落、MCP 退化狀態表、**清理外部殘留那一節（英文版是另外寫的翻譯）**、**CLAUDE.md 維護規則那幾條**（含 `--no-verify` 與 gate-guard 那條）、**「為什麼要巢狀」
-  底下的 gate 對策段落**、**散文裡的「8 步／8-step」字樣**（四方、第五方是 CI 的兩道步數防線，定義見 `DD_PIPELINE_ARCHITECTURE.md`「CI 防線」一節最後一段；四方只數圍欄內的編號項、
+  MCP 可選表、前置需求段落、**「安裝會改到什麼」那幾條警告**、**CLAUDE.md 維護規則那幾條**（含 `--no-verify` 與 gate-guard 那條）、**散文裡的「8 步／8-step」字樣**（四方、第五方是 CI 的兩道步數防線，定義見 `DD_PIPELINE_ARCHITECTURE.md`「CI 防線」一節最後一段；四方只數圍欄內的編號項、
   第五方只認箭頭行與安裝腳本輸出，標題與內文的步數字樣五道防線一道都碰不到；要改步數時自己
   `grep -c '8 步' README.zh-TW.md` 與 `grep -c '8-step' README.md` 數一遍，不要在這裡寫死數量）、
-  **「核心工作法」的迴圈說明段與 task-planner 段**、**授權段的 vendored 清單**；
-  以及 `DD_PIPELINE_ARCHITECTURE.md` 的 **CI 防線表**與**授權清單**、**「安裝腳本」一節講環境檢查與 `--check` 輸出的段落**、**「核心工作法」一節講 gate 的兩段**、**「CI 防線」一節最後講迴圈步數兩道防線的那段**（這幾處都有 2026-11-16 從本檔搬過去的段落；本檔只在「安裝 / 更新」留著安裝輸出的三條約束，改那幾句時兩邊一起改，其餘的本檔沒有副本）。
+  **「核心工作法」圍欄底下的說明條列**、**授權段的 vendored 清單**；
+  以及 `DD_PIPELINE_ARCHITECTURE.md` 的 **CI 防線表**與**授權清單**、**2026-11-30 從 README 搬來的各節**（安裝會改到什麼、`--uninstall` 留下什麼、可選的前置需求、MCP 檢查、為什麼要巢狀 CLAUDE.md、要花多少、清理外部殘留；README 只留連結）、**「安裝腳本」一節講環境檢查與 `--check` 輸出的段落**、**「核心工作法」一節講 gate 的兩段**、**「CI 防線」一節最後講迴圈步數兩道防線的那段**（這幾處都有 2026-11-16 從本檔搬過去的段落；本檔只在「安裝 / 更新」留著安裝輸出的三條約束，改那幾句時兩邊一起改，其餘的本檔沒有副本）。
   （該檔的**數字**有 CI 驗：元件數、安裝編號步驟數、shellcheck 腳本數都在「數字宣稱一致性」裡比對。）
   **觸發時機**：動到部署陣列、MCP、plugin、CI step、**安裝腳本的環境檢查或 `--check` 輸出**、**gate 行為**、**迴圈步數或 §3.9 文案（含 `skills/dd-loop/SKILL.md`）**、
   **收編新的 vendored 元件**時，逐項巡一遍
@@ -310,7 +309,7 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
   用 `<佔位符>` 描述的段落會自動套用新例外，**把指令逐字寫死的那一段不會**（同一節自己打架，沒有任何檢查抓得到）。
   判準：改完拿該規則涉及的**指令字串**去 grep（例如 `--segment-base`），逐處確認要不要跟著改
 - **全域模板 §5.2「自己開的 git worktree 做完自己清」的清法指向 `skills/worktree-manager/SKILL.md`「收尾」**：改其中一邊的指令（`status --porcelain --ignored`、`worktree remove`、`prune`）或「先問使用者」的條件時，另一邊一起改；
-  兩份 README「安裝會改到什麼」那條是改寫過的說法，也要看（`grep -n 'worktree' README.md README.zh-TW.md`）。實測紀錄在 `docs/measurements/2026-11-30-worktree-cleanup.md`
+  兩份 README 與 `DD_PIPELINE_ARCHITECTURE.md`「安裝會改到什麼」那條是改寫過的說法，也要看（`grep -n 'worktree' README.md README.zh-TW.md DD_PIPELINE_ARCHITECTURE.md`）。實測紀錄在 `docs/measurements/2026-11-30-worktree-cleanup.md`
 - `OPTIONAL_MCP` 只收 **MCP server**（會註冊進 `~/.claude.json` `mcpServers` 的東西）；
   plugin 形式的工具（如 claude-mem，`npx claude-mem install` 走 hooks + plugin 系統）
   列進去檢查會**永遠回報未安裝**，應改列 README 的「推薦第三方 Plugin」段落
@@ -347,7 +346,7 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
 | 3 | **事實驗證（不只 CLI）** | 任何靠名稱推論不出來的東西都要實跑證實：`npm install` / CLI args / 套件名（`npm view <pkg>` 或官方 README），以及**路徑算式、編碼規則、目錄命名**（實際跑一次拿真實輸出對照）。2026-09-12 踩過：self-improving-agent 五處 `%2F` 編碼算出的記憶體目錄從來不存在，收編時沒人跑過一次 | 無法證實 → 不收 |
 | 4 | **runtime 依賴** | 讀 SKILL.md / scripts，確認是否需 Python / Node / 全域 binary | 需額外 runtime → 違反「不塞二進制」，不收或改純設定 |
 | 5 | **跨平台冪等** | 無硬編碼絕對路徑、無單一 OS 假設，重跑安裝結果一致；設定與狀態分離 | 不冪等 → 改寫 |
-| 6 | **撞名 / 重疊** | 與既有 skill 比 `description`，功能不重複、命名不衝突（避免污染如 `README.zh-TW.md`「清理外部殘留（手動）」所述） | 重疊 → 評估取代或不收 |
+| 6 | **撞名 / 重疊** | 與既有 skill 比 `description`，功能不重複、命名不衝突（避免污染如 `DD_PIPELINE_ARCHITECTURE.md`「清理外部殘留（手動）」所述） | 重疊 → 評估取代或不收 |
 | 7 | **納管** | 全過後：加進 `install-dd-pipeline.sh` 的 `PROMOTED_*` 部署陣列 → **同批**同步兩份 README 的 Promoted Skills 表格與數字、本檔「目錄結構」的總數、`DD_PIPELINE_ARCHITECTURE.md` 的元件數字、以及三處授權段的 vendored 清單 → 跑 `--force` → 納入 source of truth | — |
 
 > **典型踩雷**（實際評估）：某第三方 UI/UX skill 需要 `npm -g` 安裝的 binary 外加 Python runtime，
