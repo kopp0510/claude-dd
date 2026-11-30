@@ -144,7 +144,7 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
 
 1. 在 `output-styles/` 建立 `<name>.md`（frontmatter 含 `name`、`description`；要保留寫程式的行為就加 `keep-coding-instructions: true`）
 2. 加入 `install-dd-pipeline.sh` 頂層的 `DD_OUTPUT_STYLES` 陣列 —— CI 的「陣列與目錄一致性」有 `DD_OUTPUT_STYLES ↔ output-styles/*.md` 會擋。
-   **同批**手動改這幾處（CI 不驗）：`show_completion()` 的 `case` 補一行開關說明、兩份 README「指令一覽」、`DD_PIPELINE_ARCHITECTURE.md`「安裝會改到什麼」開頭那句（目前寫死 `adhd.md`／`/output-style ADHD`）、
+   **同批**手動改這幾處（CI 不驗）：`show_completion()` 的 `case` 補一行開關說明、兩份 README「指令一覽」、`DD_PIPELINE_ARCHITECTURE.md`「安裝會改到什麼」的「不編號的附加步驟」那段（目前寫死 `adhd.md`；`/output-style ADHD` 只在 README 指令一覽）、
    `DD_PIPELINE_ARCHITECTURE.md` 部署清單那句、`CHANGELOG.md` 的 `## 未發布`；借了別人的內容就照收編清單處理授權（`output-styles/LICENSE.txt` 是 `adhd.md` 專用的）
 3. 執行 `./install-dd-pipeline.sh --force` 部署；Claude Code 啟動時才讀風格檔，要重開才看得到
 4. 新增或改了風格檔內文，要有行為驗收：開一個新的 `docs/measurements/<日期>-<風格>/`，照 `docs/measurements/2026-10-29-adhd-style/` 的 `run.sh`／`check.sh` 改出那個風格的臂與斷言
@@ -248,7 +248,7 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
   第五方只認箭頭行與安裝腳本輸出，標題與內文的步數字樣五道防線一道都碰不到；要改步數時自己
   `grep -c '8 步' README.zh-TW.md` 與 `grep -c '8-step' README.md` 數一遍，不要在這裡寫死數量）、
   **「核心工作法」圍欄底下的說明條列**、**授權段的 vendored 清單**；
-  以及 `DD_PIPELINE_ARCHITECTURE.md` 的 **CI 防線表**與**授權清單**、**2026-11-30 從 README 搬來的各節**（安裝會改到什麼、`--uninstall` 留下什麼、可選的前置需求、MCP 檢查、為什麼要巢狀 CLAUDE.md、要花多少、清理外部殘留；README 只留連結）、**「安裝腳本」一節講環境檢查與 `--check` 輸出的段落**、**「核心工作法」一節講 gate 的兩段**、**「CI 防線」一節最後講迴圈步數兩道防線的那段**（這幾處都有 2026-11-16 從本檔搬過去的段落；本檔只在「安裝 / 更新」留著安裝輸出的三條約束，改那幾句時兩邊一起改，其餘的本檔沒有副本）。
+  以及 `DD_PIPELINE_ARCHITECTURE.md` 的 **CI 防線表**與**授權清單**、**2026-11-30 從 README 搬來的各節**（安裝會改到什麼、`--uninstall` 留下什麼、可選的前置需求、MCP 檢查、為什麼要巢狀 CLAUDE.md、要花多少、清理外部殘留；README 只留連結）、**「安裝腳本」一節講環境檢查與 `--check` 輸出的段落**、**「核心工作法」一節講 gate 的兩段**、**「CI 防線」一節最後講迴圈步數兩道防線的那段**（README 搬來的那幾節以外，這幾處都有 2026-11-16 從本檔搬過去的段落；本檔只在「安裝 / 更新」留著安裝輸出的三條約束，改那幾句時兩邊一起改，其餘的本檔沒有副本）。
   （該檔的**數字**有 CI 驗：元件數、安裝編號步驟數、shellcheck 腳本數都在「數字宣稱一致性」裡比對。）
   **觸發時機**：動到部署陣列、MCP、plugin、CI step、**安裝腳本的環境檢查或 `--check` 輸出**、**gate 行為**、**迴圈步數或 §3.9 文案（含 `skills/dd-loop/SKILL.md`）**、
   **收編新的 vendored 元件**時，逐項巡一遍

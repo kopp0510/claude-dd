@@ -15,7 +15,7 @@
 第 2、3 件只能抬高下限：Claude Code 把 `CLAUDE.md` 當 context、不是設定（[官方文件](https://code.claude.com/docs/en/memory)："Claude treats them as context, not enforced configuration"）。
 
 **適合**：每天用 Claude Code、寧可被擋 commit 也不要文件過期的個人或小團隊。
-**不適合**：想要輕量設定的人（gate 有時會逼你為小改動補寫 `CLAUDE.md`）。另外規則、skill、gate 訊息與安裝輸出都是繁體中文。
+**不適合**：想要輕量設定的人（gate 有時會逼你為小改動補寫 `CLAUDE.md`）。另外規則、skill、gate 訊息與安裝輸出都是繁體中文；要給別的語言用，除了全域模板，`/dd-init` 蓋進專案的區塊與它的 commit 訊息、靠逐行比對認區塊的升級腳本、大部分 skill 與 agent 的 description（決定什麼時候被叫到）也都要翻。
 
 ## 安裝
 
@@ -40,7 +40,7 @@ cd claude-dd
 2. 安裝 13 個 promoted Skills 到 `~/.claude/skills/`
 3. 安裝 4 個 promoted Agents 到 `~/.claude/agents/`
 4. 檢查 MCP（唯讀，不安裝）
-5. 登記官方 Plugin（claude-md-management、skill-creator）；不在磁碟上或讀不到版本時跳過，並印出該跑的指令
+5. 登記官方 Plugin（claude-md-management、skill-creator）；不在磁碟上時跳過；讀不到版本時跳過，並印出該跑的 `claude plugin install` 指令
 6. 安裝 `/dd-init`、`/dd-stop` 到 `~/.claude/commands/`
 7. **比對全域 CLAUDE.md**：不同就顯示 diff 並問要不要覆蓋（預設保留本地）。**全新機器這步預設「否」**，要完整 profile 得答 `y` 或帶 `--force`
 
@@ -50,11 +50,11 @@ cd claude-dd
 
 - **同名的檔會被換掉**，帶不帶 `--force` 都一樣；舊的先備份到 `~/.claude/backups/pre-install-<時間>/`
 - **`~/.claude/settings.json` 與 `installed_plugins.json` 就地改寫、不備份**
-- **全域模板會讓 Claude 用繁體中文回覆與寫 commit 訊息**
+- **全域模板會讓 Claude 用繁體中文回覆與寫 commit 訊息**（commit 訊息在專案另有規定時照專案）
 - **兩個 hook 變成全域的**：`gate-guard` 與 `self-improving-agent` 的錯誤擷取
 - **Claude 會自己刪它開的 git worktree**（你說要留才留；有還沒 commit 的改動或只存在那裡的被 ignore 檔時先問；分支照 §5.3 不刪）
 - **裝了全域模板就算同意 Claude 用 Workflow 工具派 agent**（迴圈步驟 4、8 與 plan-review）；不同意就在第 7 步選 `k`、不要用 `--force` 更新，並刪掉 §7.4 那句
-- `--uninstall` 留下全域 `CLAUDE.md`、備份與各專案的 gate：見[架構文件「--uninstall 留下什麼」](DD_PIPELINE_ARCHITECTURE.md#--uninstall-留下什麼)
+- `--uninstall` 不動全域 `CLAUDE.md`、備份，以及各專案的蓋章區塊與 pre-commit hook（舊寫法的 hook 會讓之後每次 commit 都失敗）：見[架構文件「--uninstall 留下什麼」](DD_PIPELINE_ARCHITECTURE.md#--uninstall-留下什麼)
 
 ### 安裝選項
 
@@ -116,10 +116,10 @@ git pull && ./install-dd-pipeline.sh --force
 
 - 每個含程式碼的資料夾都要有 `CLAUDE.md`，改碼時同批更新；上層有沒有跟著更新，**gate 不檢查**
 - 只對程式碼副檔名觸發，排除 `node_modules`、`dist`、`.screenshots`、`migrations` 等目錄
-- 檢查點 commit（步驟 2）可用 `SKIP_DOC_CHECK=1 git commit`；最終 commit（步驟 6）必須全過。SKIP 只是延後：之後第一個正常 commit 沒補上一樣擋
+- 檢查點 commit（步驟 2）可用 `SKIP_DOC_CHECK=1 git commit`；最終 commit（步驟 6）必須全過。SKIP 只是延後：之後第一個正常 commit（就算沒改程式碼）沒補上一樣擋
 - `git commit --no-verify`／`-n` 由 `gate-guard` 擋下：它只擋 Claude，你自己在終端機打擋不到；全域安裝，沒掛 gate 的專案也擋（要有 `jq` 或 `python3`，兩個都沒有時放行）
-- 暫停：`/dd-stop on`／`off`／`status`。只在這個 clone 生效，是延後不是豁免；已開著的對話要重開才讀得到；暫停中你自己在終端機的 commit 也放行；同 repo 的其他 worktree 一起暫停
-- 記憶檔名可改：`git config --local dd.docfile <檔名>`（只讀 `--local`、只收單純檔名、不能是程式碼檔名，否則每次 commit 都 `exit 1`）
+- 暫停：`/dd-stop on`／`off`／`status`。只在這個 clone 生效，是延後不是豁免；gate 那一半由腳本擋，Claude 那一半靠它照聲明做，已開著的對話要重開才讀得到；暫停中你自己在終端機的 commit 也放行；同 repo 的其他 worktree 一起暫停
+- 記憶檔名可改：`git config --local dd.docfile <檔名>`（只讀 `--local`，每個 clone 各自設，global 與 `-c` 都不生效；只收單純檔名、不能是程式碼檔名，否則每次 commit 都 `exit 1`；設成 `AGENTS.md` 的注意事項見[架構文件「核心工作法」](DD_PIPELINE_ARCHITECTURE.md#核心工作法8-步開發迴圈)）
 - gate 腳本不在時（協作者沒裝）只警告不擋；pre-commit 套件、lefthook 要自己貼 `/dd-init` 給的設定；husky v9 由 `/dd-init` 寫進 `.husky/pre-commit`
 - 為什麼要每個目錄一份、代價與不想要 gate 怎麼辦：見[架構文件「為什麼要巢狀 CLAUDE.md」](DD_PIPELINE_ARCHITECTURE.md#為什麼要巢狀-claudemd)
 

@@ -15,7 +15,7 @@
 Items 2 and 3 only raise the floor: Claude Code loads `CLAUDE.md` as context, not configuration ([docs](https://code.claude.com/docs/en/memory): "Claude treats them as context, not enforced configuration").
 
 **For**: people or small teams who use Claude Code daily and would rather have a commit blocked than docs that no longer match the code.
-**Not for**: anyone after a lightweight setup (the gate sometimes makes you write a `CLAUDE.md` for a small change). The rules, skills, gate messages and installer output are in Traditional Chinese.
+**Not for**: anyone after a lightweight setup (the gate sometimes makes you write a `CLAUDE.md` for a small change). The rules, skills, gate messages and installer output are in Traditional Chinese; adopting it in another language takes more than translating the global template — the block `/dd-init` stamps into each project (and its commit message), the upgrade script that recognises that block line by line, and most skill and agent descriptions (which decide when each gets picked) need translating too.
 
 ## Installation
 
@@ -40,7 +40,7 @@ If the script isn't executable, run `chmod +x install-dd-pipeline.sh` first. Pro
 2. Install 13 promoted Skills into `~/.claude/skills/`
 3. Install 4 promoted Agents into `~/.claude/agents/`
 4. Check MCP servers (read-only, installs nothing)
-5. Register the official plugins (claude-md-management, skill-creator); one that isn't on disk or has no readable version is skipped, with the command to run
+5. Register the official plugins (claude-md-management, skill-creator); one that isn't on disk is skipped; one with no readable version is skipped with the `claude plugin install` command to run
 6. Install `/dd-init` and `/dd-stop` into `~/.claude/commands/`
 7. **Diff the global CLAUDE.md**: if it differs, the diff is shown and you're asked whether to overwrite (keeping yours is the default). **On a fresh machine this step defaults to No** — answer `y` or use `--force` to get the full profile
 
@@ -50,11 +50,11 @@ The ones that matter most (full list: ["安裝會改到什麼" in the architectu
 
 - **Same-name files are replaced**, with or without `--force`; the old copy goes to `~/.claude/backups/pre-install-<timestamp>/` first
 - **`~/.claude/settings.json` and `installed_plugins.json` are edited in place, not backed up**
-- **The global template makes Claude reply and write commit messages in Traditional Chinese**
+- **The global template makes Claude reply and write commit messages in Traditional Chinese** (commit messages follow the project when it says otherwise)
 - **Two hooks become global**: `gate-guard` and the error capture from `self-improving-agent`
 - **Claude removes the git worktrees it opens** (unless you tell it to keep one; it asks first when one still holds uncommitted changes or ignored files that exist only there; branches are not deleted unless you ask, §5.3)
 - **Installing the global template counts as consent for Claude to dispatch agents with the Workflow tool** (loop steps 4 and 8, and plan-review); to decline, choose `k` at step 7, don't update with `--force`, and delete that sentence in §7.4
-- `--uninstall` leaves your global `CLAUDE.md`, the backups and each project's gate behind: see ["--uninstall 留下什麼"](DD_PIPELINE_ARCHITECTURE.md#--uninstall-留下什麼) *(Traditional Chinese)*
+- `--uninstall` leaves your global `CLAUDE.md`, the backups, and each project's stamped block and pre-commit hook (an old-style hook then fails every commit): see ["--uninstall 留下什麼"](DD_PIPELINE_ARCHITECTURE.md#--uninstall-留下什麼) *(Traditional Chinese)*
 
 ### Install options
 
@@ -114,10 +114,10 @@ Every **feature increment** runs this (defined in global CLAUDE.md §3.9; the pr
 
 - Every folder containing code needs a `CLAUDE.md`, updated in the same batch as the code; whether parent layers were updated too, **the gate does not check**
 - It only fires on code extensions and skips `node_modules`, `dist`, `.screenshots`, `migrations` and friends
-- Checkpoint commits (step 2) may use `SKIP_DOC_CHECK=1 git commit`; the final commit (step 6) must pass. Skipping only defers: the next normal commit is blocked until the skipped directories are updated
+- Checkpoint commits (step 2) may use `SKIP_DOC_CHECK=1 git commit`; the final commit (step 6) must pass. Skipping only defers: the next normal commit (even one with no code) is blocked until the skipped directories are updated
 - `git commit --no-verify` / `-n` is denied by `gate-guard`: it only guards Claude, not you in a terminal; it is global, so it applies even where the gate isn't hooked (it needs `jq` or `python3`; with neither it lets everything through)
-- Pause: `/dd-stop on` / `off` / `status`. This clone only; it defers, it does not pardon; open conversations need a restart to see it; your own terminal commits pass too while paused; the repo's other worktrees pause too
-- The memory filename is configurable: `git config --local dd.docfile <name>` (only `--local` is read; a bare filename only, and not a code filename — otherwise every commit exits 1)
+- Pause: `/dd-stop on` / `off` / `status`. This clone only; it defers, it does not pardon; the gate half is enforced by the script, the Claude half relies on Claude following the notice; open conversations need a restart to see it; your own terminal commits pass too while paused; the repo's other worktrees pause too
+- The memory filename is configurable: `git config --local dd.docfile <name>` (only `--local` is read, so every clone sets it, and global or `-c` settings do not count; a bare filename only, and not a code filename — otherwise every commit exits 1; for `AGENTS.md`, see the core-loop section of the [architecture doc](DD_PIPELINE_ARCHITECTURE.md#核心工作法8-步開發迴圈) *(Traditional Chinese)*)
 - When the gate script is missing (a collaborator without claude-dd) it only warns; pre-commit framework and lefthook users paste the snippet `/dd-init` gives them; with husky v9 `/dd-init` writes `.husky/pre-commit` itself
 - Why one file per directory, what it costs, and how to go without the gate: see ["為什麼要巢狀 CLAUDE.md" in the architecture doc](DD_PIPELINE_ARCHITECTURE.md#為什麼要巢狀-claudemd) *(Traditional Chinese)*
 

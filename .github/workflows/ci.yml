@@ -249,7 +249,7 @@ jobs:
           help_flags=$(./install-dd-pipeline.sh --help \
             | grep -oE '^[[:space:]]+--[a-z-]+' | tr -d ' ' | sort -u)
           # 兩份 README 的指令範例：只取 ./install-dd-pipeline.sh 後面接的 flag，
-          # 否則會誤抓別的指令的參數（README 有 `claude mcp add --scope user`）
+          # 否則會誤抓別的指令的參數（例如 `claude mcp add --scope user`；2026-11-30 起這行搬進架構文件，README 沒有了）
           readme_flags=$(grep -hoE '\./install-dd-pipeline\.sh( --[a-z-]+)+' README.md README.zh-TW.md \
             | grep -oE -- '--[a-z-]+' | sort -u)
 
