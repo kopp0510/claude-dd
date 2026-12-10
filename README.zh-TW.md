@@ -4,7 +4,7 @@
 
 > 可攜式 Claude Code 設定庫 — 把「AI 有沒有照規矩做」變成看得見、擋得住的輸出
 
-**是什麼**：一支 bash 把整套 Claude Code 工作習慣（skills、agents、commands、scripts、output styles、全域 CLAUDE.md）裝進 `~/.claude/`；這個 repo 是 source of truth。
+**是什麼**：一支 bash 把整套 Claude Code 工作習慣（skills、agents、commands、scripts、output styles、使用者層規則、全域 CLAUDE.md）裝進 `~/.claude/`；這個 repo 是 source of truth。
 
 **做了三件事，只有第 1 件是強制**：
 
@@ -58,6 +58,7 @@ cd claude-dd
 - **`~/.claude/settings.json` 與 `installed_plugins.json` 就地改寫、不備份**
 - **全域模板會讓 Claude 用繁體中文回覆與寫 commit 訊息**（commit 訊息在專案另有規定時照專案）
 - **兩個 hook 變成全域的**：`gate-guard` 與 `self-improving-agent` 的錯誤擷取
+- **每個專案都會載入一份 API 格式規則**（`~/.claude/rules/api-design.md`，約 20 行）；專案已有自己的 API 格式時照專案的
 - **Claude 會自己刪它開的 git worktree**（你說要留才留；有還沒 commit 的改動或只存在那裡的被 ignore 檔時先問；分支照 §5.3 不刪）
 - **裝了全域模板就算同意 Claude 用 Workflow 工具派 agent**（迴圈步驟 4、8 與 plan-review）；不同意就在第 7 步選 `k`、不要用 `--force` 更新，並刪掉 §7.4 那句
 - `--uninstall` 不動全域 `CLAUDE.md`、備份，以及各專案的蓋章區塊與 pre-commit hook（舊寫法的 hook 會讓之後每次 commit 都失敗）：見[架構文件「--uninstall 留下什麼」](DD_PIPELINE_ARCHITECTURE.md#--uninstall-留下什麼)
@@ -209,6 +210,7 @@ vendored 內容，各自附上游授權檔：
 | `agents/LICENSE.txt` | Apache-2.0 | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) —— `agents/code-simplifier.md` 與官方 `code-simplifier` plugin 的同名檔只差 frontmatter 的 model 與一行改動說明；`agents/code-reviewer.md` 是改過的檔，只有一部分行與官方 `pr-review-toolkit`、`feature-dev` 的同名檔相同（比對指令與行數見該檔） |
 | `skills/security-audit/LICENSE.txt` | MIT | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)（Cloudflare, Inc.） |
 | `output-styles/LICENSE.txt` | MIT | [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd)（只借規則，逐節去向見該檔） |
+| `rules/LICENSE.txt` | MIT | [affaan-m/ECC](https://github.com/affaan-m/ECC)（只借 `skills/api-design` 的概念，逐條來源見該檔） |
 
 收編規則見 [CLAUDE.md「第三方 Skill / Agent 收編檢查清單」](CLAUDE.md)。
 

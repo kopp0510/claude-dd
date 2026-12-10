@@ -8,7 +8,7 @@
 這個 repo 有兩個目標：
 
 1. **跨機恢復**：換電腦時 `git clone` + 一支腳本，完整重建 `~/.claude/` 的
-   skills / agents / commands / scripts / output-styles / 全域 CLAUDE.md。
+   skills / agents / commands / scripts / output-styles / rules / 全域 CLAUDE.md。
    注意：全新機器上全域 CLAUDE.md 那步是詢問制且**預設不安裝**（`[y/N]` 預設 N，
    非互動同樣採 N）— 要一次到位須帶 `--force` 或互動時答 `y`。
 2. **分享用法**：別人 clone 後跑同一支腳本，就能取得同一套工作法
@@ -27,7 +27,7 @@ python3 擇一）、**設定與狀態分離**（repo 只放設定，執行期產
 ┌────────────────────────────────────────────────────────┐
 │  claude-dd repo（source of truth，git 版控）             │
 │  skills/  agents/  commands/  templates/  scripts/      │
-│  output-styles/                                         │
+│  output-styles/  rules/                                 │
 │  diagrams/（成品 GIF）  diagrams/src/（產生器）           │
 └───────────────────────┬────────────────────────────────┘
                         │  ./install-dd-pipeline.sh
@@ -36,6 +36,7 @@ python3 擇一）、**設定與狀態分離**（repo 只放設定，執行期產
 ┌────────────────────────────────────────────────────────┐
 │  ~/.claude/（部署目標，可隨時由 repo 重建）               │
 │  skills/  agents/  commands/  scripts/  output-styles/  │
+│  rules/（使用者層規則，每個專案都載入）                  │
 │  workflows/（skill 附帶的 Workflow 腳本）                │
 │  CLAUDE.md（全域，互動比對安裝）  settings.json（plugin） │
 │  backups/pre-install-*/（覆蓋前自動備份）                │
@@ -52,7 +53,7 @@ git 會忽略 `.git/hooks/`，`/dd-init` 改掛到該目錄下的 `pre-commit`�
 pre-commit 套件、lefthook 管理 hook 的專案不改它們產生的檔，改給設定片段；husky v9 掛 `.husky/pre-commit`。
 
 修改一律改 repo 再重新部署；直接改 `~/.claude/` 的 skills / agents / commands /
-scripts / output-styles / workflows 會在下次安裝時被覆蓋（覆蓋前自動備份到 `~/.claude/backups/`）。
+scripts / output-styles / rules / workflows 會在下次安裝時被覆蓋（覆蓋前自動備份到 `~/.claude/backups/`）。
 **全域 CLAUDE.md 是例外**：不帶 `--force` 時互動選單預設 `k)` 保留本地版本，
 本地改動不會被覆蓋；帶 `--force` 才直接覆蓋（同樣先備份）。
 
@@ -60,12 +61,12 @@ scripts / output-styles / workflows 會在下次安裝時被覆蓋（覆蓋前�
 
 7 個編號步驟（`1/7`…`7/7`）：環境檢查 → Skills → Agents → MCP 檢查 →
 官方 Plugins → Commands → 全域 CLAUDE.md（互動比對；`--force` 直接覆蓋）。
-另有三個不佔編號的步驟：hook 路徑驗證（「前置」，在 Skills 之前）、
-輔助腳本部署與 output style 部署（兩個「附加步驟」，依序在 Commands 之後、全域 CLAUDE.md 之前）。
+另有不佔編號的步驟：hook 路徑驗證（「前置」，在 Skills 之前），以及
+輔助腳本部署、output style 部署、使用者層規則部署（「附加步驟」，依序在 Commands 之後、全域 CLAUDE.md 之前）。
 
 行為保證：
 
-- **冪等**：所有部署點（skills / agents / commands / scripts / output-styles / 全域 CLAUDE.md）
+- **冪等**：所有部署點（skills / agents / commands / scripts / output-styles / rules / 全域 CLAUDE.md）
   內容相同報「已是最新」不重寫（含 `--force`）；重跑不產生備份。
 - **非互動安全**：無 TTY（CI、`curl | bash`）時互動詢問一律採預設值，
   不會中止；破壞性操作（`--uninstall`）預設取消，自動化用 `--yes`。
@@ -75,7 +76,7 @@ scripts / output-styles / workflows 會在下次安裝時被覆蓋（覆蓋前�
   plugin 先登記（`installed_plugins.json`）、再啟用（`settings.json`），登記失敗就不啟用。
   jq 與 python3 兩條路徑在 `tests/test-install.sh` T2 列的那幾類輸入上結論相同（沒列的類別沒有保證）。
 - **`--check` 看得出部署版過期（只限 skills、agents）**：這兩段除了看在不在，還跟 repo 這份比內容（skill 用 `diff -rq`、agent 用 `cmp -s`，
-  與安裝本身相同），不同就在那一行標「與 repo 不同」，比不了（部署的檔讀不到）標「無法比對」；只提示、不改檔、不影響結束碼。commands、scripts、output styles、`~/.claude/workflows/` 的 Workflow 腳本、全域 CLAUDE.md 不比。
+  與安裝本身相同），不同就在那一行標「與 repo 不同」，比不了（部署的檔讀不到）標「無法比對」；只提示、不改檔、不影響結束碼。commands、scripts、output styles、rules、`~/.claude/workflows/` 的 Workflow 腳本、全域 CLAUDE.md 不比。
 - **可回復**：覆蓋差異檔前備份到 `~/.claude/backups/pre-install-<時間>/`，
   完成訊息顯示位置；清掉舊版留下的指令檔之前也先備份；目標是指向檔案的 symlink 時，備份的是它指到的內容；
   `--uninstall` 只移除本 repo 部署過的檔案（含 skill 放進 `~/.claude/workflows/` 的腳本），另外會取消登記 `OFFICIAL_PLUGINS` 列的官方 plugin（不管當初是誰裝的）；
@@ -97,27 +98,28 @@ Claude Code 也讀 `--settings` 檔與 managed settings，這裡不讀，所以�
 `--check` 的 skills、agents 兩段除了看在不在，還比內容（比法跟安裝本身一樣：skill 用 `diff -rq`、agent 用 `cmp -s`）：部署版與 repo 這份不同，
 那一行印「已安裝（與 repo 不同，重跑安裝會更新）」、段尾多一行計數；只提示、不改檔、不影響結束碼（`tests/test-install.sh` 的 T11）。
 `diff`／`cmp` 回 2 以上（例如部署的檔讀不到）另外印「無法比對」，不併進「不同」：那時重跑安裝會在覆蓋前的備份那一步失敗（2026-11-15 沙盒實跑 rc=1）。
-內容比對只有這兩段有：commands、scripts（gate 住在這層）、output styles、全域 CLAUDE.md 過期了 `--check` 看不出來。
+內容比對只有這兩段有：commands、scripts（gate 住在這層）、output styles、rules、全域 CLAUDE.md 過期了 `--check` 看不出來。
 
 ### 安裝會改到什麼
 
 這一節與下面三節（`--uninstall` 留下什麼、可選的前置需求、MCP 檢查）2026-11-30 從兩份 README 搬來，README 只留最要緊的幾條警告並連到這裡；改這幾節時看一下 README 那幾條還對不對。
 
-不編號的附加步驟：步驟 2 結尾另把 `plan-review` 與 `dd-loop`（迴圈步驟 8）附帶的 Workflow 腳本複製到 `~/.claude/workflows/`（Workflow 工具只從那裡用 `name` 叫得到）；步驟 2 之前檢查每個 skill 的 `hooks.json` 指令路徑（有相對路徑就中止），步驟 6、7 之間部署 `check-claude-md.sh`（gate 本體）、`dd-init-upgrade.sh`（`/dd-init` 升級舊蓋章區塊時分出範本行與自己加的內容）與 `dd-stop.sh`（`/dd-stop` 的本體）到 `~/.claude/scripts/`、`adhd.md`（ADHD 回覆風格）到 `~/.claude/output-styles/`。
+不編號的附加步驟：步驟 2 結尾另把 `plan-review` 與 `dd-loop`（迴圈步驟 8）附帶的 Workflow 腳本複製到 `~/.claude/workflows/`（Workflow 工具只從那裡用 `name` 叫得到）；步驟 2 之前檢查每個 skill 的 `hooks.json` 指令路徑（有相對路徑就中止），步驟 6、7 之間部署 `check-claude-md.sh`（gate 本體）、`dd-init-upgrade.sh`（`/dd-init` 升級舊蓋章區塊時分出範本行與自己加的內容）與 `dd-stop.sh`（`/dd-stop` 的本體）到 `~/.claude/scripts/`、`adhd.md`（ADHD 回覆風格）到 `~/.claude/output-styles/`、`api-design.md`（API 格式規則）到 `~/.claude/rules/`。
 
 跑之前值得先知道的事：
 
-- **同名的檔會被換掉，帶不帶 `--force` 都一樣。** `~/.claude/` 底下已經有跟這個 repo 同名、內容不同的 skill、agent、指令、腳本、輸出風格或 skill 附帶的 Workflow 腳本（`~/.claude/workflows/<skill>.<檔名>.workflow.js`）時，會換成 repo 的版本；舊的先備份到 `~/.claude/backups/pre-install-<時間>/`，結束時印出位置。安裝也會刪掉舊版這個 repo 部署過的指令檔（`~/.claude/commands/` 底下的 `dd-help.md`、`dd-docs.md`、`dd-revise.md`、`dd-status.md`），同樣先備份；你自己剛好有同名的檔也會被刪。`dd-stop.md` 以前也是其中一個，現在這個名字是新的 `/dd-stop`：舊的那份會被換成新版（先備份）。`--force` 多做的是全域 `CLAUDE.md`：不問直接覆蓋。
+- **同名的檔會被換掉，帶不帶 `--force` 都一樣。** `~/.claude/` 底下已經有跟這個 repo 同名、內容不同的 skill、agent、指令、腳本、輸出風格、規則或 skill 附帶的 Workflow 腳本（`~/.claude/workflows/<skill>.<檔名>.workflow.js`）時，會換成 repo 的版本；舊的先備份到 `~/.claude/backups/pre-install-<時間>/`，結束時印出位置。安裝也會刪掉舊版這個 repo 部署過的指令檔（`~/.claude/commands/` 底下的 `dd-help.md`、`dd-docs.md`、`dd-revise.md`、`dd-status.md`），同樣先備份；你自己剛好有同名的檔也會被刪。`dd-stop.md` 以前也是其中一個，現在這個名字是新的 `/dd-stop`：舊的那份會被換成新版（先備份）。`--force` 多做的是全域 `CLAUDE.md`：不問直接覆蓋。
 - **兩個設定檔是就地改寫、不備份**：`~/.claude/settings.json` 的 `enabledPlugins`，以及 `~/.claude/plugins/installed_plugins.json` 裡兩個官方 plugin 的登記。只改這幾個鍵，但整個檔會重新輸出，排版可能跟原本不同。
 - **全域模板會改變 Claude 用的語言。** 模板一旦寫入（全新機器在第 7 步答 `y`；本機已有不同版本時選 `o`，或選 `s` 之後答 `y`；或帶 `--force`），它要求 Claude 用繁體中文回覆，commit 訊息也用繁體中文（專案另有規定時照專案）。`/dd-init` 也會用一筆中文訊息的 commit 把它的改動送進你的專案。
 - **有兩個 hook 會變成全域的**，因為它們跟著 skill 一起裝：`gate-guard`（每次 Bash 呼叫之前；它要靠 `jq` 或 `python3` 讀出指令，兩個都沒裝時一律放行；見 README「CLAUDE.md 維護規則」）與 `self-improving-agent` 的錯誤擷取（每次 Bash 呼叫之後 —— 它比對的是指令輸出的文字、不是結束碼，所以成功的指令只要印了 `error:` 或 `failed`，也會被插一段提醒進對話）。
 - **Claude 會自己刪它開的 git worktree。** 模板寫入後，§5.2 要 Claude 在回報之前，自己移除它開的 worktree 目錄（你叫它開的也算），不先問，你說要留才留 —— 模板就算你對這一種刪除的事先同意。subagent 有改動而留下的 worktree，等成果收進來（merge、cherry-pick 或你說不要）才清。worktree 裡還有還沒 commit 的改動、或只存在那裡的被 ignore 檔（例如改過的 `.env`）時會先問；分支照 §5.3 不刪（你明確要求才刪）。
+- **每個專案都會多一份 API 格式規則。** `~/.claude/rules/api-design.md` 不帶 `paths:`，每個專案的每個 session 都會載入（約 20 行），不寫 API 的專案也一樣。它的第一條是「專案已有自己的 API 格式就照專案的」：使用者層與專案層的規則衝突時，官方文件沒有規定誰優先，所以這個優先順序寫在規則檔本身。只想在碰到 API 檔時才載入，就在檔頭加 `paths:` frontmatter（例如 `"**/api/**"`）；代價是全新專案寫第一支 API 檔時規則還沒載入（`docs/measurements/2026-12-10-user-rules-probe.md`）。直接改 `~/.claude/rules/` 那份會在下次安裝時被換回 repo 版（先備份）。
 - **在哪些環境跑過**：CI 在 `ubuntu-latest` 與 `macos-latest`（系統的 `/bin/bash` 3.2）上跑測試。Windows 沒有測過。Claude Code 比 2.1.154 舊時安裝腳本會警告、照樣繼續。
 - **裝了全域模板，就算同意 Claude 用 Workflow 工具派 agent**（迴圈步驟 4、8 與 plan-review）：全域模板 §7.4 有一句使用者同意的話。不同意就在互動比對時選 `k`、不要用 `--force` 更新，並刪掉那句；沒有那句、或 Workflow 不能用時，Claude 退回用 Agent 工具派，並告訴你走了退路。
 
 ### --uninstall 留下什麼
 
-`--uninstall` 移除這個 repo 部署的 skill、agent、指令、腳本與輸出風格，跟著 skill 一起裝的兩個全域 hook 與放進 `~/.claude/workflows/` 的 Workflow 腳本也一併移除。它只認現行的部署清單：這個 repo 後來退場的元件（`review` skill 與 `workflow-review` 指令）會留在原地，重跑安裝與 `--uninstall` 都不會清，手動清理見 [UPGRADING.md](UPGRADING.md)。另外它會把 claude-md-management 與 skill-creator 從 `settings.json` 的 `enabledPlugins` 與 `installed_plugins.json` 拿掉，就算是你在裝這個 repo 之前自己裝的也一樣；其他 plugin 不動。（這一步要有 `jq` 或 `python3`、而且檔案解析得了，否則只印出要你手動移除什麼。）
+`--uninstall` 移除這個 repo 部署的 skill、agent、指令、腳本、輸出風格與規則（`~/.claude/rules/` 裡你自己的規則不動），跟著 skill 一起裝的兩個全域 hook 與放進 `~/.claude/workflows/` 的 Workflow 腳本也一併移除。它只認現行的部署清單：這個 repo 後來退場的元件（`review` skill 與 `workflow-review` 指令）會留在原地，重跑安裝與 `--uninstall` 都不會清，手動清理見 [UPGRADING.md](UPGRADING.md)。另外它會把 claude-md-management 與 skill-creator 從 `settings.json` 的 `enabledPlugins` 與 `installed_plugins.json` 拿掉，就算是你在裝這個 repo 之前自己裝的也一樣；其他 plugin 不動。（這一步要有 `jq` 或 `python3`、而且檔案解析得了，否則只印出要你手動移除什麼。）
 
 它留下什麼、留下之後會怎樣：
 
@@ -160,7 +162,7 @@ claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp@latest
 ## 部署清單（使用率盤點制）
 
 依全 transcript 使用率盤點，repo 只保留有實證使用紀錄的元件並全數預設部署
-（清單 = 腳本頂部的部署陣列：`PROMOTED_*` 的 13 個 promoted Skills、4 個 promoted Agents，加上 dd-init、dd-stop 兩個指令，以及 `DD_OUTPUT_STYLES` 的 `adhd.md`；
+（清單 = 腳本頂部的部署陣列：`PROMOTED_*` 的 13 個 promoted Skills、4 個 promoted Agents，加上 dd-init、dd-stop 兩個指令，以及 `DD_OUTPUT_STYLES` 的 `adhd.md`、`DD_RULES` 的 `api-design.md`；
 2026-08-04 盤點留存 9 skills，2026-08-10 新增自製 tech-diagram-gif（實證來源為當次對話的完整管線驗證），2026-09-30 新增只有 hook 的 gate-guard ——
 它不是「用過才收」的 skill，是補 gate 被 `--no-verify` 繞過的洞；2026-10-23 新增自製 plan-review，
 實證來源為 `docs/designs/2026-10-23-裁決審查-design.md` S1 驗收的實跑；2026-10-29 新增 ADHD output style，
@@ -168,7 +170,8 @@ claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp@latest
 內容是從全域 §3.9 原文搬出的迴圈做法細則，實證來源為 `docs/measurements/2026-10-30-dd-loop-trigger/` 的觸發實測；2026-11-14 收編 vendored security-audit（user-invoked），
 實證來源為 `docs/measurements/2026-11-14-security-audit-trial/` 的試跑；2026-11-15 `review` skill 與它包的 `workflow-review` 命名空間指令退場 ——
 後者沒有隨附 LICENSE、查不出上游，前者只是包它的一層，取回與清理見 `UPGRADING.md`「已退場的元件」；2026-11-17 新增 `/dd-stop` 指令與它呼叫的 `scripts/dd-stop.sh`（暫停與恢復迴圈與 gate），
-起因是使用者要一個開關，腳本那一半的依據是 `tests/test-dd-stop.sh`，模型那一半的實測在 `docs/measurements/2026-11-17-dd-stop/`）。
+起因是使用者要一個開關，腳本那一半的依據是 `tests/test-dd-stop.sh`，模型那一半的實測在 `docs/measurements/2026-11-17-dd-stop/`；
+2026-12-10 新增使用者層規則 `rules/api-design.md`，來源是使用者要求（借 ECC api-design 的概念），實證來源為 `docs/measurements/2026-12-10-api-rule/` 的行為驗收實跑）。
 零使用的 misc 桶與 deprecated 桶已於 2026-08-04 刪除，git 歷史可回溯。
 
 目的：控制每個 session 的 context 稅（skill 清單載入 system prompt 有
@@ -279,14 +282,14 @@ gate 要求的是「每個含程式碼的目錄一份 `CLAUDE.md`」，而不是
 | tech-diagram-gif 幾何閘門自我測試（`test-verify-geometry.py`） | 檢查腳本自己壞掉而不自知 —— 全判通過（漏檢）與全判失敗（假陽性）外觀上都像正常結果 |
 | error-capture hook 行為測試（`test-error-capture.sh`） | 逐行比對的語意迴歸（exclusion 一票否決、只讀 stderr、回報最後一行、Context 空白或截斷、jq/python3 單分支）—— 這類失效都是零輸出 exit 0，shellcheck 驗不出來。另守大輸出效能：每個案例限時 5 秒，bash 3.2 的超線性字串替換會被砍掉（只在 `bash32` job 有牙）。pattern／exclusion 清單只有情境用到的那幾項受保護，非系統性涵蓋 |
 | gate-guard hook 行為測試（`test-guard-no-verify.sh`） | 該擋的 `git commit --no-verify`／`-n`／`core.hooksPath` 沒擋（零輸出 exit 0，跟「沒人繞過」長得一樣），或誤擋 `git config core.hooksPath`、`git log -n`、訊息內文的 `-n`；jq 與 python3 兩條分支都跑 |
-| 陣列 ↔ 目錄一致性（`ALL_*` 四組 + `DD_SCRIPTS ↔ scripts/*.sh` + `DD_OUTPUT_STYLES ↔ output-styles/*.md`） | 陣列漏列 / 目錄改名未同步 / 新腳本或新風格沒進部署清單 |
+| 陣列 ↔ 目錄一致性（`ALL_*` 四組 + `DD_SCRIPTS ↔ scripts/*.sh` + `DD_OUTPUT_STYLES ↔ output-styles/*.md` + `DD_RULES ↔ rules/*.md`） | 陣列漏列 / 目錄改名未同步 / 新腳本、新風格或新規則沒進部署清單 |
 | 數字宣稱 ↔ 陣列（README 英/繁中兩份 + 根目錄 CLAUDE.md + **本文件**） | 文件數字過期。本文件涵蓋元件數、安裝編號步驟數、shellcheck 腳本數 |
 | CHANGELOG 已發布區塊不可改動（三道：逐 `## <x.y.z>` 區塊比對最新 `v*` tag、尾段逐字相同、未發布區塊必須存在） | 新條目被寫進已發布的版本區塊 —— `git diff` 看起來正常、其他檢查全綠，發版時會被算進錯的版本（2026-10-05 踩過：插入腳本索引差一位，兩條本輪變更進了 `## 1.2.0`）。需要 `fetch-depth: 0`，shallow clone 一個 tag 都沒有，抓不到 tag 時這個 step 直接失敗、不靜默放過 |
 | 安裝 flag 三方對照（case 分支 ↔ `--help` ↔ 兩份 README） | flag 名稱三方漂移（只驗名稱，語意描述仍手動維護） |
 | §7.2 觸發目標部署驗證（含抓不到與漏反引號兩道護欄） | 全域模板指向未部署元件；章節重編號或某列漏反引號讓這道檢查靜默失效 |
 | 迴圈步數四方一致（模板 §3.9 ↔ 蓋章版 ↔ 兩份 README ↔ 版本標記） | 編號清單的步數漂移；另驗 `dd-loop-rev` 的標記格式、檔內唯一性，以及舊版判定線（dd-init.md 與 UPGRADING.md 各一處）寫的 rev 等於現行 rev —— 那兩行不含 `dd-loop-rev` 字串，唯一性檢查看不到。錨在分支標籤而非措辭，改寫句子不會讓它失效 |
 | dd-init 蓋章區塊改了就要跳 dd-loop-rev（以最新 `v*` tag 為基準） | 改了蓋章區塊卻沒跳 rev（或 rev 變小）—— 已蓋章的專案跑 `/dd-init` 會被告知「已是現行版」而拿不到修正，不報錯；區塊外 ````markdown 圍起來的 React 片段也一起比；比對前先把區塊裡的 rev 號碼換掉，抓不到區塊、區塊第一行不是 `## 開發流程`、或抓不到 rev 標記時紅燈而不是放過。只是下限：發版後已跳過一次，再改沒跳擋不到 |
-| 部署內容裡的 `~/.claude/` 路徑要指得到東西（scripts／tests／commands／skills／agents／output-styles／templates） | 指向只有作者本機才有的檔（例如 `~/.claude/rules/<本機檔>`）的死指標：第一層不是本 repo 部署的目錄、也不是 Claude Code 自己的就紅燈；部署目錄則部署後要真的有（repo 有那個檔，且不是 `scripts/` 第一層以外、`output-styles/` 非 `.md`、`commands/` 第一層非 `dd-*.md`、命名空間 `README.md` 這幾類不部署的）。`projects/`、`plugins/` 與含 `<` `*` `{` `$` `...` 的佔位寫法只驗第一層；路徑字元不列舉 ASCII（中文檔名不會被截斷成目錄本身）；零命中時紅燈而不是放過 |
+| 部署內容裡的 `~/.claude/` 路徑要指得到東西（scripts／tests／commands／skills／agents／output-styles／rules／templates） | 指向只有作者本機才有的檔（例如 `~/.claude/rules/<repo 沒有的檔>`）的死指標：第一層不是本 repo 部署的目錄、也不是 Claude Code 自己的就紅燈；部署目錄則部署後要真的有（repo 有那個檔，且不是 `scripts/` 第一層以外、`output-styles/` 與 `rules/` 非 `.md`、`commands/` 第一層非 `dd-*.md`、命名空間 `README.md` 這幾類不部署的）。`projects/`、`plugins/` 與含 `<` `*` `{` `$` `...` 的佔位寫法只驗第一層；路徑字元不列舉 ASCII（中文檔名不會被截斷成目錄本身）；零命中時紅燈而不是放過 |
 | 現行蓋章區塊的每一行都在升級清單裡（`commands/dd-init.md` 區塊與區塊外的 React 片段 ↔ `scripts/dd-init-upgrade.sh --list`） | 改了蓋章區塊卻沒更新升級腳本的清單 —— 下次升級時改過的行被當成專案自己的內容留下、新舊並存，不報錯。抽到空區塊、第一行不是 `## 開發流程`、沒有以 `## CLAUDE.md 維護` 的內容結尾（被第 0 欄的 ``` 截斷）時紅燈而不是放過 |
 | 迴圈步數第五方（安裝腳本輸出字串 ↔ 一行式箭頭摘要） | 四方看不到的非編號文案漂移 |
 | 根目錄 CLAUDE.md 大小上限（`scripts/githooks/claude-md-size.sh`；上限取自最新 `v*` tag 那一版的 `scripts/githooks/claude-md-max-bytes`，那個 tag 還沒有這個檔時取自這次 push 的那一份） | 根目錄 CLAUDE.md 超過上限。pre-commit 跑的是同一支腳本，這一步補它擋不到的：`--no-verify`、沒設 `core.hooksPath` 的 clone、cherry-pick／merge／rebase 這類不經過 pre-commit 的 commit（清單在 `scripts/githooks/CLAUDE.md`「繞得過的路」）。先查有沒有 `v*` tag —— shallow clone 不帶 tag，上限會變成這次 push 自己寫的數字 |
@@ -336,7 +339,7 @@ ls -d ~/.claude/skills/{communication,development,documentation,git,security} 2>
 
 Root MIT（LICENSE）。vendored 內容各自附上游授權
 （`skills/writing-great-skills/LICENSE.txt`、`skills/frontend-design/LICENSE.txt`（Apache-2.0，有歸屬要求）、
-`skills/tech-diagram-gif/LICENSE.txt`、`skills/self-improving-agent/LICENSE`、`skills/security-audit/LICENSE.txt`（cloudflare/security-audit-skill，MIT）、`output-styles/LICENSE.txt`（i-have-adhd，MIT，只借規則，逐節去向見該檔）、
+`skills/tech-diagram-gif/LICENSE.txt`、`skills/self-improving-agent/LICENSE`、`skills/security-audit/LICENSE.txt`（cloudflare/security-audit-skill，MIT）、`output-styles/LICENSE.txt`（i-have-adhd，MIT，只借規則，逐節去向見該檔）、`rules/LICENSE.txt`（affaan-m/ECC，MIT，只借概念，逐條來源見該檔）、
 `agents/LICENSE.txt`（anthropics/claude-plugins-official，Apache-2.0：`code-simplifier.md` 與官方檔只差 model 與一行改動說明、`code-reviewer.md` 是改過的檔，比對結果見該檔）），
 收編規則見根目錄 CLAUDE.md「第三方 Skill / Agent 收編檢查清單」。
 原本有一個例外 `commands/workflow-review/`（第三方，`e5137e4` 收編，未隨附 LICENSE、上游 repo 從未記錄，不符收編檢查清單第 1 項）：

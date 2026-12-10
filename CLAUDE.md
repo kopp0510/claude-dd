@@ -26,7 +26,7 @@
 ## 部署清單（使用率盤點制）
 
 repo 只保留**有實證使用紀錄**的元件，全部預設部署；清單定義在 `install-dd-pipeline.sh` 頂部的
-`PROMOTED_*` 陣列（output style 在 `DD_OUTPUT_STYLES`）。唯一的例外是只有 hook 的 gate-guard：它是 gate 的防護，
+`PROMOTED_*` 陣列（output style 在 `DD_OUTPUT_STYLES`、使用者層規則在 `DD_RULES`）。唯一的例外是只有 hook 的 gate-guard：它是 gate 的防護，
 不是「用過才收」的元件。各元件的加入日期與實證來源見 `DD_PIPELINE_ARCHITECTURE.md`「部署清單」。
 
 - 2026-08-04 盤點刪掉的元件從 tag 取回：`git checkout pre-prune-2026-08-04 -- skills/<名字>` 後加回陣列
@@ -38,6 +38,7 @@ repo 只保留**有實證使用紀錄**的元件，全部預設部署；清單�
 - `agents/` — 4 個 Agents（code-simplifier、code-reviewer 官方備份 + senior-devops、security-auditor）；`LICENSE.txt` 記兩個官方備份與官方檔的比對結果、附 Apache-2.0 全文，不部署
 - `commands/` — 2 個 dd-* 指令（dd-init、dd-stop，.md 平面檔） + 0 個命名空間 command 目錄（2026-11-15 `workflow-review` 退場後沒有了；部署它的程式碼還在）
 - `output-styles/` — Output Style（`adhd.md`，部署到 `~/.claude/output-styles/`，使用者用 `/output-style ADHD`／`/output-style default` 自己開關；安裝不改任何 `outputStyle` 設定）。`LICENSE.txt` 記上游 i-have-adhd 的逐節去向、不部署；這層別放其他 `.md`，CI 會把它當成要部署的風格
+- `rules/` — 使用者層規則（`api-design.md`，部署到 `~/.claude/rules/`，不帶 `paths:`，每個專案的每個 session 都會載入）。`LICENSE.txt` 記上游 ECC 的逐條來源、不部署；這層別放其他 `.md`，理由同 `output-styles/`
 - `templates/global/` — 全域 CLAUDE.md 模板（經互動比對部署到 `~/.claude/CLAUDE.md`）
 - `scripts/` — 輔助腳本（部署清單由 `install-dd-pipeline.sh` 頂部的 `DD_SCRIPTS` 陣列決定，部署到 `~/.claude/scripts/`；含 check-claude-md.sh pre-commit gate 與本 repo 自用的 `githooks/`，後者不部署）
 - `diagrams/` — 兩份 README 嵌的 GIF（使用流程、8 步迴圈、大工作怎麼跑、計畫怎麼審 × 中英），另有 tech-diagram-gif
@@ -155,6 +156,13 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
    審查之後風格檔只要再改字，之前通過的那一批就不算它的，要照先寫死的規則再跑一批。
    寫長度上限時，只給整則的行數與字數上限，實測行變少、每行變長、總字數沒降（`docs/measurements/2026-11-16-adhd-length/` 第 2 批）
 
+## 新增 Rule 步驟
+
+1. 在 `rules/` 建立 `<name>.md`，加入 `install-dd-pipeline.sh` 的 `DD_RULES` 陣列（CI 的「陣列與目錄一致性」會擋）
+2. 同批手動改：`show_completion()` 的 `case` 一行、`DD_PIPELINE_ARCHITECTURE.md` 部署清單與「安裝會改到什麼」、`CHANGELOG.md` 的 `## 未發布`；借了別人的內容照收編清單處理授權
+3. 不帶 `paths:` 的規則每個專案的每個 session 都佔 context，寫短；要不要帶 `paths:` 先看 `docs/measurements/2026-12-10-user-rules-probe.md`（帶了的話全新檔案的第一次 Write 照不到）
+4. 行為驗收照 `docs/measurements/2026-12-10-api-rule/`：部署前跑對照臂、`--force` 部署後跑有規則的臂，斷言產出的檔，不看規則檔有沒有被讀到
+
 ## 核心工作法：8 步開發迴圈
 
 總覽（8 步、gate 怎麼擋）見 `DD_PIPELINE_ARCHITECTURE.md`「核心工作法」；迴圈定義於 `templates/global/CLAUDE.md` §3.9，專案具體版由 `/dd-init` 蓋章。
@@ -187,10 +195,10 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
   Bash 工具是 zsh，沒有 `BASH_SOURCE`，腳本尾端的 source guard 會失效，整支安裝直接在真實 `~/.claude` 上跑起來（2026-09-30 踩過）
 - **cherry-pick 上來的 commit 要重核「它指向的檔在這裡存不存在」**：在原本的環境（本機設定、
   沒進版控的檔）成立的路徑，到了公開 repo 就是點不到的死指標，而 review agent 會判成「範圍外」不攔。現在 CI「部署內容裡的 ~/.claude/ 路徑要指得到東西」會擋：
-  掃 `scripts/ tests/ commands/ skills/ agents/ output-styles/ templates/` 裡的 `~/.claude/`、`$HOME/.claude/`、`${HOME}/.claude/`、`"$HOME"/.claude/`，
+  掃 `scripts/ tests/ commands/ skills/ agents/ output-styles/ rules/ templates/` 裡的 `~/.claude/`、`$HOME/.claude/`、`${HOME}/.claude/`、`"$HOME"/.claude/`，
   第一層不是本 repo 部署的目錄、也不是 Claude Code 自己的（`settings.json`、`settings.local.json`、`projects/`、`plugins/`、`CLAUDE.md`）就紅燈；
   是部署目錄的話部署後要真的有那個檔 —— repo 裡要有，而且不是「repo 有、不部署」的那幾類
-  （`scripts/` 只認第一層 `.sh`、`output-styles/` 只認第一層 `.md`、`commands/` 第一層只認 `dd-*.md`、命名空間目錄的 `README.md` 會被刪）。
+  （`scripts/` 只認第一層 `.sh`、`output-styles/`、`rules/` 只認第一層 `.md`、`commands/` 第一層只認 `dd-*.md`、命名空間目錄的 `README.md` 會被刪）。
   **它管不到的**，cherry-pick 後還是要自己查：
   ①上面那幾個目錄**以外**的檔（根目錄 CLAUDE.md、README、`docs/`）②`projects/`、`plugins/` 底下的路徑（因機器而異，只驗第一層；
   self-improving-agent 的 `%2F` 編碼算錯就是這一類）③含 `<`、`*`、`{`、`$`、`...` 的佔位寫法，佔位之後拼錯也放過
@@ -203,8 +211,8 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
 - 所有回應和註解使用繁體中文
 - Commit message 使用繁體中文
 - 此專案是 source of truth，全域 ~/.claude/ 的內容由安裝腳本從此專案部署
-- 修改 skills / agents / commands / **scripts** / **output-styles** 後務必同步更新 install-dd-pipeline.sh 的部署陣列
-  （`PROMOTED_SKILLS`、`PROMOTED_AGENTS`、`DD_COMMANDS`、`NS_COMMANDS`、`DD_SCRIPTS`、`DD_OUTPUT_STYLES`；六組 CI 都會擋不一致）
+- 修改 skills / agents / commands / **scripts** / **output-styles** / **rules** 後務必同步更新 install-dd-pipeline.sh 的部署陣列
+  （`PROMOTED_SKILLS`、`PROMOTED_AGENTS`、`DD_COMMANDS`、`NS_COMMANDS`、`DD_SCRIPTS`、`DD_OUTPUT_STYLES`、`DD_RULES`；七組 CI 都會擋不一致）
 - skill / command frontmatter 的 `allowed-tools` 是**該輪的免確認預授權**，不是工具白名單。
   官方文件：「It does not restrict which tools are available: every tool remains callable」，
   要真的拿掉工具得用 `disallowed-tools`，而且預授權在使用者下一則訊息後就失效。
@@ -240,8 +248,8 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
 - `~/.claude.json` 只涵蓋官方 `user` 與 `local` 兩種 scope；`project` scope
   （專案根目錄 `.mcp.json`）不在其中，任何以此檔為據的檢查都會低報，文件須註明
 - 增刪 `REQUIRED_MCP` / `OPTIONAL_MCP` 時要**手動**同步**兩份** README 的 MCP 表格 —
-  CI 驗的陣列一致性只涵蓋 skills / agents / commands / scripts / output-styles（含 `DD_SCRIPTS ↔ scripts/*.sh`
-  與 `DD_OUTPUT_STYLES ↔ output-styles/*.md`），數字宣稱只驗 skills / agents / commands；MCP 表格會靜靜過期。
+  CI 驗的陣列一致性只涵蓋 skills / agents / commands / scripts / output-styles / rules（含 `DD_SCRIPTS ↔ scripts/*.sh`、
+  `DD_OUTPUT_STYLES ↔ output-styles/*.md` 與 `DD_RULES ↔ rules/*.md`），數字宣稱只驗 skills / agents / commands；MCP 表格會靜靜過期。
   **CI 不驗、只能手動同步的區塊**（不寫總數 — 沒窮舉過，寫個數字只會變成下一個過期宣稱）：
   兩份 README 的安裝步驟清單、指令一覽、官方 Plugins、第三方 Plugin 推薦、MCP 必要表、
   MCP 可選表、前置需求段落、**「安裝會改到什麼」那幾條警告**、**CLAUDE.md 維護規則那幾條**（含 `--no-verify` 與 gate-guard 那條）、**散文裡的「8 步／8-step」字樣**（四方、第五方是 CI 的兩道步數防線，定義見 `DD_PIPELINE_ARCHITECTURE.md`「CI 防線」一節最後一段；四方只數圍欄內的編號項、

@@ -4,7 +4,7 @@
 
 > A portable Claude Code profile — turning "did the AI actually follow the rules?" into output you can see and gates that can block you
 
-**What it is**: one bash script installs a whole Claude Code working style (skills, agents, commands, scripts, output styles, a global `CLAUDE.md`) into `~/.claude/`. This repo is the source of truth.
+**What it is**: one bash script installs a whole Claude Code working style (skills, agents, commands, scripts, output styles, user-level rules, a global `CLAUDE.md`) into `~/.claude/`. This repo is the source of truth.
 
 **It does three things; only #1 is enforcement**:
 
@@ -58,6 +58,7 @@ The ones that matter most (full list: ["安裝會改到什麼" in the architectu
 - **`~/.claude/settings.json` and `installed_plugins.json` are edited in place, not backed up**
 - **The global template makes Claude reply and write commit messages in Traditional Chinese** (commit messages follow the project when it says otherwise)
 - **Two hooks become global**: `gate-guard` and the error capture from `self-improving-agent`
+- **Every project loads an API format rule** (`~/.claude/rules/api-design.md`, about 20 lines, in Traditional Chinese); a project's own existing API format wins
 - **Claude removes the git worktrees it opens** (unless you tell it to keep one; it asks first when one still holds uncommitted changes or ignored files that exist only there; branches are not deleted unless you ask, §5.3)
 - **Installing the global template counts as consent for Claude to dispatch agents with the Workflow tool** (loop steps 4 and 8, and plan-review); to decline, choose `k` at step 7, don't update with `--force`, and delete that sentence in §7.4
 - `--uninstall` leaves your global `CLAUDE.md`, the backups, and each project's stamped block and pre-commit hook (an old-style hook then fails every commit): see ["--uninstall 留下什麼"](DD_PIPELINE_ARCHITECTURE.md#--uninstall-留下什麼) *(Traditional Chinese)*
@@ -207,6 +208,7 @@ Vendored content, each shipping its own upstream licence file:
 | `agents/LICENSE.txt` | Apache-2.0 | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) — `agents/code-simplifier.md` differs from the file of the same name in the official `code-simplifier` plugin only in the frontmatter `model` and a one-line change notice; `agents/code-reviewer.md` is a modified file that shares only some lines with the files of the same name in the official `pr-review-toolkit` and `feature-dev` plugins (the file lists the comparison commands and line counts) |
 | `skills/security-audit/LICENSE.txt` | MIT | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) (Cloudflare, Inc.) |
 | `output-styles/LICENSE.txt` | MIT | [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (rules only; see the file for where each section went) |
+| `rules/LICENSE.txt` | MIT | [affaan-m/ECC](https://github.com/affaan-m/ECC) (concepts from `skills/api-design` only; see the file for where each item came from) |
 
 Intake rules: [CLAUDE.md, "第三方 Skill / Agent 收編檢查清單"](CLAUDE.md) *(Traditional Chinese)*.
 

@@ -16,6 +16,12 @@
 > 0.2.0 涵蓋專案初始（2025-12-15）到 2026-07-24 的所有變更，但只有 6 步迴圈改造
 > 這一項被逐條記錄；更早的細節見 git 歷史。
 
+## 未發布
+
+### Added
+
+- **使用者層規則 `rules/api-design.md`，部署到 `~/.claude/rules/`（2026-12-10）**：HTTP JSON API 的格式（路徑、狀態碼、`data`／`error` 回應包裝、snake_case、分頁、篩選、版本）。使用者要「所有專案的 API 遵守相同格式」，借 ECC `skills/api-design` 的概念重寫（MIT，逐條來源見 `rules/LICENSE.txt`），不收那個 skill 本體：skill 要不要叫由模型決定，規則一定載入。第一條寫「專案已有自己的 API 格式就照專案的」，舊專案不會被改格式；擁有權改成「不存在與不屬於都回 404」（上游回 403，看得出資料存在）。不帶 `paths:`，每個專案的每個 session 都載入（使用者決定）；帶了的話全新檔案的第一次 Write 照不到（`docs/measurements/2026-12-10-user-rules-probe.md`）。安裝腳本新增部署類別 `DD_RULES`／`create_rules()`，`--uninstall` 只刪它部署的檔；CI 的陣列一致性與死指標檢查納入 `rules/`
+
 ## 1.6.21 — 2026-11-30
 
 ### Changed
