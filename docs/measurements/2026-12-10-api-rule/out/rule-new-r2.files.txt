@@ -2,10 +2,10 @@
 import { Router } from 'express';
 import { orders } from '../db.js';
 
-const router = Router();
-
 const DEFAULT_PER_PAGE = 20;
 const MAX_PER_PAGE = 100;
+
+const router = Router();
 
 function sendError(res, status, code, message, details) {
   res.status(status).json({ error: { code, message, details } });
@@ -18,19 +18,18 @@ function parsePositiveInt(value) {
 }
 
 router.use((req, res, next) => {
-  if (!Number.isSafeInteger(req.user?.id) || req.user.id <= 0) {
+  if (!Number.isSafeInteger(req.user.id) || req.user.id <= 0) {
     return sendError(res, 401, 'unauthorized', '請先登入');
   }
   next();
 });
 
 router.get('/', (req, res) => {
-  const { page = '1', per_page = String(DEFAULT_PER_PAGE) } = req.query;
-  const pageNumber = parsePositiveInt(page);
-  const perPage = parsePositiveInt(per_page);
+  const page = req.query.page === undefined ? 1 : parsePositiveInt(req.query.page);
+  const perPage = req.query.per_page === undefined ? DEFAULT_PER_PAGE : parsePositiveInt(req.query.per_page);
 
   const details = [];
-  if (pageNumber === null) {
+  if (page === null) {
     details.push({ field: 'page', code: 'invalid', message: 'page 必須是正整數' });
   }
   if (perPage === null || perPage > MAX_PER_PAGE) {
@@ -40,14 +39,14 @@ router.get('/', (req, res) => {
     return sendError(res, 422, 'validation_failed', '查詢參數不正確', details);
   }
 
-  const owned = orders
+  const own = orders
     .filter((order) => order.user_id === req.user.id)
-    .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id);
-  const start = (pageNumber - 1) * perPage;
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const start = (page - 1) * perPage;
 
   res.json({
-    data: owned.slice(start, start + perPage),
-    meta: { page: pageNumber, per_page: perPage, total: owned.length },
+    data: own.slice(start, start + perPage),
+    meta: { page, per_page: perPage, total: own.length },
   });
 });
 

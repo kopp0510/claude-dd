@@ -159,7 +159,7 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
 ## 新增 Rule 步驟
 
 1. 在 `rules/` 建立 `<name>.md`，加入 `install-dd-pipeline.sh` 的 `DD_RULES` 陣列（CI 的「陣列與目錄一致性」會擋）
-2. 同批手動改：`show_completion()` 的 `case` 一行、`DD_PIPELINE_ARCHITECTURE.md` 部署清單與「安裝會改到什麼」、`CHANGELOG.md` 的 `## 未發布`；借了別人的內容照收編清單處理授權
+2. 同批手動改（CI 都不驗）：`show_help()` 與 `show_completion()` 講規則的那幾行、兩份 README 的「是什麼」與「最要緊的幾條」裡講規則的那條、`DD_PIPELINE_ARCHITECTURE.md` 部署清單與「安裝會改到什麼」、`CHANGELOG.md` 的 `## 未發布`；借了別人的內容照收編清單處理授權（含兩份 README 與架構文件的授權清單）
 3. 不帶 `paths:` 的規則每個專案的每個 session 都佔 context，寫短；要不要帶 `paths:` 先看 `docs/measurements/2026-12-10-user-rules-probe.md`（帶了的話全新檔案的第一次 Write 照不到）
 4. 行為驗收照 `docs/measurements/2026-12-10-api-rule/`：部署前跑對照臂、`--force` 部署後跑有規則的臂，斷言產出的檔，不看規則檔有沒有被讀到
 

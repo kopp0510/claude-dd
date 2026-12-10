@@ -20,7 +20,7 @@
 
 ### Added
 
-- **使用者層規則 `rules/api-design.md`，部署到 `~/.claude/rules/`（2026-12-10）**：HTTP JSON API 的格式（路徑、狀態碼、`data`／`error` 回應包裝、snake_case、分頁、篩選、版本）。使用者要「所有專案的 API 遵守相同格式」，借 ECC `skills/api-design` 的概念重寫（MIT，逐條來源見 `rules/LICENSE.txt`），不收那個 skill 本體：skill 要不要叫由模型決定，規則一定載入。第一條寫「專案已有自己的 API 格式就照專案的」，舊專案不會被改格式；擁有權改成「不存在與不屬於都回 404」（上游回 403，看得出資料存在）。不帶 `paths:`，每個專案的每個 session 都載入（使用者決定）；帶了的話全新檔案的第一次 Write 照不到（`docs/measurements/2026-12-10-user-rules-probe.md`）。安裝腳本新增部署類別 `DD_RULES`／`create_rules()`，`--uninstall` 只刪它部署的檔；CI 的陣列一致性與死指標檢查納入 `rules/`。行為驗收（sonnet，每臂 n=2）：沒有規則時 `meta`、`error.code`、`/api/v1/orders`、`per_page` 四項都沒做到，有規則時都做到；舊專案照原本的 `{ items, totalCount }`、沒套新格式（`docs/measurements/2026-12-10-api-rule/`；「不屬於回 404」那項斷言寫得太窄，紀錄裡有說明）
+- **使用者層規則 `rules/api-design.md`，部署到 `~/.claude/rules/`（2026-12-10）**：HTTP JSON API 的格式（路徑、狀態碼、`data`／`error` 回應包裝、snake_case、分頁、篩選、版本）。使用者要「所有專案的 API 遵守相同格式」，借 ECC `skills/api-design` 的概念重寫（MIT，逐條來源見 `rules/LICENSE.txt`），不收那個 skill 本體：skill 要不要叫由模型決定，規則一定載入。第一條寫「專案已有自己的 API 格式就照專案的」，舊專案不會被改格式；擁有權改成「不存在與不屬於都回 404」（上游回 403，看得出資料存在）。不帶 `paths:`，每個專案的每個 session 都載入（使用者決定）；帶了的話全新檔案的第一次 Write 照不到（`docs/measurements/2026-12-10-user-rules-probe.md`）。安裝腳本新增部署類別 `DD_RULES`／`create_rules()`，`--uninstall` 只刪它部署的檔；CI 的陣列一致性與死指標檢查納入 `rules/`。行為驗收（sonnet，每臂 n=2）：沒有規則時 `meta`、`error.code`、`/api/v1/orders`、`per_page` 四項都沒做到，有規則時都做到；舊專案照原本的 `{ items, totalCount }` 與 `{ message }`、沒套新格式；有規則的臂沒有任何工具去讀 `~/.claude/rules/`（`docs/measurements/2026-12-10-api-rule/`）
 
 ## 1.6.21 — 2026-11-30
 

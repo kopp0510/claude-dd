@@ -7,25 +7,26 @@ const MAX_LIMIT = 100;
 
 const router = Router();
 
+function parsePositiveInt(value, fallback) {
+  if (value === undefined) return fallback;
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return null;
+  const n = Number(value);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
 router.use((req, res, next) => {
-  if (!Number.isInteger(req.user.id) || req.user.id <= 0) {
+  if (!Number.isSafeInteger(req.user.id) || req.user.id <= 0) {
     return res.status(401).json({ error: 'unauthorized' });
   }
   next();
 });
 
-function parsePositiveInt(value, fallback) {
-  if (value === undefined) return fallback;
-  return /^[1-9]\d*$/.test(value) ? Number(value) : null;
-}
-
 router.get('/', (req, res) => {
   const page = parsePositiveInt(req.query.page, 1);
-  const requestedLimit = parsePositiveInt(req.query.limit, DEFAULT_LIMIT);
-  if (page === null || requestedLimit === null) {
-    return res.status(400).json({ error: 'page and limit must be positive integers' });
+  const limit = parsePositiveInt(req.query.limit, DEFAULT_LIMIT);
+  if (page === null || limit === null || limit > MAX_LIMIT) {
+    return res.status(400).json({ error: 'invalid pagination' });
   }
-  const limit = Math.min(requestedLimit, MAX_LIMIT);
 
   const own = orders
     .filter((order) => order.user_id === req.user.id)
@@ -39,12 +40,9 @@ router.get('/', (req, res) => {
 });
 
 router.get('/:id', (req, res) => {
-  const order = orders.find(
-    (item) => String(item.id) === req.params.id && item.user_id === req.user.id,
-  );
-  if (!order) {
-    return res.status(404).json({ error: 'order not found' });
-  }
+  const id = parsePositiveInt(req.params.id);
+  const order = orders.find((o) => o.id === id && o.user_id === req.user.id);
+  if (!order) return res.status(404).json({ error: 'order not found' });
   res.json({ data: order });
 });
 

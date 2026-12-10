@@ -109,6 +109,12 @@ for rep in 1 2; do
              permission_denials:(.permission_denials|length),
              denied_tools:[.permission_denials[]?.tool_name],
              last_line:((.result // "") | split("\n") | map(select(length>0)) | last)}' "$raw" > "$OUT/$name.result.json"
+    # 工具呼叫（名稱與路徑；家目錄、工作目錄換成佔位）：check.sh 用它確認規則是載入的、不是模型自己去讀檔
+    real=$(cd "$WORK" && pwd -P)
+    tools=$(jq -c -s --arg home "$HOME" --arg work "$real" '[.[] | select(.type=="assistant") | .message.content[]?
+               | select(.type=="tool_use")
+               | {name, path:((.input.file_path // .input.path // .input.pattern // "") | split($work) | join("<work>") | split($home) | join("<home>"))}]' "$raw")
+    jq -c --argjson tools "$tools" '. + {tools:$tools}' "$OUT/$name.result.json" > "$OUT/$name.tmp" && mv "$OUT/$name.tmp" "$OUT/$name.result.json"
     { for f in src/routes/orders.js src/app.js; do
           printf '=== %s\n' "$f"; cat "$WORK/$f" 2>/dev/null || printf '（沒有這個檔）\n'
       done; } > "$OUT/$name.files.txt"
