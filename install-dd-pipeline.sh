@@ -31,6 +31,7 @@ AGENTS_DIR="$CLAUDE_DIR/agents"
 SKILLS_DIR="$CLAUDE_DIR/skills"
 SCRIPTS_DIR="$CLAUDE_DIR/scripts"
 OUTPUT_STYLES_DIR="$CLAUDE_DIR/output-styles"
+RULES_DIR="$CLAUDE_DIR/rules"
 WORKFLOWS_DIR="$CLAUDE_DIR/workflows"       # skill 附帶的 Workflow 腳本（見 install_skill_workflows）
 
 # Skills 部署清單（使用率盤點制：只保留實證常用的元件，其餘刪除、git 歷史可回溯）
@@ -95,6 +96,11 @@ DD_SCRIPTS=(
 # Output styles（部署到 ~/.claude/output-styles/；使用者用 /output-style 自己開關，安裝不改任何 outputStyle 設定）
 DD_OUTPUT_STYLES=(
     "adhd.md"
+)
+
+# 使用者層規則（部署到 ~/.claude/rules/；不帶 paths: 的規則每個專案的每個 session 都會載入）
+DD_RULES=(
+    "api-design.md"
 )
 
 # 必要的 MCP
@@ -298,6 +304,9 @@ show_help() {
     local style_list
     style_list=$(printf '%s ' "${DD_OUTPUT_STYLES[@]}")
     echo "  - ${#DD_OUTPUT_STYLES[@]} 個 Output Style（${style_list% }；用 /output-style 開關）"
+    local rule_list
+    rule_list=$(printf '%s ' "${DD_RULES[@]}")
+    echo "  - ${#DD_RULES[@]} 個使用者層規則（${rule_list% }；部署到 ~/.claude/rules/，每個專案都會載入）"
     echo "  - 1 個全域 CLAUDE.md（互動式比對覆蓋）"
     echo ""
 }
@@ -1393,6 +1402,45 @@ create_output_styles() {
     echo ""
 }
 
+# 部署使用者層規則到 ~/.claude/rules/（同 create_output_styles 的語意）
+create_rules() {
+    echo -e "${BLUE}${INFO} 附加步驟：部署使用者層規則${NC}"
+
+    mkdir -p "$RULES_DIR"
+
+    local count=${#DD_RULES[@]}
+    local i=0
+
+    for s in "${DD_RULES[@]}"; do
+        i=$((i + 1))
+        local tree_char="├──"
+        [ "$i" -eq "$count" ] && tree_char="└──"
+
+        local source="$SCRIPT_DIR/rules/$s"
+        if [ ! -f "$source" ]; then
+            echo -e "$tree_char $s: ${RED}源檔案不存在${NC}"
+            continue
+        fi
+
+        local target="$RULES_DIR/$s"
+        if [ ! -f "$target" ]; then
+            cp "$source" "$target"
+            echo -e "$tree_char $s: ${GREEN}已安裝（新）${NC}"
+        elif cmp -s "$source" "$target"; then
+            echo -e "$tree_char $s: ${YELLOW}已是最新${NC}"
+        else
+            backup_before_overwrite "rules" "$target"
+            cp "$source" "$target"
+            if [ "$FORCE" = true ]; then
+                echo -e "$tree_char $s: ${GREEN}已更新（強制）${NC}"
+            else
+                echo -e "$tree_char $s: ${CYAN}已更新${NC}"
+            fi
+        fi
+    done
+    echo ""
+}
+
 # 移除安裝
 uninstall() {
     print_header "${ROCKET} DD Pipeline 移除程式"
@@ -1406,6 +1454,9 @@ uninstall() {
     local style_list
     style_list=$(printf '%s ' "${DD_OUTPUT_STYLES[@]}")
     echo "├── ~/.claude/output-styles/ 中的 ${#DD_OUTPUT_STYLES[@]} 個 output style（${style_list% }；專案或 ~/.claude/settings.json 設為這些風格的，請改回 default）"
+    local rule_list
+    rule_list=$(printf '%s ' "${DD_RULES[@]}")
+    echo "├── ~/.claude/rules/ 中的 ${#DD_RULES[@]} 個使用者層規則（${rule_list% }；同目錄裡你自己的規則不動）"
     # 由陣列生成，不寫死名字：寫死時漏掉 skill-creator，使用者同意移除一個、實際被取消登記兩個。
     # 用 printf 串接而非 IFS='、' —— IFS 在 C/POSIX locale 下逐「位元組」取，全形頓號 3 個
     # 位元組只會用第一個，接出亂碼（實測 bash 3.2：UTF-8 locale 下正常、LC_ALL=C 只剩 \343）。
@@ -1441,6 +1492,11 @@ uninstall() {
         # 僅移除 DD_OUTPUT_STYLES 列表中的風格（不動使用者自己的）
         for s in "${DD_OUTPUT_STYLES[@]}"; do
             rm -f "$OUTPUT_STYLES_DIR/$s"
+        done
+
+        # 僅移除 DD_RULES 列表中的規則（不動使用者自己的）
+        for r in "${DD_RULES[@]}"; do
+            rm -f "$RULES_DIR/$r"
         done
 
         # 僅移除 ALL_SKILLS 列表中的 skill（不動使用者自己的），連同它部署到 workflows/ 的腳本
@@ -1589,7 +1645,7 @@ show_completion() {
     echo "   3. 開發：實作+測試 → commit → 簡化 → review → 再測 → commit → 沉澱所學 → 評分修正"
     echo "   暫時不跑迴圈、不讓 gate 擋：/dd-stop on；恢復：/dd-stop off（暫停期間欠的 CLAUDE.md 恢復後要補）"
     echo ""
-    # agent、plugin、output style 三段只在這次真的跑過那幾步時才印（--commands-only 三步都沒跑）
+    # agent、plugin、output style、規則四段只在這次真的跑過那幾步時才印（--commands-only 四步都沒跑）
     if [ "$COMMANDS_ONLY" = false ]; then
         echo -e "${GREEN}📌 已安裝的內建 Agents（${#BUILTIN_AGENTS[@]} 個）：${NC}"
         echo "   供 wrapper skills 透過 Agent 工具調用"
@@ -1620,6 +1676,16 @@ show_completion() {
                     echo "   ${s} — /output-style ADHD 開啟；/output-style default 關閉" ;;
                 *)
                     echo "   ${s} — 用 /output-style <名稱> 開啟；/output-style default 關閉" ;;
+            esac
+        done
+        echo ""
+        echo -e "${GREEN}📌 已部署的使用者層規則（${#DD_RULES[@]} 個；在 ~/.claude/rules/，每個專案的每個 session 都會載入，新開的 session 才生效）：${NC}"
+        for r in "${DD_RULES[@]}"; do
+            case "$r" in
+                api-design.md)
+                    echo "   ${r} — HTTP JSON API 的格式；專案已有自己的格式時照專案的" ;;
+                *)
+                    echo "   ${r}" ;;
             esac
         done
         echo ""
@@ -1732,6 +1798,7 @@ main() {
     if [ "$COMMANDS_ONLY" = false ]; then
         create_scripts
         create_output_styles
+        create_rules
     fi
 
     # 檢查 / 安裝全域 CLAUDE.md（除非只安裝 commands）
