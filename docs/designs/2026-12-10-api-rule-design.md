@@ -45,7 +45,7 @@
 
 | ID | 段落 | 狀態 | 依賴 | 驗收（步驟 5 要看到什麼） | commits |
 |---|---|---|---|---|---|
-| S1 | `rules/api-design.md` 與部署類別 `rules/` | IN_PROGRESS | — | 見下方 S1「驗證」 | 16d6423.. |
+| S1 | `rules/api-design.md` 與部署類別 `rules/` | DONE | — | 見下方 S1「驗證」 | 16d6423..9841401 |
 
 - 狀態只有 `TODO`、`IN_PROGRESS`、`BLOCKED`、`DONE`；同一時間最多一段 `IN_PROGRESS`
 - 下一段：由上往下第一個 `TODO`，而且它依賴的段落都已 `DONE`。有段落 `BLOCKED` 時先停下來問使用者，不自己跳去做別段
