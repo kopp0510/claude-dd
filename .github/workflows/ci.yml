@@ -61,7 +61,7 @@ jobs:
       - name: gate-guard hook 行為測試（該擋 / 該放行各情境）
         run: ./skills/gate-guard/hooks/test-guard-no-verify.sh
 
-      - name: 陣列與目錄一致性（ALL_* 四組 + DD_SCRIPTS + DD_OUTPUT_STYLES）
+      - name: 陣列與目錄一致性（ALL_* 四組 + DD_SCRIPTS + DD_OUTPUT_STYLES + DD_RULES）
         run: |
           source ./install-dd-pipeline.sh
           fail=0
@@ -97,6 +97,10 @@ jobs:
           check "DD_OUTPUT_STYLES" \
             "$(printf "%s\n" "${DD_OUTPUT_STYLES[@]}" | sort)" \
             "$(ls output-styles/*.md | xargs -n1 basename | sort)"
+          # rules/ 只放規則檔與 LICENSE.txt；別放其他 .md（CLAUDE.md、README）進去，會被當成要部署的規則
+          check "DD_RULES" \
+            "$(printf "%s\n" "${DD_RULES[@]}" | sort)" \
+            "$(ls rules/*.md | xargs -n1 basename | sort)"
           exit $fail
 
       - name: 數字宣稱一致性（README ×2 / CLAUDE.md / 架構文件 ↔ 腳本陣列）
@@ -369,7 +373,7 @@ jobs:
           # 路徑字元用「不是空白、引號、括號、逗號分號」而不是列舉 ASCII：列舉的話中文檔名會在第一個中文字截斷，
           # 剩下 skills/ 這種目錄本身，-e 必過（2026-10-30 review 實測）；截完再在下面的 sed 切掉緊接的中文標點
           git -c core.quotePath=false grep -noE '(~|\$HOME|\$\{HOME\}|"\$HOME")/\.claude/[^][:space:]"'"'"'`()|,;[]*' \
-            -- scripts/ tests/ commands/ skills/ agents/ output-styles/ templates/ > /tmp/claude-paths.txt || true
+            -- scripts/ tests/ commands/ skills/ agents/ output-styles/ rules/ templates/ > /tmp/claude-paths.txt || true
           # 先確認抓到東西非空：零命中時看起來會像「全部指得到」
           if [ ! -s /tmp/claude-paths.txt ]; then
             echo "❌ 一筆 ~/.claude/ 路徑都沒抓到 —— 檢查自己壞了（掃描範圍或 regex），不是沒有死指標"
@@ -385,17 +389,18 @@ jobs:
             top="${rel%%/*}"
             case "$top" in
               ''|CLAUDE.md|settings.json|settings.local.json|projects|plugins) continue ;;
-              scripts|skills|agents|commands|output-styles) ;;
+              scripts|skills|agents|commands|output-styles|rules) ;;
               *) echo "❌ ${loc}：~/.claude/${rel} —— 本 repo 不部署 ${top}/，別人機器上沒有這個東西"; fail=1; continue ;;
             esac
             case "$rel" in *'<'*|*'*'*|*'{'*|*'$'*|*'...'*) continue ;; esac
             # repo 裡有、部署後沒有的那幾類（安裝腳本照陣列逐檔複製，不是整包；skills/ 才是整個目錄 cp -r）：
-            # scripts/ 只部署第一層的 .sh（DD_SCRIPTS）；output-styles/ 只部署第一層的 .md（DD_OUTPUT_STYLES，LICENSE.txt 不部署）；
+            # scripts/ 只部署第一層的 .sh（DD_SCRIPTS）；output-styles/ 與 rules/ 只部署第一層的 .md（DD_OUTPUT_STYLES、DD_RULES，LICENSE.txt 不部署）；
             # commands/ 第一層只部署 dd-*.md，命名空間目錄複製完會刪掉 README.md。各陣列與目錄一致由「陣列與目錄一致性」那個 step 管
             bad=''
             case "$rel" in
               scripts/*/*|scripts/*[!h]|scripts/*[!s]h|scripts/*[!.]sh) bad='scripts/ 只部署第一層的 .sh' ;;
               output-styles/*/*|output-styles/*[!d]|output-styles/*[!m]d|output-styles/*[!.]md) bad='output-styles/ 只部署第一層的 .md' ;;
+              rules/*/*|rules/*[!d]|rules/*[!m]d|rules/*[!.]md) bad='rules/ 只部署第一層的 .md' ;;
               commands/*/README.md) bad='命名空間 command 目錄的 README.md 部署時會被刪掉' ;;
               commands/*/*) ;;
               commands/dd-*.md) ;;
