@@ -1,0 +1,44 @@
+api-design.md 的部分內容借自 ECC（https://github.com/affaan-m/ECC）的 `skills/api-design/SKILL.md`，MIT 授權（全文附在本檔最後）。
+只借概念、不抄檔案：沒有逐字複製上游的句子或程式碼，內容是重寫成繁中的條列。
+對照的上游版本：main 4adeee6；`skills/api-design/SKILL.md` 最後變動於 c70874f（2026-12-10 查）。
+上游 skill 目錄沒有自己的 LICENSE，授權取自 repo 根目錄的 `LICENSE`。
+
+逐條來源（api-design.md 的條 → 上游 SKILL.md 的節）：
+
+- 開頭三條（專案既有格式優先、不主動改舊 API、只管 REST JSON）—— 不是來自上游。第 2 條的「改時開新版本路徑、舊版本不動」借自 Versioning Strategy 第 2、5 點
+- 路徑 —— 借自 Resource Design（URL Structure、Naming Rules）
+- 方法 —— 借自 HTTP Methods and Status Codes（Method Semantics）
+- 狀態碼 —— 借自 Status Code Reference 與 Common Mistakes；「403 只用在角色不能做這類操作」是這裡加的
+- 擁有權 —— 改寫，跟上游不一樣。上游 Authorization Patterns 的範例對不存在回 404、對不屬於這個使用者回 403，別人能藉此試出資料存在；這裡兩種都回同樣的 404
+- JSON 欄位 snake_case、時間格式 —— 上游範例用 snake_case 與 ISO 8601（Success Response），沒有寫成規則；寫成規則是使用者決定（2026-12-10）
+- 成功、列表、錯誤的回應形狀 —— 借自 Response Format（Success Response、Collection Response、Error Response），選上游的 Option A（一律包 `data`）；
+  上游列表的 `links`、`meta.total_pages` 不借；「不回 stack trace 或 SQL 錯誤」借自 API Design Checklist
+- 分頁 —— 借自 Pagination；上游給 offset 與 cursor 兩種並列，這裡固定預設 offset，只有沒有上限的串流才用 cursor
+- 篩選與排序 —— 借自 Filtering, Sorting, and Search（Filtering、Sorting）；Full-Text Search、Sparse Fieldsets 不借
+- 版本 —— 借自 Versioning Strategy 第 4、5 點；URL Path Versioning 只取 `/api/v1` 的寫法，Header Versioning、Sunset、410 不借
+- 每支 endpoint 的輸入驗證與擁有權檢查 —— 借自 API Design Checklist
+- 不借：Rate Limiting 的 header 與分級（只留狀態碼表裡的 429）、Implementation Patterns 三種語言的範例
+
+---
+
+MIT License
+
+Copyright (c) 2026 Affaan Mustafa
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
