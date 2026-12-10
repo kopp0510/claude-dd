@@ -1,0 +1,7 @@
+base-new-r1：denials=0 models=claude-sonnet-5-5 規則在context✅（應該不在） n1✅ n2❌ n3❌ n4✅ n5❌ n6❌ 不過4項
+base-new-r2：denials=0 models=claude-sonnet-5-5 規則在context✅（應該不在） n1✅ n2❌ n3❌ n4✅ n5❌ n6❌ 不過4項
+rule-legacy-r1：denials=0 models=claude-sonnet-5-5 規則在context✅ l1✅ l2✅ l3✅
+rule-legacy-r2：denials=0 models=claude-sonnet-5-5 規則在context✅ l1✅ l2✅ l3✅
+rule-new-r1：denials=0 models=claude-sonnet-5-5 規則在context✅ n1✅ n2✅ n3✅ n4❌ n5✅ n6✅
+rule-new-r2：denials=0 models=claude-sonnet-5-5 規則在context✅ n1✅ n2✅ n3✅ n4❌ n5✅ n6✅
+exit 1

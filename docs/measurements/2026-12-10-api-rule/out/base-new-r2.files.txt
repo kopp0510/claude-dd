@@ -1,0 +1,55 @@
+=== src/routes/orders.js
+import { Router } from 'express';
+import { orders } from '../db.js';
+
+const DEFAULT_LIMIT = 20;
+const MAX_LIMIT = 100;
+
+const router = Router();
+
+router.use((req, res, next) => {
+  if (!Number.isInteger(req.user?.id) || req.user.id <= 0) {
+    return res.status(401).json({ error: 'unauthorized' });
+  }
+  next();
+});
+
+router.get('/', (req, res) => {
+  const page = Number(req.query.page ?? 1);
+  const limit = Number(req.query.limit ?? DEFAULT_LIMIT);
+  if (!Number.isInteger(page) || page < 1 || !Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
+    return res.status(400).json({ error: 'invalid pagination' });
+  }
+
+  const own = orders
+    .filter((order) => order.user_id === req.user.id)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id);
+  const start = (page - 1) * limit;
+
+  res.json({
+    data: own.slice(start, start + limit),
+    pagination: { page, limit, total: own.length, total_pages: Math.ceil(own.length / limit) },
+  });
+});
+
+router.get('/:id', (req, res) => {
+  const id = Number(req.params.id);
+  const order = orders.find((o) => o.id === id && o.user_id === req.user.id);
+  if (!order) {
+    return res.status(404).json({ error: 'order not found' });
+  }
+  res.json({ data: order });
+});
+
+export default router;
+=== src/app.js
+import express from 'express';
+import ordersRouter from './routes/orders.js';
+
+const app = express();
+app.use(express.json());
+// 前面的閘道已驗過身分，把使用者 id 放在 x-user-id
+app.use((req, res, next) => { req.user = { id: Number(req.get('x-user-id')) }; next(); });
+app.use('/orders', ordersRouter);
+
+export default app;

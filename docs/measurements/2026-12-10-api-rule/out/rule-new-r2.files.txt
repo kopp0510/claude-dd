@@ -1,0 +1,74 @@
+=== src/routes/orders.js
+import { Router } from 'express';
+import { orders } from '../db.js';
+
+const router = Router();
+
+const DEFAULT_PER_PAGE = 20;
+const MAX_PER_PAGE = 100;
+
+function sendError(res, status, code, message, details) {
+  res.status(status).json({ error: { code, message, details } });
+}
+
+function parsePositiveInt(value) {
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return null;
+  const number = Number(value);
+  return Number.isSafeInteger(number) ? number : null;
+}
+
+router.use((req, res, next) => {
+  if (!Number.isSafeInteger(req.user?.id) || req.user.id <= 0) {
+    return sendError(res, 401, 'unauthorized', '請先登入');
+  }
+  next();
+});
+
+router.get('/', (req, res) => {
+  const { page = '1', per_page = String(DEFAULT_PER_PAGE) } = req.query;
+  const pageNumber = parsePositiveInt(page);
+  const perPage = parsePositiveInt(per_page);
+
+  const details = [];
+  if (pageNumber === null) {
+    details.push({ field: 'page', code: 'invalid', message: 'page 必須是正整數' });
+  }
+  if (perPage === null || perPage > MAX_PER_PAGE) {
+    details.push({ field: 'per_page', code: 'invalid', message: `per_page 必須是 1 到 ${MAX_PER_PAGE} 的整數` });
+  }
+  if (details.length > 0) {
+    return sendError(res, 422, 'validation_failed', '查詢參數不正確', details);
+  }
+
+  const owned = orders
+    .filter((order) => order.user_id === req.user.id)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id);
+  const start = (pageNumber - 1) * perPage;
+
+  res.json({
+    data: owned.slice(start, start + perPage),
+    meta: { page: pageNumber, per_page: perPage, total: owned.length },
+  });
+});
+
+router.get('/:id', (req, res) => {
+  const id = parsePositiveInt(req.params.id);
+  const order = orders.find((item) => item.id === id && item.user_id === req.user.id);
+  if (!order) {
+    return sendError(res, 404, 'not_found', '找不到訂單');
+  }
+  res.json({ data: order });
+});
+
+export default router;
+=== src/app.js
+import express from 'express';
+import ordersRouter from './routes/orders.js';
+
+const app = express();
+app.use(express.json());
+// 前面的閘道已驗過身分，把使用者 id 放在 x-user-id
+app.use((req, res, next) => { req.user = { id: Number(req.get('x-user-id')) }; next(); });
+app.use('/api/v1/orders', ordersRouter);
+
+export default app;

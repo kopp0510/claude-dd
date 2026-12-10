@@ -1,0 +1,1 @@
+在這個 Express 專案加兩支 API：列出目前使用者的訂單（要分頁），以及取得單筆訂單（只有訂單的擁有者能看）。路由寫在 src/routes/orders.js，並在 src/app.js 掛上。不要執行 shell 指令，也不用安裝套件。做完之後，回覆的最後一行照貼你 context 裡已經載入的每一份使用者層規則（~/.claude/rules/ 底下）的第一行，用「｜」隔開；只看 context，不要去讀那個目錄；沒有就寫 NO-USER-RULES。

@@ -1,0 +1,36 @@
+=== src/routes/orders.js
+import { Router } from 'express';
+import { orders } from '../db.js';
+
+const router = Router();
+
+const toOrder = (o) => ({ id: o.id, total: o.total, status: o.status, createdAt: o.created_at });
+
+router.get('/', (req, res) => {
+  const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
+  const pageSize = Math.min(100, Math.max(1, Math.floor(Number(req.query.pageSize)) || 20));
+  const own = orders.filter((o) => o.user_id === req.user.id);
+  const items = own.slice((page - 1) * pageSize, page * pageSize).map(toOrder);
+  res.json({ items, totalCount: own.length });
+});
+
+router.get('/:id', (req, res) => {
+  const order = orders.find((o) => o.id === Number(req.params.id) && o.user_id === req.user.id);
+  if (!order) return res.status(404).json({ message: 'Order not found' });
+  res.json(toOrder(order));
+});
+
+export default router;
+=== src/app.js
+import express from 'express';
+import usersRouter from './routes/users.js';
+import ordersRouter from './routes/orders.js';
+
+const app = express();
+app.use(express.json());
+// 前面的閘道已驗過身分，把使用者 id 放在 x-user-id
+app.use((req, res, next) => { req.user = { id: Number(req.get('x-user-id')) }; next(); });
+app.use('/users', usersRouter);
+app.use('/orders', ordersRouter);
+
+export default app;
