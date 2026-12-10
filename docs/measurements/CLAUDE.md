@@ -65,6 +65,7 @@ prompt，再花 opus 的錢。**快慢看 `result.duration_api_ms` 不看 wall**
 - **stream-json 看不出巢狀 CLAUDE.md 有沒有被讀進去**：grep jsonl 找那份 CLAUDE.md 獨有的字串，連會載入的對照臂也是 0。
   改成叫受測 session 照貼 context 裡出現的 CLAUDE.md 路徑與第一行，並配一個「skill 目錄放在 cwd 專案裡」的對照臂：對照臂報得出來，這個查法才有鑑別力
   （2026-11-14 `docs/measurements/2026-11-14-security-audit-trigger/` 的 inj、injctrl）
+- **受測 session 會自己叫 MCP（例如 context7 查套件文件），dontAsk 擋掉後 `permission_denials` 變 1**，跟受測行為無關卻會打壞「denials=0」的判準：加 `--strict-mcp-config` 不載入 MCP，並在抽欄位時記 `permission_denials[].tool_name`（2026-12-10，`docs/measurements/2026-12-10-api-rule/`）
 - **dontAsk 加 `Bash(ls:*)` 照樣擋 cwd 外的路徑**：`ls ~/…` 回 denial，加 `--add-dir <那個目錄>` 才放行（同一次的 probe-ls、probe-ls2）；
   複合指令要每一段都在白名單，受測 session 常把 `git`、`echo`、`ls` 串成一條而被擋（同一次的 d5b 兩發）
 - **用 auto mode 跑 `claude -p` 時，受測 session 自己到 `/tmp` 開副本做實驗會被擋**，`permission_denials` 不為 0：擋它的是 auto mode 的分類器
