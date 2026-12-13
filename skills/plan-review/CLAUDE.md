@@ -24,6 +24,8 @@ args 欄位（主對話照 `SKILL.md` 第 2 步填）：
 
 - 審查者範本、讀檔檢查、查證與結論的文字**只在 `SKILL.md` 一處**。`review.workflow.js` 只填欄位，叫 agent 去讀 `SKILL.md` 的哪一段（用段落標題定位：【審查者範本】到「（審查者範本到此結束）」、【第二步：查證】的第一段、「再對**每一條**批評做對抗驗證」那一行到【最終報告格式】結尾、外加【審查者範本】裡「三個都符合才是重大」到「其他都是小事」那一條）。
   改了這幾個標題或起訖句，`review.workflow.js` 裡引用它們的字串要一起改：`grep -n '【\|「' skills/plan-review/review.workflow.js`
+- 講「專案規則在哪」的句子有四處，都點名 `CLAUDE.md` 與 `AGENTS.md` 兩個檔名（2026-12-14；已經轉成 AGENTS.md 的專案，各層 `CLAUDE.md` 只有一行 `@AGENTS.md`）：`SKILL.md` 裁決者範本一句、【審查者範本】兩句、`review.workflow.js` 給裁決者的一句。
+  改其中一處的字，另外三處一起看：`grep -n 'AGENTS\.md' skills/plan-review/SKILL.md skills/plan-review/review.workflow.js`。實測只量了【審查者範本】那兩句（`docs/measurements/2026-12-14-plan-review-agents-md.md`）
 - 驗語法：腳本有頂層 `return`，`node --check` 不能直接跑。包成 async 函式再查：
   `sed -e 's/^export const meta/const meta/' skills/plan-review/review.workflow.js | { echo '(async () => {'; cat; echo '})'; } > <scratchpad>/wf-check.js && node --check <scratchpad>/wf-check.js`
 - 腳本裡不能用 `Date.now()`、`Math.random()`、檔案系統（Workflow 工具的限制）

@@ -28,7 +28,7 @@ plan mode 由 harness 擋住所有寫入，還在 plan mode 裡就跑第 6 步�
 
 ### 1. 探索專案脈絡
 
-讀 `CLAUDE.md`、`README.md`、相關目錄結構與最近 git 提交，識別既有模式與技術棧，
+讀專案的記憶檔（`CLAUDE.md`；它只有一行 `@AGENTS.md` 時，內容在同目錄的 `AGENTS.md`，讀那一份）、`README.md`、相關目錄結構與最近 git 提交，識別既有模式與技術棧，
 確保設計建議符合專案現況。
 
 ### 2. 提問釐清

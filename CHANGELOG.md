@@ -46,8 +46,11 @@
   `scripts/dd-stop.sh` 的「恢復後要補 …」「照專案 … 與全域 §3.9」兩句印 gate `--docfile` 解析出的檔名（gate 沒有這個參數時照舊讀 `dd.docfile`，不呼叫它）；寫進 `CLAUDE.local.md` 的暫停聲明沒改字。`tests/test-dd-stop.sh` 加 O 節。
   `commands/dd-stop.md` 補「列的是哪個檔就補哪個檔」；`skills/code-simplifier/SKILL.md` 找指路句、`skills/self-improving-agent/skills/promote/SKILL.md` 寫規則的目標各補一句；同一個 skill 的 `skills/review/SKILL.md` 與 `agents/memory-analyst.md` 讀 CLAUDE.md 的地方也各補一句（只有那一行時改讀同目錄的 `AGENTS.md`）。
   `UPGRADING.md` 加「既有專案把記憶檔轉成 AGENTS.md」一節。沒有乾跑：`self-improving-agent` 那三句與 `commands/dd-stop.md` 新加的那幾句。
-  已知沒改的：`skills/plan-review/SKILL.md` 叫審查者「在各層 CLAUDE.md 搜」同步規則、`skills/design-brainstorm/SKILL.md` 讀 CLAUDE.md，在已經轉換的專案讀到的是那一行（審查者看得到 `@AGENTS.md` 這幾個字，會不會跟過去讀沒有驗證）；
-  `self-improving-agent` 的 `status` 數的是 `./CLAUDE.md` 的行數。
+  已知沒改的：`self-improving-agent` 的 `status` 數的是 `./CLAUDE.md` 的行數。
+- **`plan-review`、`design-brainstorm` 讀專案規則時點名 AGENTS.md**（2026-12-14）：`skills/plan-review/SKILL.md` 的裁決者範本一句、審查者範本兩句與 `review.workflow.js` 給裁決者的一句，從「各層 CLAUDE.md」改成「各層的 CLAUDE.md 與 AGENTS.md」；
+  `skills/design-brainstorm/SKILL.md` 第 1 步改成讀專案的記憶檔（`CLAUDE.md` 只有一行 `@AGENTS.md` 時讀同目錄的 `AGENTS.md`）。
+  實測（`docs/measurements/2026-12-14-plan-review-agents-md.md`，判定先寫死）：已經轉換的拋棄式 repo、規則只寫在巢狀 `AGENTS.md`，haiku 審查者舊字 3 發、新字 3 發都指出了漏掉的同步點 ——
+  在那個 9 個檔的 fixture 上改字不是必要的，改了只是不靠審查者自己跟過去。給裁決者的那兩句沒有量。plan-review 先前的實測跑的是改這幾句之前的範本。
 
 - **使用者層規則 `rules/db-migration.md`：資料庫改結構（2026-12-13）**：6 行，不帶 `paths:`，每個專案的每個 session 都會載入。三條：先加後刪讓新舊程式碼每一步都能跑（新欄位先可為空、分批回填）；刪欄位、刪表、改名、加 NOT NULL 單獨一個 migration、單獨一次部署；每個 migration 有跑過的回復做法。專案已有自己的 migration 規範時照專案的。
   放成每個 session 都載入的規則而不是只寫進 `agents/senior-devops.md`，是使用者 2026-12-13 選的：主對話自己寫 migration 時也要看得到。借自 addyosmani/agent-skills（MIT，commit `57d90c8`）`skills/deprecation-and-migration/SKILL.md`，逐條來源與這邊加的部分在 `rules/LICENSE.txt`。

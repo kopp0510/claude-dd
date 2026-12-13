@@ -108,6 +108,7 @@ D6 `commands/*.md` 與 skill 文字不可只靠新腳本行為（`--commands-onl
   - `install-dd-pipeline.sh` 環境檢查「AGENTS.md 載入」那一行核過、不改：它講的是 Claude Code 的設定值，轉換過的專案靠那一行的 `CLAUDE.md` 載入、不需要改設定，那一行本來就標「可選」；改字要連 `tests/test-install.sh` 的 T12 一起改。
   - 已知沒改的（分類表判「不改」，審查者 C 指出後果）：`skills/plan-review/SKILL.md` 審查者範本「在各層 CLAUDE.md 搜…」與 `review.workflow.js` 同一句、`skills/design-brainstorm/SKILL.md` 讀 CLAUDE.md 認模式。在已經轉換的專案，照字面只搜 `CLAUDE.md` 會搜到那一行。
     沒改的理由：那幾句會原樣進 subagent prompt，改了字之前的實測就不算它的（根目錄 CLAUDE.md「範本裡要換掉一條指示時」那條）。要不要改、要不要補跑，留給使用者決定；S4 把 claude-dd 自己轉換之前要有答案。
+    2026-12-14 使用者同意改字並補跑，做成 S3.5（見下）；上面「照字面只搜 `CLAUDE.md` 會搜到那一行」是當時的推測，實測舊字的 3 發審查者都跟過去讀了 `AGENTS.md`。
 
 `git grep -n 'CLAUDE\.md' -- commands skills scripts templates agents output-styles rules` 的分類（逐檔；引用前先重跑，這是 2026-12-13 的快照）：
 
@@ -135,6 +136,9 @@ D6 `commands/*.md` 與 skill 文字不可只靠新腳本行為（`--commands-onl
 - S3.5-1 判定先寫死：新增 `docs/measurements/2026-12-14-plan-review-agents-md.md`（做法、fixture、兩格判定、結論怎麼下），在跑任何一發之前 commit。驗證：`git log` 看得到這個 commit 早於結果。commit `docs: plan-review 審查者實測的判定（S3.5-1）`
 - S3.5-2 跑兩臂（舊字、新字各 3 發 haiku 審查者）並改字：`skills/plan-review/SKILL.md` 三句（裁決者範本一句、審查者範本兩句）、`skills/plan-review/review.workflow.js` 給裁決者的同一句、`skills/plan-review/CLAUDE.md`、`skills/design-brainstorm/SKILL.md` 第 1 步那一句；結果補進那份量測紀錄；CHANGELOG 未發布與本檔 S3「已知沒改的」改成實際結果。
   驗證：用其他方式驗（改的是給模型讀的句子，沒有測試框架測得到）：兩格判定用指令從紀錄檔與報告判；`review.workflow.js` 照 `skills/plan-review/CLAUDE.md` 的寫法包成 async 函式跑 `node --check`；`design-brainstorm` 那句派一個 subagent 在已轉換的拋棄式 repo 乾跑第 1 步。commit `feat: plan-review、design-brainstorm 讀規則時認 AGENTS.md（S3.5-2）`
+- S3.5-2 的結果（2026-12-14）：兩臂六發都「讀到」也都「指出」，表與限制在 `docs/measurements/2026-12-14-plan-review-agents-md.md`「結果」；`node --check` 過。
+  `design-brainstorm` 第 1 步乾跑（sonnet subagent、同一個 fixture、只讀）：先讀根目錄 `CLAUDE.md`（一行）再讀 `AGENTS.md`，「同目錄」那半句它回報講清楚了；
+  它另外回報那一句沒講子目錄的記憶檔要不要讀（它是 grep「付款」才碰到 `src/payments/AGENTS.md`）、`README.md` 不在時怎麼辦。這兩點改字之前就是這樣（原句只寫「讀 `CLAUDE.md`、`README.md`」），這次沒動。
 
 ### S4 claude-dd 自己轉換
 - S4-1 順序：在乾淨的工作區先跑轉換（它不 commit），再改讀檔名的地方，最後一起 commit（轉換腳本在工作區不乾淨時拒絕；也不拆兩個 commit，中間那一版 CI 會紅）。要改的讀檔名處：`scripts/githooks/claude-md-size.sh` 的 `DOC` 與它印的訊息裡寫死的檔名、`tests/test-gate.sh` ⑯ 區段每一處寫死的檔名（`mk()`、`git rm -q --cached CLAUDE.md` 那行 fixture、`said` 比對字串、情境描述；用 `grep -n 'CLAUDE.md'` 在 ⑯ 區段逐筆看）、`scripts/githooks/CLAUDE.md`、`.github/workflows/ci.yml` 裡讀根目錄 `CLAUDE.md` 內容的 step（數字宣稱四個 `ck`、大小上限）改讀 `AGENTS.md`。轉換：跑 `bash scripts/dd-agents-md.sh --plan`、`--apply`，只帶 `--exclude templates/global/`（全域模板，D3）。使用者決定（2026-12-13）：`docs/measurements/` 底下 17 個實驗子目錄也一起轉，所以要轉的是 31 份、排除 1 份。動手前先 `--plan` 核對三組數字是 31／1／0（以當時 `git ls-files` 為準，對不上先查原因）。實驗子目錄只動記憶檔（rename＋建 stub），其他檔（`run.sh`、`out/`、輸入）一個位元組都不改。驗證：要轉的每份 `cmp` 等於 stub、同目錄 AGENTS.md 等於轉換前的內容（轉換前的內容用 `git show <S4 起點>:<路徑>` 取）；`git diff --quiet <S4 起點> -- templates/global/CLAUDE.md`；`git diff --stat <轉換前> -- docs/measurements` 列出的檔名只有 `CLAUDE.md` 與 `AGENTS.md`；ci.yml 改過的 step 各做一次負面測試（把被查的數字改壞一行要紅）；本機逐 step 跑 lint job、五支測試（含 ubuntu 容器 root 與一般帳號）。commit `chore: claude-dd 的記憶檔改成 AGENTS.md（S4-1）`
