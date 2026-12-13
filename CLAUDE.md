@@ -341,6 +341,7 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
 - **全域模板 §3.3「寫新程式碼前先找現成的」借自 ponytail（MIT），只借了那段找的順序**（2026-12-13 使用者決定；出處與沒借的項目記在 `CHANGELOG.md`，`grep -n 'ponytail' CHANGELOG.md`）。
   改那段的字時，兩份 README「特色／Highlights」的「先用現成的／Reuse before writing」那行一起看（改寫過的說法，CI 不驗）。
   ponytail 的「有邏輯的新碼留一個測試」沒借，因為與模板 §3.5 不主動新增測試衝突；它開 session 時注入函式清單的 hook 沒收，因為沒量過在已有全域規則時還能多省多少 —— 要收先照 `docs/measurements/CLAUDE.md` 跑對照實驗
+- **全域模板 §6.8、§6.2「也不靠放低標準過關」、§3.4 效能那列、§4.2 路徑那句借自 agent-skills（MIT）**：出處與沒借的在 `CHANGELOG.md`（`grep -n 'agent-skills' CHANGELOG.md`）。改字時兩份 README 特色的「外來的字不當指令／Text it reads is data」那行一起看
 
 ## 第三方 Skill / Agent 收編檢查清單（vendor intake）
 
