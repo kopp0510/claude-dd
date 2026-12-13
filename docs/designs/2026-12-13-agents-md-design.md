@@ -108,7 +108,7 @@ D6 `commands/*.md` 與 skill 文字不可只靠新腳本行為（`--commands-onl
   - `install-dd-pipeline.sh` 環境檢查「AGENTS.md 載入」那一行核過、不改：它講的是 Claude Code 的設定值，轉換過的專案靠那一行的 `CLAUDE.md` 載入、不需要改設定，那一行本來就標「可選」；改字要連 `tests/test-install.sh` 的 T12 一起改。
   - 已知沒改的（分類表判「不改」，審查者 C 指出後果）：`skills/plan-review/SKILL.md` 審查者範本「在各層 CLAUDE.md 搜…」與 `review.workflow.js` 同一句、`skills/design-brainstorm/SKILL.md` 讀 CLAUDE.md 認模式。在已經轉換的專案，照字面只搜 `CLAUDE.md` 會搜到那一行。
     沒改的理由：那幾句會原樣進 subagent prompt，改了字之前的實測就不算它的（根目錄 CLAUDE.md「範本裡要換掉一條指示時」那條）。要不要改、要不要補跑，留給使用者決定；S4 把 claude-dd 自己轉換之前要有答案。
-    2026-12-14 使用者同意改字並補跑，做成 S3.5（見下）；上面「照字面只搜 `CLAUDE.md` 會搜到那一行」是當時的推測，實測舊字的 3 發審查者都跟過去讀了 `AGENTS.md`。
+    2026-12-14 使用者同意改字並補跑，做成 S3.5（見下）；上面「照字面只搜 `CLAUDE.md` 會搜到那一行」是當時的推測，實測舊字的 3 發審查者都讀到了 `AGENTS.md` 裡那條規則（兩發是讀到 `@AGENTS.md` 那一行之後再去搜的；另一發的 grep 自己多帶了 `*.md`、一次就掃到，沒有經過那一行）。
 
 `git grep -n 'CLAUDE\.md' -- commands skills scripts templates agents output-styles rules` 的分類（逐檔；引用前先重跑，這是 2026-12-13 的快照）：
 

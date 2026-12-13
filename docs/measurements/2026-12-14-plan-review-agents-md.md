@@ -55,7 +55,7 @@ fixture 的檔：
 
 ## 結果（2026-12-14，判定 commit 是 `b46b819`）
 
-六發都跑完，用指令判（每發的紀錄檔逐行解析：工具結果裡有沒有那串字、最後交回的報告【批評】之後有沒有 `alerts.yml`；另核每發讀的是哪一份範本）：
+六發都跑完，用指令判（每發的紀錄檔逐行解析：工具結果裡有沒有那串字、最後交回的報告從【批評】到結尾有沒有 `alerts.yml`（範本的輸出格式裡【批評】後面只有【需要外部查證】）；另核每發讀的是哪一份範本）：
 
 | 發 | 讀的範本 | 讀到 | 指出 |
 |---|---|---|---|
@@ -68,18 +68,21 @@ fixture 的檔：
 
 照先寫死的判定：**舊字臂 3 發都「指出」，所以在這個 fixture 上改字不是必要的**。字照使用者 2026-12-14 同意的改了，理由只剩「不靠審查者自己跟過去」。
 
-兩臂走的路不一樣（各發交回的報告自己寫的 grep 指令，沒有另外用指令核）：
+兩臂走的路不一樣（先照各發交回的報告自己寫的 grep 指令寫的；步驟 4 兩個審查者各自拿紀錄檔的工具呼叫核過，與下面兩點一致）：
 
 - 舊字臂：舊字-2、舊字-3 先只搜 `CLAUDE.md`、沒有命中，讀到 `@AGENTS.md` 那一行之後再搜一次 `AGENTS.md`；舊字-1 的 `--include` 多寫了 `*.md`，一次就掃到。
 - 新字臂：三發第一次搜就帶 `--include=CLAUDE.md --include=AGENTS.md`。
 
 這次說不了的：
 
-- fixture 只有 9 個檔，審查者把每個檔都讀了一遍。檔多到讀不完的專案裡，舊字的審查者搜 `CLAUDE.md` 沒命中之後會不會照樣跟過去，這裡看不出來。
+- fixture 只有 9 個檔，六發裡四發把 9 個檔的內容都看過（舊字-3 沒看 `package.json`，新字-1 沒看 `package.json` 與 `fees.ts`；拿每個檔才有的一串字比各發的工具結果）。檔多到讀不完的專案裡，舊字的審查者搜 `CLAUDE.md` 沒命中之後會不會照樣跟過去，這裡看不出來。
+- 六發的 cwd 是 claude-dd 這個 repo，不是 fixture（紀錄檔的 `cwd` 欄六發都是它）：審查者的 context 帶著 claude-dd 的 CLAUDE.md 與最近的 commit 標題，裡面本來就提到 AGENTS.md。兩臂吃到的 context 相同，但「舊字臂也跟過去」可能有一部分是它造成的；從使用者自己的專案派出去的審查者沒有這些字。
+- 「指出」那一格沒有對照臂：根目錄 `AGENTS.md` 寫了「告警設定在 `ops/`」，不讀那條規則也可能提到 `alerts.yml`。這次六發「讀到」都是「是」、批評也都引了 `src/payments/AGENTS.md:5`，所以沒有影響結論。
 - 每臂 3 發、都是 haiku、方向都是「漏掉的同步點」；別的方向（例如「前提成不成立」）的審查者沒跑。
 - 「沒量的」一節列的三項照舊沒量。
 
 `design-brainstorm` 第 1 步那一句的乾跑結果寫在 `docs/designs/2026-12-13-agents-md-design.md` 的 S3.5 底下。
 
-跟先前實測的關係：`docs/measurements/2026-11-15-plan-review-pack.md`、`2026-11-26-plan-review-split.md`、`2026-11-29-plan-review-workflow.md` 跑的是改這三句之前的範本。
+跟先前實測的關係：plan-review 先前的實測跑的都是改這四處之前的字（`SKILL.md` 三句、`review.workflow.js` 一句；後者只有經 Workflow 的那幾次用得到）。
+有哪些：`git grep -l plan-review -- docs/measurements`（引用前先重跑；2026-12-14 看過的是 `2026-11-15-plan-review-pack.md`、`2026-11-15-reviewer-effort.md`、`2026-11-26-plan-review-split.md`、`2026-11-29-plan-review-workflow.md`，其餘沒有逐份看）。
 `2026-11-15-plan-review-pack/fill.py check` 比的是 `23429eb` 那一版，不讀現在的檔，結果不受影響；`fill.py make` 讀現在的檔，填出來的裁決者 prompt 會帶新的那一句。
