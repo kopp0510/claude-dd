@@ -10,7 +10,7 @@
 | S2 | 轉換腳本與 `/dd-agents` 指令 | DONE | S1 | `bash tests/test-dd-agents.sh` exit 0；拋棄式 repo 跑 `--apply` 後每份 CLAUDE.md 變 stub、內容在 AGENTS.md、重跑無變化；`tests/test-install.sh` exit 0 | `2fbfc2a..cc7a2f0` |
 | S3 | 會讀寫記憶檔的元件改認解析結果（dd-init、dd-loop、task-planner、dd-stop、全域模板措辭） | DONE | S1、S2 | 拋棄式 repo 由沙盒 agent 照 repo 的 `commands/dd-init.md` 文字實跑：新專案建出 AGENTS.md＋stub、蓋章在 AGENTS.md；步驟 8 範圍指令在 AGENTS 模式列出 AGENTS.md；五支測試（含 `test-dd-agents.sh`）exit 0 | `b227170..dda1062` |
 | S3.5 | plan-review、design-brainstorm 讀規則的句子點名 AGENTS.md | DONE | S3 | 已轉換的拋棄式 repo：照新字派的 haiku 審查者 3 發都指出只寫在巢狀 `AGENTS.md` 的同步規則（判定先寫死在 `docs/measurements/2026-12-14-plan-review-agents-md.md`）；`review.workflow.js` 語法檢查過 | `acff637..9c80f46` |
-| S4 | claude-dd 自己轉換，同步 CI、大小上限、README、架構文件 | TODO | S1、S2、S3 | 要轉的 31 份都是 stub、內容在 AGENTS.md，`templates/global/CLAUDE.md` 沒變；本機逐 step 跑 ci.yml lint job `fail=0`；五支測試（含 `test-dd-agents.sh`）exit 0；使用者部署後全新 `claude -p` 貼得出子目錄 AGENTS.md 才有的一行 | |
+| S4 | claude-dd 自己轉換，同步 CI、大小上限、README、架構文件 | IN_PROGRESS | S1、S2、S3 | 要轉的 31 份都是 stub、內容在 AGENTS.md，`templates/global/CLAUDE.md` 沒變；本機逐 step 跑 ci.yml lint job `fail=0`；五支測試（含 `test-dd-agents.sh`）exit 0；使用者部署後全新 `claude -p` 貼得出子目錄 AGENTS.md 才有的一行 | `c6dd152..` |
 
 - 狀態只有 `TODO`、`IN_PROGRESS`、`BLOCKED`、`DONE`；同一時間最多一段 `IN_PROGRESS`
 - 下一段：由上往下第一個 `TODO`，而且它依賴的段落都已 `DONE`。有段落 `BLOCKED` 時先停下來問使用者，不自己跳去做別段

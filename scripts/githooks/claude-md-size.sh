@@ -1,5 +1,5 @@
 #!/bin/bash
-# 根目錄 CLAUDE.md 的大小上限（本 repo 自用，不部署）。說明與已知的繞過路徑見同目錄 CLAUDE.md。
+# 根目錄 AGENTS.md 的大小上限（本 repo 自用，不部署）。說明與已知的繞過路徑見同目錄 AGENTS.md。
 #
 # 用法：
 #   claude-md-size.sh --staged   pre-commit 用：看 index 那一版。這次 commit 讓它變大、而且超過上限才擋
@@ -12,10 +12,10 @@
 #      不帶參數讀工作目錄那一份
 # 第 2 種情況擋不住「先單獨 commit 調高、下一個 commit 再加字」，CI 也擋不住同一次 push 裡的調高，
 # 所以每次取上限都印出取自哪裡。要取上限的時候取不到、或內容不合法，一律不通過
-# （不帶參數每次都取；--staged 只在 CLAUDE.md 變大時才取，沒變大的 commit 不查上限檔、直接放行）。
+# （不帶參數每次都取；--staged 只在 AGENTS.md 變大時才取，沒變大的 commit 不查上限檔、直接放行）。
 # 「最新的 v* tag」是本機所有 v 開頭的 tag 裡照版本號排最大的那一個：不管它推上去了沒、是不是版本號的形狀、
-# 在不在這條 branch 的歷史裡。打一個 tag 就算數，見同目錄 CLAUDE.md「繞得過的路」。
-DOC=CLAUDE.md
+# 在不在這條 branch 的歷史裡。打一個 tag 就算數，見同目錄 AGENTS.md「繞得過的路」。
+DOC=AGENTS.md
 LIMIT_FILE=scripts/githooks/claude-md-max-bytes
 
 case "$#:$1" in
@@ -55,7 +55,7 @@ resolve_limit() {
         src="取自 ${tag}"
         raw=$(git show "${tag}:${LIMIT_FILE}")
     elif [ "$1" = staged ] && git cat-file -e "HEAD:${LIMIT_FILE}" 2>/dev/null; then
-        # HEAD 排在 index 前面：同一個 commit 把上限調高、又把 CLAUDE.md 加大，調高的那一半不算
+        # HEAD 排在 index 前面：同一個 commit 把上限調高、又把 AGENTS.md 加大，調高的那一半不算
         src="取自 HEAD：${why}"
         raw=$(git show "HEAD:${LIMIT_FILE}")
     elif [ "$1" = staged ] && git cat-file -e ":${LIMIT_FILE}" 2>/dev/null; then
@@ -76,7 +76,7 @@ resolve_limit() {
 }
 
 advice() {
-    echo "   1. 新內容改寫進它在講的那個目錄的 CLAUDE.md（scripts/、tests/、docs/measurements/ 這類）或 DD_PIPELINE_ARCHITECTURE.md，根目錄不加"
+    echo "   1. 新內容改寫進它在講的那個目錄的 AGENTS.md（scripts/、tests/、docs/measurements/ 這類）或 DD_PIPELINE_ARCHITECTURE.md，根目錄不加"
     echo "   2. 一定要放根目錄：先把一塊既有的內容原文搬到上面那些地方、根目錄留一句指路，空出位置"
     echo "   不要為了過關把既有的句子縮短：縮短最容易把條件改掉"
     echo "   調高上限（${LIMIT_FILE}）之前先問使用者；有帶這個檔的 v* tag 之後，改了要等發下一版才生效"

@@ -105,7 +105,7 @@ jobs:
             "$(ls rules/*.md | xargs -n1 basename | sort)"
           exit $fail
 
-      - name: 數字宣稱一致性（README ×2 / CLAUDE.md / 架構文件 ↔ 腳本陣列）
+      - name: 數字宣稱一致性（README ×2 / AGENTS.md / 架構文件 ↔ 腳本陣列）
         run: |
           source ./install-dd-pipeline.sh
           fail=0
@@ -145,18 +145,18 @@ jobs:
             fi
           done
 
-          # 專案 CLAUDE.md 目錄結構數字
-          ck "CLAUDE.md skills 總數" \
-            "$(grep -oE "skills/\` — [0-9]+ 個 Skills" CLAUDE.md | grep -oE "[0-9]+")" \
+          # 專案 AGENTS.md 目錄結構數字
+          ck "AGENTS.md skills 總數" \
+            "$(grep -oE "skills/\` — [0-9]+ 個 Skills" AGENTS.md | grep -oE "[0-9]+")" \
             "${#ALL_SKILLS[@]}"
-          ck "CLAUDE.md agents 總數" \
-            "$(grep -oE "agents/\` — [0-9]+ 個 Agents" CLAUDE.md | grep -oE "[0-9]+")" \
+          ck "AGENTS.md agents 總數" \
+            "$(grep -oE "agents/\` — [0-9]+ 個 Agents" AGENTS.md | grep -oE "[0-9]+")" \
             "${#ALL_AGENTS[@]}"
-          ck "CLAUDE.md dd 指令總數" \
-            "$(grep -oE "[0-9]+ 個 dd-\* 指令" CLAUDE.md | grep -oE "^[0-9]+")" \
+          ck "AGENTS.md dd 指令總數" \
+            "$(grep -oE "[0-9]+ 個 dd-\* 指令" AGENTS.md | grep -oE "^[0-9]+")" \
             "${#ALL_DD_COMMANDS[@]}"
-          ck "CLAUDE.md NS command 總數" \
-            "$(grep -oE "[0-9]+ 個命名空間 command 目錄" CLAUDE.md | grep -oE "^[0-9]+")" \
+          ck "AGENTS.md NS command 總數" \
+            "$(grep -oE "[0-9]+ 個命名空間 command 目錄" AGENTS.md | grep -oE "^[0-9]+")" \
             "${#ALL_NS_COMMANDS[@]}"
 
           # DD_PIPELINE_ARCHITECTURE.md（2026-09-12 補）：這份文件原本完全不在數字檢查範圍內，
@@ -557,7 +557,7 @@ jobs:
       # 腳本與上限檔在 scripts/githooks/（本 repo 自用、不部署），說明在那一層的 CLAUDE.md。
       # 同一支腳本帶 --staged 是 pre-commit 在跑的那一半；這裡補 hook 擋不到的（--no-verify、沒設 core.hooksPath 的 clone、
       # cherry-pick／merge／rebase 這類不經過 pre-commit 的 commit；清單在 scripts/githooks/CLAUDE.md「繞得過的路」）
-      - name: 根目錄 CLAUDE.md 大小上限（以最新 v* tag 那一版的上限為準）
+      - name: 根目錄 AGENTS.md 大小上限（以最新 v* tag 那一版的上限為準）
         run: |
           # 腳本自己遇到「沒有 v* tag」會退回去讀工作目錄的上限檔。這個 repo 有 v* tag，
           # 在這裡遇到代表 checkout 沒帶 tag：上限會變成這次 push 自己寫的數字，所以先擋下
