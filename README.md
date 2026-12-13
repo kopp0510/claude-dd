@@ -21,6 +21,7 @@ Items 2 and 3 only raise the floor: Claude Code loads `CLAUDE.md` as context, no
 
 - **Fewer stops to ask**: reversible steps just happen (including local commits); it stops only for destructive actions, scope changes, or information only you have. Pushing is always left to you
 - **Skipping leaves a reason**: when a skill should have fired and didn't, a one-line reason is written; docs and comments follow the criteria in `skills/dd-loop/writing.md`
+- **Reuse before writing**: before writing new code it looks for what the project already has, then the standard library, then an installed package; only then does it write something new (global template §3.3)
 - **Only what gets used**: only components with an evidenced usage record are kept, all shipped by default
 
 ## Installation

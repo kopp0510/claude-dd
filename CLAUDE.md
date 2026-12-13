@@ -336,6 +336,9 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
   （`install-dd-pipeline.sh` 的 `if [ "$COMMANDS_ONLY" = false ]` 那段），使用者手上會是新指令配舊腳本 ⇒ 指令文字要自己先查
 - **subagent 沙盒量不到主對話才有的狀態**：主對話的 Bash 會把 `cd` 留到下一次呼叫，subagent 每次重設 cwd ——
   給主對話照做的指令（SKILL.md、`commands/*.md`）裡的 `cd` 一律寫成 `(cd … && …)`，沙盒臂全綠不代表沒事
+- **全域模板 §3.3「寫新程式碼前先找現成的」借自 ponytail（MIT），只借了那段找的順序**（2026-12-13 使用者決定；出處與沒借的項目記在 `CHANGELOG.md`，`grep -n 'ponytail' CHANGELOG.md`）。
+  改那段的字時，兩份 README「特色／Highlights」的「先用現成的／Reuse before writing」那行一起看（改寫過的說法，CI 不驗）。
+  ponytail 的「有邏輯的新碼留一個測試」沒借，因為與模板 §3.5 不主動新增測試衝突；它開 session 時注入函式清單的 hook 沒收，因為沒量過在已有全域規則時還能多省多少 —— 要收先照 `docs/measurements/CLAUDE.md` 跑對照實驗
 
 ## 第三方 Skill / Agent 收編檢查清單（vendor intake）
 
