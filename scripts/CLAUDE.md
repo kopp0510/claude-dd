@@ -344,6 +344,50 @@
     ⚠️ 測不到的：聲明對 Claude 有沒有用（那是 `docs/measurements/2026-11-17-dd-stop/` 的實測）、worktree、`off` 途中被中斷留下的 `dd-stop.tmp`（在 git 目錄裡，下次 `off` 會覆寫）。
     沒有測試的：`on` 寫不進 `info/exclude`（拋棄式 repo 實跑過一次：一行 shell 錯誤、exit 1、旗標與聲明都沒動）；以 root 跑時 M2 整節不跑（見 `tests/CLAUDE.md`）。
     ⑰ 與 G 最後那則「欠帳銷掉了」的對照是 gate 的變異：把 `owed_dirs` 銷帳那一行的條件改成恆假，⑰「a/ 的欠帳已銷」與 G「補完之後」變紅，兩邊原本的「補上就放行」照樣綠（它們放行是因為記憶檔同批 staged）
+- `dd-agents-md.sh` — `/dd-agents` 的本體（2026-12-13；設計在 `docs/designs/2026-12-13-agents-md-design.md` 的 S2）：把專案每一份 `CLAUDE.md` 的內容搬到同目錄的 `AGENTS.md`，原地留一份 stub（一行 `@AGENTS.md`）。
+  `--plan` 只列、`--apply` 轉換並 `git add`（不 commit），`--exclude <路徑前綴>` 可以給好幾次。用法、分類、exit 碼寫在檔頭。在專案的哪一層跑都可以，一律到 `git rev-parse --show-toplevel` 那一層做事。
+  - **對象**：`git ls-files --cached --others --exclude-standard` 裡檔名剛好是 `CLAUDE.md` 的（已追蹤的，與未追蹤、沒被 ignore 的）。`CLAUDE.local.md`、被 ignore 的不碰；內文不改寫，只印各檔有幾行提到 `CLAUDE.md`
+  - **先分類完才動手，有一份擋住就整支不改**（exit 4，`--plan` 也回 4）：`CLAUDE.md` 是 symlink 或不是一般檔、同目錄已有內容不同的 `AGENTS.md`。內容相同的只把 `CLAUDE.md` 改寫成 stub
+  - **`is_stub` 是從 `check-claude-md.sh` 複製來的**，兩邊的判定要一樣：改一邊就改另一邊。這邊判成 stub 而 gate 不認的話，那一份會被當成「已是 stub」跳過，gate 卻照樣擋
+  - **`--apply` 的前置檢查**（exit 3，任何檔都沒改）：設了 `dd.docfile`（`--plan` 也回 3：轉了 gate 也不會改認）、`dd.stopped` 是 `true`、工作區有沒 commit 的已追蹤改動（未追蹤的檔不算）、同目錄的 gate 不在或不能執行、有 SKIP 欠下沒補的記憶檔。
+    `--plan` 遇到後面四項只印「現在跑 --apply 會被拒絕」，清單照列、exit 0
+  - **欠帳怎麼查**：工作區乾淨時不帶參數跑一次同目錄的 gate（`SKIP_DOC_CHECK` 清成空的），非 0 就當成有欠帳，gate 的輸出縮排原樣印。
+    暫停中、工作區不乾淨、gate 不在時不跑這一步（`can_check_owed=0`）：暫停中的 gate 一律放行而且會記起點；有 staged 的改動時 gate 回非 0 不一定是欠帳。
+    要先擋欠帳的理由在上面 `check-claude-md.sh`「欠帳是拿『現在』的檔名回頭算整段的」那一條
+  - **根目錄那一份排最後轉**（`for pass in sub root`）：做到一半失敗（exit 5）時根目錄還是全文，gate 仍認 `CLAUDE.md`、已經轉好的子目錄在它眼裡是「CLAUDE.md 只有一行」的普通目錄。
+    已經轉好的留著（已 `git add`），訊息叫人先 commit 再重跑；重跑時它們算「已是 stub」，接著轉剩下的
+  - **它找的是跟自己同目錄的 gate**，不是專案 pre-commit 實際掛的那一份（同 `dd-stop.sh`）
+  - **已知限制**：①被 `--exclude` 的目錄沒有 AGENTS.md，轉換之後那裡改了程式碼，gate 會要求 AGENTS.md 與 stub（AGENTS 模式的檢查 ③）
+    ②工作區乾淨只看已追蹤的檔：未追蹤的 `CLAUDE.md` 會被轉換並 `git add`，其他未追蹤的檔不動
+    ③已經開著的 Claude Code 對話不會照新的檔重新載入，要重開（會不會中途重讀沒有查）
+    ④`--commands-only` 更新的人有新指令、沒有這支：由 `commands/dd-agents.md` 自己先查（S2-2）
+  - 情境測試 `tests/test-dd-agents.sh`（第一個參數換成改壞的副本）。變異對照（2026-12-13，macOS `/bin/bash` 跑的；每個變異都跑到最後一節 A13；2026-12-13 補了 A12 的 SKIP_DOC_CHECK 那兩則之後整張重跑；刻意不記個數）：
+
+    | 變異 | 紅在哪 |
+    |---|---|
+    | 不查 `dd.docfile` | A8「設了 dd.docfile」的 `--apply`、`--plan`、「任何檔都沒被改」與 `said`；「用法錯：任何檔都沒被改」是連鎖（拿的是轉換前的指紋） |
+    | 不擋 symlink | A6：exit 4、「任何檔都沒被改」、`said "symlink"`；後面三則是連鎖（第一次就轉掉了） |
+    | AGENTS.md 內容不同也當相同 | A4 的五則 |
+    | `excluded` 只比字串前綴（`"$ex"*`） | 只有 A10「前綴不會誤中 docs/m2」 |
+    | 不查暫停 | A12「迴圈暫停中」的四則（含「起點檔沒被建立」：沒擋下來就會去跑 gate） |
+    | 不查工作區 | A8「工作區有沒 commit 的改動」三則 |
+    | 不查 gate 在不在 | 只有 A12「gate 不在同目錄」（判成輸出裡有 shell 錯誤） |
+    | 不查欠帳 | A12「有 SKIP 欠下還沒補」三則；同一個 repo 後面的四則是連鎖（已經轉掉了） |
+    | 欠帳檢查不清 `SKIP_DOC_CHECK` | A12「環境留著 SKIP_DOC_CHECK=1」兩則；同一個 repo 後面的三則是連鎖 |
+    | `is_stub` 的 `END` 改成恆假 | A2「重跑 --apply」兩則、A13「重跑 --apply 接著轉完」三則（重跑時把 stub 當成全文、撞上已有的 AGENTS.md） |
+    | 不補缺的 stub | A11 的 `said "k/CLAUDE.md"`、「補上 stub」「已 staged」 |
+    | `--plan` 也照轉 | A3「任何檔都沒被改」與 `said "還沒改任何檔"`；A10、A11 的 `--apply` 是連鎖（`--plan` 留下 staged 的改動） |
+    | 不 `git add` | A1、A9、A11 的「已 staged」（已追蹤那幾份的 AGENTS.md 照樣綠：`git mv` 自己會 stage） |
+    | 未追蹤的也用 `git mv` | A1 的 exit 碼（變成 5）與根目錄、`u/` 那幾則 |
+    | 列檔不加 `core.quotePath=false` | A9 的三則 |
+    | 連被 ignore 的也列 | A7 四則 |
+    | 轉完自己 commit | A1 的「已 staged」與「沒有自己 commit」 |
+    | 有擋住的檔照樣轉其他的 | A4、A6 |
+    | 根目錄先轉（`for pass in root sub`） | A13「根目錄那份排最後：還是全文」「gate 仍認 CLAUDE.md」 |
+    | 一份失敗照樣往下（`\|\| fail_at` 改成 `\|\| true`） | A13 的 exit 碼與上面那兩則 |
+
+    ⚠️ 沒有測試的：`CLAUDE.md` 存在而不是一般檔也不是 symlink（目錄）、同目錄的 `AGENTS.md` 是 symlink、`git add` 那一步失敗、`--exclude ./a` 的 `./` 前綴、`is_stub` 與 gate 那份有沒有漂移、`--plan` 的「現在跑 --apply 會被拒絕」提醒。
+    沒跑的：ubuntu 容器（bash 5、mawk）上的這張變異表。
 - `githooks/pre-commit` — 本 repo 自用（dogfood）：先跑 `githooks/claude-md-size.sh --staged`（根目錄 CLAUDE.md 的大小上限，2026-11-16 加的；
   `SKIP_DOC_CHECK=1` 不跳過它），非 0 就擋下，再轉呼叫上面的 gate。那一層三個檔（hook、大小檢查、上限檔）的說明在 `githooks/CLAUDE.md`。
   **不部署**到 `~/.claude/`；啟用方式：`git config core.hooksPath scripts/githooks`。

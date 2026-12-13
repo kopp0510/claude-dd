@@ -51,6 +51,7 @@ source ./install-dd-pipeline.sh
 [ -z "$(find "$SANDBOX/.claude/commands" -mindepth 1 -maxdepth 1 -type d)" ]
 [ -x "$SANDBOX/.claude/scripts/check-claude-md.sh" ]
 [ -x "$SANDBOX/.claude/scripts/dd-stop.sh" ]
+[ -x "$SANDBOX/.claude/scripts/dd-agents-md.sh" ]
 [ "$(ls "$SANDBOX"/.claude/output-styles/*.md | wc -l)" -eq "${#DD_OUTPUT_STYLES[@]}" ]
 grep -qx 'name: ADHD' "$SANDBOX/.claude/output-styles/adhd.md"
 [ "$(ls "$SANDBOX"/.claude/rules/*.md | wc -l)" -eq "${#DD_RULES[@]}" ]
@@ -570,6 +571,7 @@ commands/dd-init.md|commands/dd-init.md|commands/dd-init.md
 commands/dd-stop.md|commands/dd-stop.md|commands/dd-stop.md
 scripts/check-claude-md.sh|scripts/check-claude-md.sh|scripts/check-claude-md.sh
 scripts/dd-stop.sh|scripts/dd-stop.sh|scripts/dd-stop.sh
+scripts/dd-agents-md.sh|scripts/dd-agents-md.sh|scripts/dd-agents-md.sh
 output-styles/adhd.md|output-styles/adhd.md|output-styles/adhd.md
 rules/api-design.md|rules/api-design.md|rules/api-design.md
 rules/db-migration.md|rules/db-migration.md|rules/db-migration.md"

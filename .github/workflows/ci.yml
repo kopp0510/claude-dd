@@ -27,6 +27,7 @@ jobs:
             scripts/check-claude-md.sh \
             scripts/dd-init-upgrade.sh \
             scripts/dd-stop.sh \
+            scripts/dd-agents-md.sh \
             scripts/githooks/pre-commit \
             scripts/githooks/claude-md-size.sh \
             skills/self-improving-agent/hooks/error-capture.sh \
@@ -36,6 +37,7 @@ jobs:
             tests/test-gate.sh \
             tests/test-dd-init-upgrade.sh \
             tests/test-dd-stop.sh \
+            tests/test-dd-agents.sh \
             tests/test-install.sh
 
       - name: help smoke test
@@ -577,6 +579,10 @@ jobs:
       - name: dd-stop 腳本情境測試
         run: tests/test-dd-stop.sh
 
+      # 拋棄式 repo 配 repo 裡真的 gate：CLAUDE.md 轉成 AGENTS.md 加一行 CLAUDE.md，轉完 gate 照 AGENTS.md 管
+      - name: dd-agents 轉換腳本情境測試
+        run: tests/test-dd-agents.sh
+
       # 情境本體在 tests/test-install.sh（2026-10-01 從這裡搬出去，macOS 那個 job 才能共用同一份）
       - name: Sandbox 端到端安裝測試（非互動）
         run: tests/test-install.sh
@@ -616,6 +622,9 @@ jobs:
 
       - name: dd-stop 腳本情境測試
         run: /bin/bash tests/test-dd-stop.sh
+
+      - name: dd-agents 轉換腳本情境測試
+        run: /bin/bash tests/test-dd-agents.sh
 
       # 每個 macOS 使用者真正會跑的部署路徑（首次安裝、冪等、--force、--uninstall…）
       - name: Sandbox 端到端安裝測試（非互動）
