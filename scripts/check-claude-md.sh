@@ -2,7 +2,7 @@
 
 # check-claude-md.sh — git pre-commit gate（block 版）
 # 規則：每個含程式碼的資料夾都要有記憶檔，且該資料夾改了程式碼時記憶檔需同批更新
-# 記憶檔名：預設 CLAUDE.md；`git config dd.docfile GEMINI.md` 可改（.git/config，不進版控）。
+# 記憶檔名：`git config dd.docfile GEMINI.md` 可設（.git/config，不進版控）；沒設時根目錄 CLAUDE.md 只有一行 @AGENTS.md 就是 AGENTS.md，否則 CLAUDE.md。
 #   用途是只准放某個固定檔名的 repo（例如記憶檔一律叫 GEMINI.md）—— 檔名寫死就等於
 #   那些 repo 完全用不到 gate。只接受單純檔名（[A-Za-z0-9._-]），不接受路徑
 # 部署：claude-dd/scripts/ → ~/.claude/scripts/（source of truth 在 claude-dd repo）
@@ -13,6 +13,7 @@
 # 段落起點：SKIP 不是豁免。起點記在 .git/dd-segment-base（worktree 各自一份），之後的正常
 #   commit 會連「起點以來跳過檢查、到現在還沒補記憶檔」的目錄一起查
 #   --start-segment  段落開始前記起點（還有欠帳時拒絕：起點往後移會把欠帳洗掉）
+#   --docfile        印出這個專案的記憶檔名（dd.docfile → 根目錄 CLAUDE.md 是 stub 就是 AGENTS.md → CLAUDE.md）
 #   --segment-base   印出起點，給迴圈步驟 3、4、8 算整段範圍（沒記過或已失效就失敗、stdout 不印東西；
 #                    失效時 stderr 講下一步：有共同祖先就印出來，沒有就叫人用進度表的起點或問使用者）
 # review 報告：專案有 docs/reviews/ 目錄時（= 採用了這個慣例），--start-segment 會要求
@@ -28,7 +29,36 @@ cd "$top" || exit 1
 # **所有** repo 的 gate 改認那個檔名，而個人 repo 的 CLAUDE.md 全部變成不算（2026-10-16 的
 # review 實測過這個情境：只給 GIT_CONFIG_GLOBAL，gate 就去要 GEMINI.md）。一個 repo 一個決定
 DOC_FILE=$(git config --local --get dd.docfile 2>/dev/null)
-[ -z "$DOC_FILE" ] && DOC_FILE="CLAUDE.md"
+
+# stub = 去掉空白行之後只有一行 `@AGENTS.md` 的 CLAUDE.md（行首行尾的空白與 CR 不算）。stdin 讀內容，是 stub 回 0。
+# 內容放 AGENTS.md、同目錄留一份 stub：Claude Code 靠 stub 的 import 載入 AGENTS.md，子目錄沒有 stub 時讀不到（docs/measurements/2026-12-13-agents-md-stub.md）
+is_stub() {
+    awk '{ sub(/\r$/, ""); gsub(/^[ \t]+|[ \t]+$/, "") }
+         $0 == "" { next }
+         { n++; if ($0 != "@AGENTS.md") bad = 1 }
+         END { exit !(n == 1 && !bad) }'
+}
+# index 裡的 $1 是不是 stub：不在 index、是 symlink（mode 120000）或 submodule 都不算
+index_is_stub() {
+    local mode
+    mode=$(git ls-files -s -- ":(literal)$1" 2>/dev/null | awk 'NR == 1 { print $1 }')
+    case "$mode" in 100644|100755) ;; *) return 1 ;; esac
+    git cat-file blob ":$1" 2>/dev/null | is_stub
+}
+# 沒設 dd.docfile 時自動偵測（2026-12-13）：根目錄 CLAUDE.md 是 stub → 記憶檔名是 AGENTS.md（下面叫 AGENTS 模式），否則照舊是 CLAUDE.md。
+# 看的是「根目錄 CLAUDE.md 是不是 stub」，不是「有沒有 AGENTS.md」：放一份 AGENTS.md 給別的工具、CLAUDE.md 是全文的專案不算。
+# 讀哪一邊：不帶參數（pre-commit；dd-stop.sh off 列欠帳也是）只讀 index —— 要判的是這次 commit 的內容；帶參數的子指令只讀工作目錄。
+# AGENTS_MODE=1 只在自動偵測出來時設：自己設 dd.docfile=AGENTS.md 的 repo 不查 stub（那是它原本的行為）
+AGENTS_MODE=0
+if [ -z "$DOC_FILE" ]; then
+    DOC_FILE="CLAUDE.md"
+    if [ $# -eq 0 ]; then
+        index_is_stub CLAUDE.md && AGENTS_MODE=1
+    elif [ -f CLAUDE.md ] && [ ! -L CLAUDE.md ] && is_stub < CLAUDE.md; then
+        AGENTS_MODE=1
+    fi
+    [ "$AGENTS_MODE" = 1 ] && DOC_FILE="AGENTS.md"
+fi
 case "$DOC_FILE" in
     *[!A-Za-z0-9._-]*|.|..|-*)
         echo "❌ check-claude-md.sh：git config dd.docfile 必須是單純檔名、不以 - 開頭，目前是「${DOC_FILE}」"
@@ -221,6 +251,12 @@ reviews_missing() {
 }
 
 case "$1" in
+    --docfile)
+        # 印出這個專案的記憶檔名（解析順序見上面 DOC_FILE 那段），給指令與 skill 文字取檔名用。
+        # 呼叫端要先確認這支認得這個參數（grep -q -- --docfile <這支>）：舊版不認得的參數會落進下面的 pre-commit 路徑
+        echo "$DOC_FILE"
+        exit 0
+        ;;
     --start-segment)
         # 暫停中不記新起點：暫停期間沒有人寫 review 報告，照下面的檢查，有 docs/reviews/ 的專案會被要求補報告；
         # 起點也不能動 —— 它是恢復後追討暫停期間欠帳的依據
@@ -326,7 +362,26 @@ staged=$(gitq diff --cached --name-only --diff-filter=ACMR)
 staged_dirs=$(printf '%s\n' "$staged" | code_dirs_of)
 owed=""
 read_base && owed=$(owed_dirs)
-[ -z "$staged_dirs" ] && [ -z "$owed" ] && exit 0
+
+# AGENTS 模式多查的三件事（都讀 index）。前兩件跟這次有沒有改程式碼無關，所以排在下面那個提早放行之前
+no_root=0
+bad_stub=""
+no_stub=""
+if [ "$AGENTS_MODE" = 1 ]; then
+    # 根目錄 AGENTS.md 要在 index：只 commit 了 stub、AGENTS.md 留在工作目錄的話，別的 clone 讀不到任何內容
+    [ -n "$(git ls-files -- ':(literal)AGENTS.md')" ] || no_root=1
+    # staged 的 CLAUDE.md 旁邊有 AGENTS.md 時只能是 stub：有人把內容寫進 stub 了。
+    # 旁邊沒有 AGENTS.md 的全文 CLAUDE.md 是還沒轉換的目錄，放行（那個目錄改了程式碼時，下面照樣要求 AGENTS.md 與 stub）
+    while IFS= read -r f; do
+        case "$f" in CLAUDE.md|*/CLAUDE.md) ;; *) continue ;; esac
+        [ -n "$(gitq ls-files -- ":(literal)${f%CLAUDE.md}AGENTS.md")" ] || continue
+        index_is_stub "$f" || bad_stub="$bad_stub
+  $f"
+    done <<EOF
+$staged
+EOF
+fi
+[ -z "$staged_dirs" ] && [ -z "$owed" ] && [ "$no_root" = 0 ] && [ -z "$bad_stub" ] && exit 0
 
 missing=""
 stale=""
@@ -335,6 +390,12 @@ owed_hit=0
 while IFS= read -r d; do
     [ -z "$d" ] && continue
     md=$(md_of "$d")
+    # AGENTS 模式：要求記憶檔的目錄，index 裡要有同目錄的 stub（沒有它 Claude Code 讀不到那份 AGENTS.md）
+    if [ "$AGENTS_MODE" = 1 ]; then
+        if [ "$d" = "." ]; then stub="CLAUDE.md"; else stub="$d/CLAUDE.md"; fi
+        index_is_stub "$stub" || no_stub="$no_stub
+  $stub"
+    fi
     # 記憶檔存在且這次一起 staged：這個目錄過關
     [ -f "$md" ] && printf '%s\n' "$staged" | grep -qxF "$md" && continue
 
@@ -356,7 +417,7 @@ done <<EOF
 $(printf '%s\n%s\n' "$staged_dirs" "$owed" | sort -u)
 EOF
 
-[ -z "$missing" ] && [ -z "$stale" ] && exit 0
+[ -z "$missing" ] && [ -z "$stale" ] && [ "$no_root" = 0 ] && [ -z "$bad_stub" ] && [ -z "$no_stub" ] && exit 0
 
 echo "❌ ${DOC_FILE} gate：commit 已擋下"
 if [ -n "$missing" ]; then
@@ -366,6 +427,26 @@ if [ -n "$missing" ]; then
     echo "→ AI agent 執行時：不要問使用者、不要建空殼。讀取該目錄全部檔案後，"
     echo "  自行產生 ${DOC_FILE}（內容：該層職責一句話、關鍵檔案與用途、此層慣例/約束、"
     echo "  與上層模組的關係），git add 後重新 commit。"
+fi
+if [ "$no_root" = 1 ]; then
+    echo ""
+    echo "根目錄的 CLAUDE.md 只有一行 @AGENTS.md，但根目錄的 AGENTS.md 不在這次 commit 也不在版控裡。"
+    echo ""
+    echo "→ 內容要放在根目錄的 AGENTS.md：建好（或 git add 它）之後重新 commit。"
+fi
+if [ -n "$no_stub" ]; then
+    echo ""
+    echo "缺少一行 @AGENTS.md 的 CLAUDE.md（或它不是一般檔、內容不只那一行）：$no_stub"
+    echo ""
+    echo "→ 這個專案的記憶檔內容放 AGENTS.md，同目錄另放一份只有一行 @AGENTS.md 的 CLAUDE.md"
+    echo "  （Claude Code 靠它載入同目錄的 AGENTS.md，少了就讀不到）。建好那份 CLAUDE.md，git add 後重新 commit；"
+    echo "  那個目錄原本有全文的 CLAUDE.md 時，先把內容搬進 AGENTS.md。"
+fi
+if [ -n "$bad_stub" ]; then
+    echo ""
+    echo "這些 CLAUDE.md 有 stub 以外的內容（同目錄已經有 AGENTS.md）：$bad_stub"
+    echo ""
+    echo "→ 把多寫的內容搬進同目錄的 AGENTS.md，CLAUDE.md 只留一行 @AGENTS.md，git add 後重新 commit。"
 fi
 if [ -n "$stale" ]; then
     echo ""

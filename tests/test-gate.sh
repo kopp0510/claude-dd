@@ -753,6 +753,110 @@ expect "⑰ 暫停中、起點檔內容壞掉：commit 放行" pass commit r2
 said "沒有覆寫它"
 base_is "not-a-sha"
 
+# ⑱ **記憶檔名自動偵測與 AGENTS 模式**（2026-12-13；設計在 docs/designs/2026-12-13-agents-md-design.md 的 D1、D2）。
+# 「stub」= 去掉空白行後只有一行 `@AGENTS.md` 的 CLAUDE.md。沒設 dd.docfile、根目錄 CLAUDE.md 是 stub → 記憶檔名是 AGENTS.md（AGENTS 模式），
+# 這時 gate 另外查：index 有根目錄 AGENTS.md、要求記憶檔的目錄有同目錄的 stub、staged 的 CLAUDE.md 旁邊有 AGENTS.md 時不可以有 stub 以外的內容。
+# 自己開三個乾淨 repo。每一則的說明都以「⑱」開頭：做變異對照之前先 `grep -c '^✅ ⑱'` 確認這一段有跑到。
+newrepo18() {
+  mkdir "$WORK/$1" && cd "$WORK/$1" || exit 2
+  git init -q
+  git config user.email ci@example.com
+  git config user.name ci
+  printf '#!/bin/sh\nexec "%s"\n' "$GATE" > .git/hooks/pre-commit
+  chmod +x .git/hooks/pre-commit
+}
+docfile_is() {  # $1=說明 $2=預期的檔名
+  if got=$("$GATE" --docfile 2>/dev/null); then :; else got="(exit 非 0)${got}"; fi
+  if [ "$got" = "$2" ]; then echo "✅ $1"; else echo "❌ ${1}：--docfile 印「${got}」，預期 ${2}"; fail=1; fi
+}
+undo18() { git reset -q && git checkout -q -- . && git clean -qfd; }
+
+# 沒轉換的專案：根目錄是全文 CLAUDE.md，另外放一份 AGENTS.md 給別的工具 —— 不可以被當成 AGENTS 模式
+newrepo18 ag1
+echo "# 全文" > CLAUDE.md && echo "# 給別的工具" > AGENTS.md
+mkdir a && echo 1 > a/x.sh && echo doc > a/CLAUDE.md
+expect "⑱ 沒轉換：第一個 commit" pass commit g0
+docfile_is "⑱ 沒轉換（根目錄全文 CLAUDE.md、另有 AGENTS.md）：記憶檔名是 CLAUDE.md" CLAUDE.md
+echo 2 > a/x.sh && echo doc > a/AGENTS.md
+expect "⑱ 沒轉換：改 a/ 只補 a/AGENTS.md 要擋" block commit g1
+said "a/CLAUDE.md"
+echo doc2 > a/CLAUDE.md
+expect "⑱ 沒轉換：補 a/CLAUDE.md 就放行" pass commit g1
+
+# 已轉換的專案
+newrepo18 ag2
+printf '@AGENTS.md\n' > CLAUDE.md && echo "# 根" > AGENTS.md
+mkdir a && echo 1 > a/x.sh && echo doc > a/AGENTS.md && printf '@AGENTS.md\n' > a/CLAUDE.md
+expect "⑱ 已轉換：第一個 commit" pass commit h0
+docfile_is "⑱ 已轉換（根目錄 CLAUDE.md 是 stub）：記憶檔名是 AGENTS.md" AGENTS.md
+echo 2 > a/x.sh
+expect "⑱ 已轉換：只改 a/ 的程式要擋" block commit h1
+said "a/AGENTS.md"
+echo doc2 >> a/AGENTS.md
+expect "⑱ 已轉換：改程式＋a/AGENTS.md、stub 已在：放行" pass commit h1
+# stub 的容許寫法
+printf '\n\n@AGENTS.md' > CLAUDE.md
+docfile_is "⑱ stub 前面有空白行、結尾沒有換行：算 stub" AGENTS.md
+printf '  @AGENTS.md  \r\n\n' > CLAUDE.md
+docfile_is "⑱ stub 前後有空白、CRLF：算 stub" AGENTS.md
+printf '@AGENTS.md\n多一行\n' > CLAUDE.md
+docfile_is "⑱ 多一行字：不算 stub" CLAUDE.md
+git checkout -q -- CLAUDE.md
+# dd.docfile 有設就以它為準
+git config dd.docfile GEMINI.md
+docfile_is "⑱ 根目錄是 stub 但設了 dd.docfile=GEMINI.md：以設定為準" GEMINI.md
+# 自己設 dd.docfile=AGENTS.md：不查 stub（既有行為）
+git config dd.docfile AGENTS.md
+mkdir n && echo 1 > n/y.sh && echo doc > n/AGENTS.md
+expect "⑱ 自己設 dd.docfile=AGENTS.md：新目錄沒有 stub 也放行" pass commit h2
+git config --unset dd.docfile
+# 不帶參數（pre-commit）讀的是 index 的根目錄 CLAUDE.md：工作目錄那份被改成全文、沒 staged，這次 commit 仍照 AGENTS 模式判
+echo "# 改成全文但沒有 add" > CLAUDE.md && echo 3 > a/x.sh
+git add a/x.sh
+expect "⑱ 根目錄 CLAUDE.md 只在工作目錄被改成全文：commit 仍照 index 判成 AGENTS 模式" block git commit -qm h2b
+said "a/AGENTS.md"
+undo18
+# 新目錄只有 AGENTS.md、沒有 stub
+mkdir m && echo 1 > m/z.sh && echo doc > m/AGENTS.md
+expect "⑱ AGENTS 模式：新目錄只有 AGENTS.md、沒有 stub 要擋" block commit h3
+said "m/CLAUDE.md"
+said "@AGENTS.md"
+printf '@AGENTS.md\n' > m/CLAUDE.md
+expect "⑱ AGENTS 模式：補上 m/CLAUDE.md（stub）就放行" pass commit h3
+# 內容寫進 stub
+echo "內容寫錯地方" >> a/CLAUDE.md
+expect "⑱ AGENTS 模式：a/CLAUDE.md 有 stub 以外的內容要擋（只改文件）" block commit h4
+said "a/CLAUDE.md"
+said "stub 以外的內容"
+undo18
+# 還沒轉換的目錄：全文 CLAUDE.md、沒有 AGENTS.md
+mkdir old && echo "全文" > old/CLAUDE.md
+expect "⑱ AGENTS 模式：還沒轉換的目錄（全文 CLAUDE.md、沒有 AGENTS.md）只改文件放行" pass commit h5
+echo 1 > old/o.sh && echo "更多" >> old/CLAUDE.md
+expect "⑱ AGENTS 模式：還沒轉換的目錄改了程式碼要擋" block commit h6
+said "old/AGENTS.md"
+undo18
+# 子目錄的 CLAUDE.md 是 symlink：不算 stub
+# 連結目標故意寫成 @AGENTS.md：symlink 在 index 裡的內容就是目標字串，gate 不看 mode 的話這份會被當成 stub
+rm m/CLAUDE.md && ln -s '@AGENTS.md' m/CLAUDE.md
+echo 2 > m/z.sh && echo doc2 >> m/AGENTS.md
+expect "⑱ AGENTS 模式：m/CLAUDE.md 是 symlink 不算 stub，要擋" block commit h7
+said "m/CLAUDE.md"
+undo18
+
+# 根目錄是 stub 但 AGENTS.md 不在 index
+newrepo18 ag3
+printf '@AGENTS.md\n' > CLAUDE.md && echo readme > README.md
+docfile_is "⑱ 根目錄是 stub、沒有 AGENTS.md：記憶檔名仍是 AGENTS.md" AGENTS.md
+expect "⑱ 根目錄是 stub、沒有 AGENTS.md：commit 要擋" block commit k0
+said "根目錄的 AGENTS.md"
+echo "# 根" > AGENTS.md
+git reset -q 2>/dev/null || true
+git add CLAUDE.md README.md
+expect "⑱ stub 已 staged、AGENTS.md 在工作目錄但沒追蹤：commit 要擋" block git commit -qm k0
+said "根目錄的 AGENTS.md"
+expect "⑱ AGENTS.md 一起 staged：放行" pass commit k0
+
 # ⑯ **根目錄 CLAUDE.md 大小上限**（2026-11-16）。被測的是 scripts/githooks/ 的 pre-commit 與 claude-md-size.sh
 #   （本 repo 自用、不部署；兩種跑法各擋什麼、已知繞得過的路在 scripts/githooks/CLAUDE.md）。
 # 拋棄式 repo 照這個 repo 的配置：scripts/githooks/ 放 hook 與大小檢查、scripts/check-claude-md.sh 放 gate、

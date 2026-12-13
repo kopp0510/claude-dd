@@ -20,6 +20,11 @@
 
 ### Added
 
+- **gate 的記憶檔名自動偵測與 `--docfile`（2026-12-13）**：專案沒設 `dd.docfile` 時，根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md` 就改認 `AGENTS.md`，其他情況照舊認 `CLAUDE.md`；有設 `dd.docfile` 的照設定。沒轉換的專案行為不變。
+  認 `AGENTS.md` 時 gate 多查三件事：根目錄 `AGENTS.md` 有進版控、要求記憶檔的目錄有同目錄那份一行的 `CLAUDE.md`、內容沒有被寫進那份一行檔。
+  理由是實測（`docs/measurements/2026-12-13-agents-md-stub.md`，haiku、每種 2 發）：上層有 `CLAUDE.md` 時，子目錄只有 `AGENTS.md` 不會被 Claude Code 載入，要靠同目錄那一行 `@AGENTS.md` 帶進來。
+  `scripts/check-claude-md.sh --docfile` 印出解析出的檔名。把既有專案轉過去的指令還沒做（設計與進度在 `docs/designs/2026-12-13-agents-md-design.md`）。
+
 - **使用者層規則 `rules/db-migration.md`：資料庫改結構（2026-12-13）**：6 行，不帶 `paths:`，每個專案的每個 session 都會載入。三條：先加後刪讓新舊程式碼每一步都能跑（新欄位先可為空、分批回填）；刪欄位、刪表、改名、加 NOT NULL 單獨一個 migration、單獨一次部署；每個 migration 有跑過的回復做法。專案已有自己的 migration 規範時照專案的。
   放成每個 session 都載入的規則而不是只寫進 `agents/senior-devops.md`，是使用者 2026-12-13 選的：主對話自己寫 migration 時也要看得到。借自 addyosmani/agent-skills（MIT，commit `57d90c8`）`skills/deprecation-and-migration/SKILL.md`，逐條來源與這邊加的部分在 `rules/LICENSE.txt`。
   安裝腳本的 `DD_RULES`、完成訊息、`tests/test-install.sh`、兩份 README、`DD_PIPELINE_ARCHITECTURE.md` 同批改。

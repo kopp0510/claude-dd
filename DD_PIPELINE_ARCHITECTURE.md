@@ -192,7 +192,7 @@ claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp@latest
 即擋 commit；檢查點 commit 逃生口 `SKIP_DOC_CHECK=1`，但 SKIP 不是豁免：
 段落起點以來跳過、還沒補 CLAUDE.md 的目錄，之後的正常 commit 一樣擋。
 `/dd-stop on` 可以把整個 gate 與迴圈的步驟 3–8 暫停（`git config --local dd.stopped true` 加上 `CLAUDE.local.md` 裡的聲明），一樣不是豁免：暫停期間欠的照記，`/dd-stop off` 之後照追。
-記憶檔名可設（`git config --local dd.docfile <檔名>`，預設 `CLAUDE.md`、只讀 local、不收程式碼檔名），
+記憶檔名可設（`git config --local dd.docfile <檔名>`，只讀 local、不收程式碼檔名；沒設時根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md` 就認 `AGENTS.md` 並多查同目錄那份一行檔，否則認 `CLAUDE.md`，細節見 `scripts/CLAUDE.md`），
 給只准放特定檔名的 repo 用；三處使用點與驗證規則見 `scripts/CLAUDE.md`。迴圈步驟 8 算範圍時也照這個檔名（`skills/dd-loop/SKILL.md`「步驟 8：先算範圍」）。
 設成 `AGENTS.md` 又有 `CLAUDE.md`／`CLAUDE.local.md` 時要另設 Claude Code 的 Project instructions 才會讀到它（`/config` 設成 `claude-md-and-agents-md`），環境檢查會報那個值（見「安裝腳本」一節）；那種專案的步驟 8 不用 `claude-md-improver`（它只找 `CLAUDE.md` 這類檔名），改照 `skills/dd-loop/writing.md` 的判準逐份審。
 

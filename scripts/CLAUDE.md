@@ -9,8 +9,34 @@
   變更含程式碼檔（副檔名見腳本內 `CODE_EXT`）的目錄，必須存在 CLAUDE.md 且
   同批 staged；逃生口 `SKIP_DOC_CHECK=1`（僅供迴圈檢查點 commit）。由
   `/dd-init` 掛進各專案的 `.git/hooks/pre-commit`。
-  - **記憶檔名可設**：預設 `CLAUDE.md`，`git config dd.docfile GEMINI.md`
-    改成別的（寫在 `.git/config`，不進版控）。用途是**只准放某個固定檔名的 repo**
+  - **記憶檔名自動偵測與 AGENTS 模式**（2026-12-13；設計在 `docs/designs/2026-12-13-agents-md-design.md` 的 D1、D2，載入實測在 `docs/measurements/2026-12-13-agents-md-stub.md`）：
+    沒設 `dd.docfile` 時，根目錄 `CLAUDE.md` 是 stub（去掉空白行後只有一行 `@AGENTS.md`；行首行尾的空白與 CR 不算）→ 記憶檔名是 `AGENTS.md`，否則照舊是 `CLAUDE.md`。
+    `--docfile` 印出解析結果，給指令與 skill 文字取檔名用。
+    - **判的是「根目錄 CLAUDE.md 是不是 stub」，不是「有沒有 AGENTS.md」**：放一份 AGENTS.md 給別的工具、CLAUDE.md 是全文的專案不可以被改認 AGENTS.md
+    - **讀哪一邊**：不帶參數（pre-commit；`dd-stop.sh off` 列欠帳也是不帶參數跑）只讀 index 的根目錄 CLAUDE.md；帶參數的子指令（`--docfile`、`--start-segment`、`--segment-base`）只讀工作目錄的。
+      判斷式是 `[ $# -eq 0 ]`，所以打錯的參數也算「帶參數」
+    - **AGENTS 模式多查三件事，都讀 index**（變數 `AGENTS_MODE`；只在自動偵測出來時是 1，自己設 `dd.docfile=AGENTS.md` 的 repo 不查，那是它原本的行為）：
+      ①根目錄 `AGENTS.md` 在 index（`no_root`）②要求記憶檔的目錄有同目錄的 stub（`no_stub`；symlink 與 submodule 不算 stub，`index_is_stub` 看 mode）
+      ③staged 的 `CLAUDE.md` 旁邊在 index 裡有 `AGENTS.md` 時不可以有 stub 以外的內容（`bad_stub`）。旁邊沒有 AGENTS.md 的全文 CLAUDE.md 是還沒轉換的目錄，只改它放行；那個目錄改了程式碼就照 ② 要求 AGENTS.md 與 stub。
+      ①③ 跟這次有沒有改程式碼無關，所以排在「沒有改碼目錄也沒有欠帳就放行」那一行之前
+    - ⚠️ **欠帳是拿「現在」的檔名回頭算整段的**：轉換之前的 commit 更新的是 CLAUDE.md，轉換後 `owed_dirs` 用 AGENTS.md 的樣式看，那些 commit 都像沒補文件。
+      轉換的那個 commit 替每個目錄新增 AGENTS.md，所以帳在那裡一次銷掉 —— 真的還沒補的欠帳也會一起被銷（設計文件 S2 讓轉換腳本在有欠帳時拒絕，就是為了這個）；轉換時被排除的目錄沒有 AGENTS.md，銷不掉
+    - 測試是 `tests/test-gate.sh` 的 ⑱（三個乾淨 repo）。變異對照（2026-12-13；每個變異先確認 `grep -c '^✅ ⑱'` 不是 0）：
+
+      | 變異 | 應該變紅的情境 |
+      |---|---|
+      | `no_root=1` 改成 `no_root=0` | ⑱「根目錄是 stub、沒有 AGENTS.md：commit 要擋」與兩則 `said "根目錄的 AGENTS.md"` |
+      | `bad_stub` 那行的 `index_is_stub "$f"` 改成 `true` | ⑱「a/CLAUDE.md 有 stub 以外的內容要擋（只改文件）」與它的兩則 `said` |
+      | `no_stub` 那行的 `index_is_stub "$stub"` 改成 `true` | ⑱「新目錄只有 AGENTS.md、沒有 stub 要擋」與兩則 `said`、「m/CLAUDE.md 是 symlink 不算 stub」與它的 `said` |
+      | `dd.docfile=AGENTS.md` 時也把 `AGENTS_MODE` 設成 1 | 只有 ⑱「自己設 dd.docfile=AGENTS.md：新目錄沒有 stub 也放行」 |
+      | `if [ $# -eq 0 ]` 改成 `if false`（不帶參數也讀工作目錄） | 只有 ⑱「根目錄 CLAUDE.md 只在工作目錄被改成全文」那則的 `said "a/AGENTS.md"`；它的 expect 照樣綠（改認 CLAUDE.md 之後一樣擋，理由變成 a/CLAUDE.md 沒同批 staged） |
+      | `if [ $# -eq 0 ]` 改成 `if true`（子指令也讀 index） | ⑱「多一行字：不算 stub」「根目錄是 stub、沒有 AGENTS.md：記憶檔名仍是 AGENTS.md」 |
+      | 改成「有 AGENTS.md 就算 AGENTS 模式」 | ⑱「沒轉換」的三則、「多一行字」、ag3 的「記憶檔名仍是 AGENTS.md」「commit 要擋」與兩則 `said` |
+      | `index_is_stub` 拿掉 mode 那行 `case` | 只有 ⑱「m/CLAUDE.md 是 symlink 不算 stub」與它的 `said`。這則的連結目標刻意寫成 `@AGENTS.md`：指向 `AGENTS.md` 的 symlink 在 index 裡的內容是 `AGENTS.md`，不看 mode 也不會被當成 stub，那樣寫 0 紅 |
+      | `bad_stub` 迴圈拿掉「旁邊要有 AGENTS.md」那行 | 只有 ⑱「還沒轉換的目錄…只改文件放行」 |
+      | `is_stub` 的 `END` 改成恆真 | 從檔頭第一組情境起一路紅（每個 repo 都被當成 AGENTS 模式），不是只有 ⑱ |
+  - **記憶檔名可設**：`git config dd.docfile GEMINI.md`
+    指定檔名（寫在 `.git/config`，不進版控；有設就以它為準，不走上面的自動偵測）。用途是**只准放某個固定檔名的 repo**
     （例如規定記憶檔一律叫 `GEMINI.md`、不得出現 `CLAUDE.md` 的團隊）—— 檔名寫死
     就等於那些 repo 完全用不到 gate。
     - **只讀 `--local`**：設成 global 的話，一次設定會把這台機器上

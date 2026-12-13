@@ -128,7 +128,8 @@ git pull && ./install-dd-pipeline.sh --force
 - 檢查點 commit（步驟 2）可用 `SKIP_DOC_CHECK=1 git commit`；最終 commit（步驟 6）必須全過。SKIP 只是延後：之後第一個正常 commit（就算沒改程式碼）沒補上一樣擋
 - `git commit --no-verify`／`-n` 由 `gate-guard` 擋下：它只擋 Claude，你自己在終端機打擋不到；全域安裝，沒掛 gate 的專案也擋（要有 `jq` 或 `python3`，兩個都沒有時放行）
 - 暫停：`/dd-stop on`／`off`／`status`。只在這個 clone 生效，是延後不是豁免；gate 那一半由腳本擋，Claude 那一半靠它照聲明做，已開著的對話要重開才讀得到；暫停中你自己在終端機的 commit 也放行；同 repo 的其他 worktree 一起暫停
-- 記憶檔名可改：`git config --local dd.docfile <檔名>`（只讀 `--local`，每個 clone 各自設，global 與 `-c` 都不生效；只收單純檔名、不能是程式碼檔名，否則每次 commit 都 `exit 1`；設成 `AGENTS.md` 的注意事項見[架構文件「核心工作法」](DD_PIPELINE_ARCHITECTURE.md#核心工作法8-步開發迴圈)）
+- 記憶檔名自動偵測：根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md` 時，gate 改認 `AGENTS.md`，並要求每份 `AGENTS.md` 旁邊都有那份一行的 `CLAUDE.md`（Claude Code 靠它才載入子目錄的 `AGENTS.md`）；其他情況認 `CLAUDE.md`
+- 記憶檔名也可以自己指定，有設就不走自動偵測：`git config --local dd.docfile <檔名>`（只讀 `--local`，每個 clone 各自設，global 與 `-c` 都不生效；只收單純檔名、不能是程式碼檔名，否則每次 commit 都 `exit 1`；設成 `AGENTS.md` 的注意事項見[架構文件「核心工作法」](DD_PIPELINE_ARCHITECTURE.md#核心工作法8-步開發迴圈)）
 - gate 腳本不在時（協作者沒裝）只警告不擋；pre-commit 套件、lefthook 要自己貼 `/dd-init` 給的設定；husky v9 由 `/dd-init` 寫進 `.husky/pre-commit`
 - 為什麼要每個目錄一份、代價與不想要 gate 怎麼辦：見[架構文件「為什麼要巢狀 CLAUDE.md」](DD_PIPELINE_ARCHITECTURE.md#為什麼要巢狀-claudemd)
 

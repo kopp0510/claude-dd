@@ -16,6 +16,9 @@
 
 - **CI 在兩種 bash 上各跑一次**：ubuntu（bash 5）與 macOS 的 `/bin/bash` 3.2（`.github/workflows/ci.yml`）。
   gate 與它的 hook 都靠 shebang `#!/bin/bash` 執行，所以在 macOS 上測到的就是使用者機器上的那個 bash
+- **`test-gate.sh` 的 ⑱（2026-12-13）測記憶檔名自動偵測與 AGENTS 模式**：放在 ⑰ 之後、⑯ 之前（⑯ 在檔尾、會設 `core.hooksPath`），自己開三個乾淨 repo（沒轉換、已轉換、根目錄是 stub 但 AGENTS.md 不在 index）。
+  `docfile_is` 比 `--docfile` 的輸出；`undo18` 把工作目錄與 index 還原成 HEAD。變異對照在 `scripts/CLAUDE.md`「記憶檔名自動偵測與 AGENTS 模式」那個條目。
+  「根目錄 CLAUDE.md 只在工作目錄被改成全文」那則不在設計文件的測試清單裡，是為了釘住「不帶參數讀 index」加的
 - **`test-gate.sh` 在 gate 的輸出裡看到 shell 錯誤就判失敗**（`bad substitution`、`syntax error`、`command not found`、
   `invalid option`、`unbound variable`，以及 bash 報腳本錯誤固定的「`: line N: `」前綴）：bash 3.2 不支援的寫法常常
   只印一行錯誤、判斷結果照舊，只看 pass／block 的話 macOS job 照樣全綠。2026-10-01 實測：在 gate 的
