@@ -49,7 +49,7 @@ If the script isn't executable, run `chmod +x install-dd-pipeline.sh` first. Pro
 3. Install 4 promoted Agents into `~/.claude/agents/`
 4. Check MCP servers (read-only, installs nothing)
 5. Register the official plugins (claude-md-management, skill-creator); one that isn't on disk is skipped; one with no readable version is skipped with the `claude plugin install` command to run
-6. Install `/dd-init` and `/dd-stop` into `~/.claude/commands/`
+6. Install `/dd-init`, `/dd-stop` and `/dd-agents` into `~/.claude/commands/`
 7. **Diff the global CLAUDE.md**: if it differs, the diff is shown and you're asked whether to overwrite (keeping yours is the default). **On a fresh machine this step defaults to No** — answer `y` or use `--force` to get the full profile
 
 ### What installing changes
@@ -126,7 +126,7 @@ Every **feature increment** runs this (defined in global CLAUDE.md §3.9; the pr
 - Checkpoint commits (step 2) may use `SKIP_DOC_CHECK=1 git commit`; the final commit (step 6) must pass. Skipping only defers: the next normal commit (even one with no code) is blocked until the skipped directories are updated
 - `git commit --no-verify` / `-n` is denied by `gate-guard`: it only guards Claude, not you in a terminal; it is global, so it applies even where the gate isn't hooked (it needs `jq` or `python3`; with neither it lets everything through)
 - Pause: `/dd-stop on` / `off` / `status`. This clone only; it defers, it does not pardon; the gate half is enforced by the script, the Claude half relies on Claude following the notice; open conversations need a restart to see it; your own terminal commits pass too while paused; the repo's other worktrees pause too
-- The memory filename is auto-detected: when the root `CLAUDE.md` is a single line `@AGENTS.md`, the gate treats `AGENTS.md` as the memory file and also requires that one-line `CLAUDE.md` next to every `AGENTS.md` a commit touches and in every directory whose code it changes (measured once: with a `CLAUDE.md` above it, Claude Code loaded a subdirectory's `AGENTS.md` only through that one-line file); otherwise it is `CLAUDE.md`
+- The memory filename is auto-detected: when the root `CLAUDE.md` is a single line `@AGENTS.md`, the gate treats `AGENTS.md` as the memory file and also requires that one-line `CLAUDE.md` next to every `AGENTS.md` a commit touches and in every directory whose code it changes (measured once: with a `CLAUDE.md` above it, Claude Code loaded a subdirectory's `AGENTS.md` only through that one-line file); otherwise it is `CLAUDE.md`. `/dd-agents` converts an existing project
 - The memory filename can also be set explicitly, which overrides detection: `git config --local dd.docfile <name>` (only `--local` is read, so every clone sets it, and global or `-c` settings do not count; a bare filename only, and not a code filename — otherwise every commit exits 1; for `AGENTS.md`, see the core-loop section of the [architecture doc](DD_PIPELINE_ARCHITECTURE.md#核心工作法8-步開發迴圈) *(Traditional Chinese)*)
 - When the gate script is missing (a collaborator without claude-dd) it only warns; pre-commit framework and lefthook users paste the snippet `/dd-init` gives them; with husky v9 `/dd-init` writes `.husky/pre-commit` itself
 - Why one file per directory, what it costs, and how to go without the gate: see ["為什麼要巢狀 CLAUDE.md" in the architecture doc](DD_PIPELINE_ARCHITECTURE.md#為什麼要巢狀-claudemd) *(Traditional Chinese)*
@@ -137,6 +137,7 @@ Every **feature increment** runs this (defined in global CLAUDE.md §3.9; the pr
 |---------|-------------|
 | `/dd-init` | Initialise a project: stamp the 8-step cycle into `CLAUDE.md`, hook up the pre-commit gate, create `.screenshots/` (only when the project has a frontend — pure backend/CLI skips it), verify plugin dependencies |
 | `/dd-stop on` / `off` / `status` | Pause or resume the 8-step loop (steps 3–8) and the pre-commit gate in this project, or show the current state. While paused only implementing, testing and committing happen; the `CLAUDE.md` updates skipped meanwhile are due on resume |
+| `/dd-agents` (optionally `--exclude <path>`) | Convert this project's memory files from `CLAUDE.md` to `AGENTS.md`: the content moves to `AGENTS.md` in the same directory and a one-line `CLAUDE.md` containing `@AGENTS.md` stays in its place. It lists what it will do and asks first, then makes one commit and does not push; file contents are not rewritten; open conversations need a restart |
 | `/output-style ADHD` | Turn on the ADHD response style (short first — 10 lines per reply by default — then action first, numbered steps, progress every turn, short lists, no preamble or closers; written in Traditional Chinese); `/output-style default` turns it off. Claude Code reads style files at startup, so restart after installing. It applies to the current project only (saved to `.claude/settings.local.json`); for a default everywhere, set `"outputStyle": "ADHD"` in `~/.claude/settings.json` — a project's own `.claude/settings*.json` `outputStyle` still wins |
 
 ## Promoted Skills (13, deployed by default)

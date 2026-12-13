@@ -104,7 +104,7 @@ Claude Code 也讀 `--settings` 檔與 managed settings，這裡不讀，所以�
 
 這一節與下面三節（`--uninstall` 留下什麼、可選的前置需求、MCP 檢查）2026-11-30 從兩份 README 搬來，README 只留最要緊的幾條警告並連到這裡；改這幾節時看一下 README 那幾條還對不對。
 
-不編號的附加步驟：步驟 2 結尾另把 `plan-review` 與 `dd-loop`（迴圈步驟 8）附帶的 Workflow 腳本複製到 `~/.claude/workflows/`（Workflow 工具只從那裡用 `name` 叫得到）；步驟 2 之前檢查每個 skill 的 `hooks.json` 指令路徑（有相對路徑就中止），步驟 6、7 之間部署 `check-claude-md.sh`（gate 本體）、`dd-init-upgrade.sh`（`/dd-init` 升級舊蓋章區塊時分出範本行與自己加的內容）與 `dd-stop.sh`（`/dd-stop` 的本體）到 `~/.claude/scripts/`、`adhd.md`（ADHD 回覆風格）到 `~/.claude/output-styles/`、`api-design.md`（API 格式規則）與 `db-migration.md`（資料庫改結構的規則）到 `~/.claude/rules/`。
+不編號的附加步驟：步驟 2 結尾另把 `plan-review` 與 `dd-loop`（迴圈步驟 8）附帶的 Workflow 腳本複製到 `~/.claude/workflows/`（Workflow 工具只從那裡用 `name` 叫得到）；步驟 2 之前檢查每個 skill 的 `hooks.json` 指令路徑（有相對路徑就中止），步驟 6、7 之間部署 `check-claude-md.sh`（gate 本體）、`dd-init-upgrade.sh`（`/dd-init` 升級舊蓋章區塊時分出範本行與自己加的內容）、`dd-stop.sh`（`/dd-stop` 的本體）與 `dd-agents-md.sh`（`/dd-agents` 的本體）到 `~/.claude/scripts/`、`adhd.md`（ADHD 回覆風格）到 `~/.claude/output-styles/`、`api-design.md`（API 格式規則）與 `db-migration.md`（資料庫改結構的規則）到 `~/.claude/rules/`。
 
 跑之前值得先知道的事：
 
@@ -162,7 +162,7 @@ claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp@latest
 ## 部署清單（使用率盤點制）
 
 依全 transcript 使用率盤點，repo 只保留有實證使用紀錄的元件並全數預設部署
-（清單 = 腳本頂部的部署陣列：`PROMOTED_*` 的 13 個 promoted Skills、4 個 promoted Agents，加上 dd-init、dd-stop 兩個指令，以及 `DD_OUTPUT_STYLES` 的 `adhd.md`、`DD_RULES` 的 `api-design.md`、`db-migration.md`；
+（清單 = 腳本頂部的部署陣列：`PROMOTED_*` 的 13 個 promoted Skills、4 個 promoted Agents，加上 dd-init、dd-stop、dd-agents 三個指令，以及 `DD_OUTPUT_STYLES` 的 `adhd.md`、`DD_RULES` 的 `api-design.md`、`db-migration.md`；
 2026-08-04 盤點留存 9 skills，2026-08-10 新增自製 tech-diagram-gif（實證來源為當次對話的完整管線驗證），2026-09-30 新增只有 hook 的 gate-guard ——
 它不是「用過才收」的 skill，是補 gate 被 `--no-verify` 繞過的洞；2026-10-23 新增自製 plan-review，
 實證來源為 `docs/designs/2026-10-23-裁決審查-design.md` S1 驗收的實跑；2026-10-29 新增 ADHD output style，
@@ -192,7 +192,7 @@ claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp@latest
 即擋 commit；檢查點 commit 逃生口 `SKIP_DOC_CHECK=1`，但 SKIP 不是豁免：
 段落起點以來跳過、還沒補 CLAUDE.md 的目錄，之後的正常 commit 一樣擋。
 `/dd-stop on` 可以把整個 gate 與迴圈的步驟 3–8 暫停（`git config --local dd.stopped true` 加上 `CLAUDE.local.md` 裡的聲明），一樣不是豁免：暫停期間欠的照記，`/dd-stop off` 之後照追。
-記憶檔名可設（`git config --local dd.docfile <檔名>`，只讀 local、不收程式碼檔名；沒設時根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md` 就認 `AGENTS.md` 並多查同目錄那份一行檔，否則認 `CLAUDE.md`，細節見 `scripts/CLAUDE.md`），
+記憶檔名可設（`git config --local dd.docfile <檔名>`，只讀 local、不收程式碼檔名；沒設時根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md` 就認 `AGENTS.md` 並多查同目錄那份一行檔，否則認 `CLAUDE.md`，細節見 `scripts/CLAUDE.md`；既有專案用 `/dd-agents` 轉，它呼叫 `scripts/dd-agents-md.sh`），
 給只准放特定檔名的 repo 用；三處使用點與驗證規則見 `scripts/CLAUDE.md`。迴圈步驟 8 算範圍時也照這個檔名（`skills/dd-loop/SKILL.md`「步驟 8：先算範圍」）。
 設成 `AGENTS.md` 又有 `CLAUDE.md`／`CLAUDE.local.md` 時要另設 Claude Code 的 Project instructions 才會讀到它（`/config` 設成 `claude-md-and-agents-md`），環境檢查會報那個值（見「安裝腳本」一節）；那種專案的步驟 8 不用 `claude-md-improver`（它只找 `CLAUDE.md` 這類檔名），改照 `skills/dd-loop/writing.md` 的判準逐份審。
 

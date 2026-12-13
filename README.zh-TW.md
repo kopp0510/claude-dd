@@ -49,7 +49,7 @@ cd claude-dd
 3. 安裝 4 個 promoted Agents 到 `~/.claude/agents/`
 4. 檢查 MCP（唯讀，不安裝）
 5. 登記官方 Plugin（claude-md-management、skill-creator）；不在磁碟上時跳過；讀不到版本時跳過，並印出該跑的 `claude plugin install` 指令
-6. 安裝 `/dd-init`、`/dd-stop` 到 `~/.claude/commands/`
+6. 安裝 `/dd-init`、`/dd-stop`、`/dd-agents` 到 `~/.claude/commands/`
 7. **比對全域 CLAUDE.md**：不同就顯示 diff 並問要不要覆蓋（預設保留本地）。**全新機器這步預設「否」**，要完整 profile 得答 `y` 或帶 `--force`
 
 ### 安裝會改到什麼
@@ -128,7 +128,7 @@ git pull && ./install-dd-pipeline.sh --force
 - 檢查點 commit（步驟 2）可用 `SKIP_DOC_CHECK=1 git commit`；最終 commit（步驟 6）必須全過。SKIP 只是延後：之後第一個正常 commit（就算沒改程式碼）沒補上一樣擋
 - `git commit --no-verify`／`-n` 由 `gate-guard` 擋下：它只擋 Claude，你自己在終端機打擋不到；全域安裝，沒掛 gate 的專案也擋（要有 `jq` 或 `python3`，兩個都沒有時放行）
 - 暫停：`/dd-stop on`／`off`／`status`。只在這個 clone 生效，是延後不是豁免；gate 那一半由腳本擋，Claude 那一半靠它照聲明做，已開著的對話要重開才讀得到；暫停中你自己在終端機的 commit 也放行；同 repo 的其他 worktree 一起暫停
-- 記憶檔名自動偵測：根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md` 時，gate 改認 `AGENTS.md`，並要求這次 commit 碰到的每份 `AGENTS.md` 旁邊、以及改了程式碼的目錄，都有那份一行的 `CLAUDE.md`（實測一次：上層有 `CLAUDE.md` 時，Claude Code 靠它才載入子目錄的 `AGENTS.md`）；其他情況認 `CLAUDE.md`
+- 記憶檔名自動偵測：根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md` 時，gate 改認 `AGENTS.md`，並要求這次 commit 碰到的每份 `AGENTS.md` 旁邊、以及改了程式碼的目錄，都有那份一行的 `CLAUDE.md`（實測一次：上層有 `CLAUDE.md` 時，Claude Code 靠它才載入子目錄的 `AGENTS.md`）；其他情況認 `CLAUDE.md`。既有專案用 `/dd-agents` 轉
 - 記憶檔名也可以自己指定，有設就不走自動偵測：`git config --local dd.docfile <檔名>`（只讀 `--local`，每個 clone 各自設，global 與 `-c` 都不生效；只收單純檔名、不能是程式碼檔名，否則每次 commit 都 `exit 1`；設成 `AGENTS.md` 的注意事項見[架構文件「核心工作法」](DD_PIPELINE_ARCHITECTURE.md#核心工作法8-步開發迴圈)）
 - gate 腳本不在時（協作者沒裝）只警告不擋；pre-commit 套件、lefthook 要自己貼 `/dd-init` 給的設定；husky v9 由 `/dd-init` 寫進 `.husky/pre-commit`
 - 為什麼要每個目錄一份、代價與不想要 gate 怎麼辦：見[架構文件「為什麼要巢狀 CLAUDE.md」](DD_PIPELINE_ARCHITECTURE.md#為什麼要巢狀-claudemd)
@@ -139,6 +139,7 @@ git pull && ./install-dd-pipeline.sh --force
 |------|------|
 | `/dd-init` | 初始化專案：蓋章 8 步迴圈到 CLAUDE.md、掛 pre-commit gate、建 `.screenshots/`（僅在專案有前端時；純後端/CLI 跳過）、檢查 plugin 依賴 |
 | `/dd-stop on`／`off`／`status` | 暫停、恢復這個專案的 8 步迴圈（步驟 3–8）與 pre-commit gate，或看現況。暫停期間只做實作、測試與 commit；欠下的 `CLAUDE.md` 恢復後要補 |
+| `/dd-agents`（可加 `--exclude <路徑>`） | 把這個專案的記憶檔從 `CLAUDE.md` 轉成 `AGENTS.md`：內容搬到同目錄的 `AGENTS.md`，原地留一行 `@AGENTS.md` 的 `CLAUDE.md`。先列清單、問過才轉，轉完開一個 commit、不 push；檔案內文不改；開著的對話要重開 |
 | `/output-style ADHD` | 開啟 ADHD 回覆風格（先求短、預設一則最多 10 行，第一句是動作、步驟編號、每輪講進度、清單短、無開場收尾、繁中白話）；`/output-style default` 關閉。Claude Code 啟動時才讀風格檔，裝好要重開。只對目前專案生效（寫進 `.claude/settings.local.json`）；要全專案預設，在 `~/.claude/settings.json` 設 `"outputStyle": "ADHD"` —— 但專案層 `.claude/settings*.json` 的 `outputStyle` 會蓋過它 |
 
 ## Promoted Skills（預設部署，13 個）

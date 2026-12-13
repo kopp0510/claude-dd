@@ -24,7 +24,12 @@
   認 `AGENTS.md` 時 gate 多查：根目錄 `AGENTS.md` 有進版控；這次 commit 碰到的 `CLAUDE.md`、`AGENTS.md` 與改了程式碼的目錄，同目錄那份一行的 `CLAUDE.md` 要在、而且只有那一行（被寫進內容、刪掉、換成 symlink 都擋）；
   根目錄那份一行檔被改成別的內容或刪掉、而根目錄 `AGENTS.md` 還在時也擋（要取消轉換就同一個 commit 把根目錄 `AGENTS.md` 一起刪）。`SKIP_DOC_CHECK=1` 的 commit 不查這幾項，也不記帳。
   理由是實測（`docs/measurements/2026-12-13-agents-md-stub.md`，haiku、每種 2 發）：上層有 `CLAUDE.md` 時，子目錄只有 `AGENTS.md` 不會被 Claude Code 載入，要靠同目錄那一行 `@AGENTS.md` 帶進來。
-  `scripts/check-claude-md.sh --docfile` 印出解析出的檔名。把既有專案轉過去的指令還沒做（設計與進度在 `docs/designs/2026-12-13-agents-md-design.md`）。
+  `scripts/check-claude-md.sh --docfile` 印出解析出的檔名。把既有專案轉過去用下一條的 `/dd-agents`（設計與進度在 `docs/designs/2026-12-13-agents-md-design.md`）。
+- **`/dd-agents` 指令與 `scripts/dd-agents-md.sh`：把專案的 CLAUDE.md 轉成 AGENTS.md（2026-12-13）**：每一份 `CLAUDE.md`（已追蹤的，與未追蹤、沒被 ignore 的）內容搬到同目錄的 `AGENTS.md`，原地留一行 `@AGENTS.md`；`CLAUDE.local.md`、被 ignore 的檔、檔案內文都不動。
+  指令先跑 `--plan` 列清單、問過才 `--apply`，轉完確認 gate 改認 `AGENTS.md` 再開一個 commit（`chore: 記憶檔改成 AGENTS.md`），不 push。`--exclude <路徑>` 可以排除不想轉的目錄。
+  這幾種情況整支不改：某份 `CLAUDE.md` 是 symlink、同目錄已有內容不同的 `AGENTS.md`（內容相同只補那一行檔）、工作區有沒 commit 的改動、設了 `dd.docfile`、`/dd-stop on` 暫停中、還有 `SKIP_DOC_CHECK=1` 欠下沒補的記憶檔（不先補完，轉換的 commit 會讓 gate 把那些帳當成補過了）。
+  做到一半失敗時已經轉好的留著，根目錄那一份排最後轉，所以 gate 在那之前仍認 `CLAUDE.md`。情境測試 `tests/test-dd-agents.sh`（兩個 CI job 都跑），變異對照在 `scripts/CLAUDE.md`。
+  已經開著的對話要重開才會照新的檔載入。`dd-init`、`dd-loop`、`task-planner` 這些會讀寫記憶檔的元件還沒改認新檔名（進度表的 S3），在那之前轉換過的專案跑它們會寫到那份一行的 `CLAUDE.md`。
 
 - **使用者層規則 `rules/db-migration.md`：資料庫改結構（2026-12-13）**：6 行，不帶 `paths:`，每個專案的每個 session 都會載入。三條：先加後刪讓新舊程式碼每一步都能跑（新欄位先可為空、分批回填）；刪欄位、刪表、改名、加 NOT NULL 單獨一個 migration、單獨一次部署；每個 migration 有跑過的回復做法。專案已有自己的 migration 規範時照專案的。
   放成每個 session 都載入的規則而不是只寫進 `agents/senior-devops.md`，是使用者 2026-12-13 選的：主對話自己寫 migration 時也要看得到。借自 addyosmani/agent-skills（MIT，commit `57d90c8`）`skills/deprecation-and-migration/SKILL.md`，逐條來源與這邊加的部分在 `rules/LICENSE.txt`。

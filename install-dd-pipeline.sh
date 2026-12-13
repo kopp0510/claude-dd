@@ -76,6 +76,7 @@ ALL_AGENTS=("${PROMOTED_AGENTS[@]}")
 DD_COMMANDS=(
     "dd-init"
     "dd-stop"
+    "dd-agents"
 )
 
 ALL_DD_COMMANDS=("${DD_COMMANDS[@]}")
@@ -302,7 +303,7 @@ show_help() {
     echo "  - ${#PROMOTED_SKILLS[@]} 個 Skills（實證常用）"
     echo "  - ${#PROMOTED_AGENTS[@]} 個 Agents（2 個實證 + 2 個官方備份）"
     echo "  - ${#OFFICIAL_PLUGINS[@]} 個官方 Plugin（claude-md-management：巢狀 CLAUDE.md 維護依賴；skill-creator：skill 建立與 eval）"
-    echo "  - ${#DD_COMMANDS[@]} 個 DD Command（dd-init：8 步開發迴圈初始化；dd-stop：暫停與恢復迴圈）+ ${#NS_COMMANDS[@]} 個命名空間 Command"
+    echo "  - ${#DD_COMMANDS[@]} 個 DD Command（dd-init：8 步開發迴圈初始化；dd-stop：暫停與恢復迴圈；dd-agents：記憶檔從 CLAUDE.md 轉成 AGENTS.md）+ ${#NS_COMMANDS[@]} 個命名空間 Command"
     local style_list
     style_list=$(printf '%s ' "${DD_OUTPUT_STYLES[@]}")
     echo "  - ${#DD_OUTPUT_STYLES[@]} 個 Output Style（${style_list% }；用 /output-style 開關）"
@@ -1646,6 +1647,7 @@ show_completion() {
     echo "   2. /dd-init  （蓋章 8 步開發迴圈 + 專案 CLAUDE.md）"
     echo "   3. 開發：實作+測試 → commit → 簡化 → review → 再測 → commit → 沉澱所學 → 評分修正"
     echo "   暫時不跑迴圈、不讓 gate 擋：/dd-stop on；恢復：/dd-stop off（暫停期間欠的 CLAUDE.md 恢復後要補）"
+    echo "   記憶檔要改成 AGENTS.md：/dd-agents（內容搬到 AGENTS.md，每個目錄留一行 @AGENTS.md 的 CLAUDE.md）"
     echo ""
     # agent、plugin、output style、規則四段只在這次真的跑過那幾步時才印（--commands-only 四步都沒跑）
     if [ "$COMMANDS_ONLY" = false ]; then

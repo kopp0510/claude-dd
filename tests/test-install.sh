@@ -46,6 +46,7 @@ source ./install-dd-pipeline.sh
 [ "$(ls "$SANDBOX"/.claude/agents/*.md | wc -l)" -eq "${#PROMOTED_AGENTS[@]}" ]
 [ -f "$SANDBOX/.claude/commands/dd-init.md" ]
 [ -f "$SANDBOX/.claude/commands/dd-stop.md" ]
+[ -f "$SANDBOX/.claude/commands/dd-agents.md" ]
 # 2026-11-15 起沒有命名空間 command（NS_COMMANDS 是空的）：commands/ 底下不該有子目錄。
 # 加回命名空間 command 時，把「目錄在、README.md 沒被部署」那兩條斷言加回來
 [ -z "$(find "$SANDBOX/.claude/commands" -mindepth 1 -maxdepth 1 -type d)" ]
@@ -82,6 +83,7 @@ HOME="$SANDBOX" ./install-dd-pipeline.sh --commands-only < /dev/null
 [ "$(ls -d "$SANDBOX"/.claude/skills/*/ | wc -l)" -eq "$skills_before" ]
 [ -f "$SANDBOX/.claude/commands/dd-init.md" ]
 [ -f "$SANDBOX/.claude/commands/dd-stop.md" ]
+[ -f "$SANDBOX/.claude/commands/dd-agents.md" ]
 echo "✅ --commands-only 未動到既有 skills"
 
 # --commands-only 在乾淨 HOME：不得部署 output style（上面那個 SANDBOX 已經有了，驗不出來）
@@ -569,6 +571,7 @@ T5_FILES="skills/code-simplifier/SKILL.md|skills/code-simplifier/SKILL.md|skills
 agents/code-reviewer.md|agents/code-reviewer.md|agents/code-reviewer.md
 commands/dd-init.md|commands/dd-init.md|commands/dd-init.md
 commands/dd-stop.md|commands/dd-stop.md|commands/dd-stop.md
+commands/dd-agents.md|commands/dd-agents.md|commands/dd-agents.md
 scripts/check-claude-md.sh|scripts/check-claude-md.sh|scripts/check-claude-md.sh
 scripts/dd-stop.sh|scripts/dd-stop.sh|scripts/dd-stop.sh
 scripts/dd-agents-md.sh|scripts/dd-agents-md.sh|scripts/dd-agents-md.sh
