@@ -95,14 +95,11 @@
         只是轉呼叫 gate、**不判檔名**，所以行為正確。改它**不需要**跳 rev（蓋章區塊是
         ``grep -n '^```' commands/dd-init.md | head -2`` 夾出來的那段，Phase 3 在它之後）
       - **區塊內**：rev 12 以前步驟 8 的範圍指令寫死在蓋章區塊裡，要跟著檔名走就得跳 `dd-loop-rev`。
-        rev 13（2026-10-30）起區塊只寫「指令見 `dd-loop`」，指令在 `skills/dd-loop/SKILL.md`（2026-11-26 起照 `dd.docfile` 的檔名比對），
+        rev 13（2026-10-30）起區塊只寫「指令見 `dd-loop`」，指令在 `skills/dd-loop/SKILL.md`（2026-11-26 起照 `dd.docfile` 的檔名比對，2026-12-13 起照 gate 的 `--docfile`），
         要跟著檔名走改那裡就好、不必跳 rev；已蓋 rev 12 以前的專案區塊裡仍是舊指令
-      ⚠️ **已知限制(不是「使用者看不到」)**：Phase 3 產生的訊息字串寫死 `CLAUDE.md`
-      （hook 的註解、gate 不在時的 fallback 警告、pre-commit／lefthook 的設定名 ——
-      `grep -n 'CLAUDE.md gate' commands/dd-init.md`）。設了 `dd.docfile` 的 repo 裡（2026-12-13 起自動偵測成 AGENTS.md 的 repo 也是），
-      協作者打開 `.git/hooks/pre-commit` 看到的仍是「需有 CLAUDE.md」，**而 gate 實際認的是
-      `dd.docfile`**。要修就改 Phase 3 的措辭（不必跳 rev），但依專案 CLAUDE.md 動 commands
-      要另外在沙盒 repo 乾跑一遍，所以沒跟這批一起做
+      **2026-12-13（rev 14）**：Phase 3 寫進 hook 的註解、gate 不在時的警告、pre-commit 的設定名改成不寫死檔名（「記憶檔 gate」「CLAUDE.md 或 AGENTS.md」；
+      `grep -n '記憶檔 gate' commands/dd-init.md`）。在那之前掛的 hook 裡仍是「需有 CLAUDE.md」，`/dd-init` 重跑時只看 gate 呼叫的位置、不改寫那幾個字，
+      設了 `dd.docfile` 或已經轉成 AGENTS.md 的 repo 裡，協作者打開舊的 hook 看到的檔名跟 gate 實際認的不一樣
   - **擋不到 `git commit --no-verify`／`-n`**：git 直接跳過 pre-commit，gate 整個不跑，
     SKIP 那種「沒起點就自動記」也不會發生。已經記過段落起點時，之後的正常 commit 會在欠帳裡補抓到；
     沒記起點、或繞過的就是最後一個 commit，就完全漏查。被擋時的訊息結尾會提醒別這樣繞；
@@ -267,6 +264,8 @@
   `--plan` 只印分類、`--apply <檔> <輸出>` 寫合併結果到另一個檔、`--list` 印清單；三個模式都不改原檔。用法、exit 碼與清單的
   產生指令寫在檔頭。
   - **清單是歷代蓋章區塊的行**：改了 `commands/dd-init.md` 的蓋章區塊就要把新的行加進 heredoc（產生指令在檔頭，要用 bash 跑）
+  - **檔名都由參數給**：`/dd-init` 在已經轉成 AGENTS.md 的專案給的是 `AGENTS.md`（2026-12-13，`commands/dd-init.md` 的 `<蓋章檔>`）。腳本裡寫死的只有清單與 `CLAUDE.md 維護` 這個標題錨點，
+    蓋章區塊的那個標題在 AGENTS.md 裡也叫 `CLAUDE.md 維護`，改它要連 `inL()`、錨點與 `commands/dd-init.md` 第 7 步那條 awk 一起改
   - **分類核心是一支 awk、一律 `LC_ALL=C`**：中文比對與「共同前綴 60 bytes」按位元組算，macOS 的 BWK awk、Debian 的 mawk、
     gawk 結果一樣（三種都實跑過）。別用 gawk 專屬函式（`gensub`、`asort`）—— ubuntu runner 的 `awk` 不保證是 gawk
   - **找區塊**：起點是標記上方最近的標題；往下切單位（空行跟著前一個、圍欄整塊一個），遇到「同級或更高、不在清單裡」的標題停；

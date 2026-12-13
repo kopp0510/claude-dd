@@ -85,7 +85,7 @@ for tag in v1.6.12 v1.6.4 b1227f7 v1.1.0; do
   before "$o" "## CLAUDE.md 維護" "LOCALM" && before "$o" "LOCALM" "## 在地小節" || true
   before "$o" "## 在地小節" "LOCALX" || true
   count_is "$o" "dd-loop-version" 1
-  count_is "$o" "$(grep 'dd-loop-version' "$WORK/new")" 1   # 標記是現行版（rev 13）那一行
+  count_is "$o" "$(grep 'dd-loop-version' "$WORK/new")" 1   # 標記是現行版那一行
   count_is "$o" "## 開發流程" 1
   # 該版有、現行區塊沒有的範本行，在輸出裡要是 0 次
   trimmed "$o" > "$o.trim"

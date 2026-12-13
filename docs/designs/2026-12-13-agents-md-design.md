@@ -8,7 +8,7 @@
 |---|---|---|---|---|---|
 | S1 | gate 自動偵測檔名、AGENTS 模式查 stub | DONE | — | `bash tests/test-gate.sh` exit 0；拋棄式 repo：沒轉換的照舊認 CLAUDE.md、根目錄是 stub 的認 AGENTS.md、缺 stub 的 commit 被擋 | ea9464a..66d7805 |
 | S2 | 轉換腳本與 `/dd-agents` 指令 | DONE | S1 | `bash tests/test-dd-agents.sh` exit 0；拋棄式 repo 跑 `--apply` 後每份 CLAUDE.md 變 stub、內容在 AGENTS.md、重跑無變化；`tests/test-install.sh` exit 0 | `2fbfc2a..cc7a2f0` |
-| S3 | 會讀寫記憶檔的元件改認解析結果（dd-init、dd-loop、task-planner、dd-stop、全域模板措辭） | TODO | S1、S2 | 拋棄式 repo 由沙盒 agent 照 repo 的 `commands/dd-init.md` 文字實跑：新專案建出 AGENTS.md＋stub、蓋章在 AGENTS.md；步驟 8 範圍指令在 AGENTS 模式列出 AGENTS.md；五支測試（含 `test-dd-agents.sh`）exit 0 | |
+| S3 | 會讀寫記憶檔的元件改認解析結果（dd-init、dd-loop、task-planner、dd-stop、全域模板措辭） | IN_PROGRESS | S1、S2 | 拋棄式 repo 由沙盒 agent 照 repo 的 `commands/dd-init.md` 文字實跑：新專案建出 AGENTS.md＋stub、蓋章在 AGENTS.md；步驟 8 範圍指令在 AGENTS 模式列出 AGENTS.md；五支測試（含 `test-dd-agents.sh`）exit 0 | `b227170..` |
 | S4 | claude-dd 自己轉換，同步 CI、大小上限、README、架構文件 | TODO | S1、S2、S3 | 要轉的 31 份都是 stub、內容在 AGENTS.md，`templates/global/CLAUDE.md` 沒變；本機逐 step 跑 ci.yml lint job `fail=0`；五支測試（含 `test-dd-agents.sh`）exit 0；使用者部署後全新 `claude -p` 貼得出子目錄 AGENTS.md 才有的一行 | |
 
 - 狀態只有 `TODO`、`IN_PROGRESS`、`BLOCKED`、`DONE`；同一時間最多一段 `IN_PROGRESS`
@@ -88,6 +88,40 @@ D6 `commands/*.md` 與 skill 文字不可只靠新腳本行為（`--commands-onl
 - S3-2 `dd-loop`：步驟 8 算範圍的第一行改成 D6 的取法；AGENTS 模式下步驟 8 走既有的「檔名不是 CLAUDE.md」那條路（不叫 `claude-md-improver`，它只找 CLAUDE.md 類檔名、會去審 stub），步驟 7 不叫 `revise-claude-md`（它寫 CLAUDE.md），改成自己把要記的寫進 AGENTS.md、照 writing.md；`step8.workflow.js` 與 `skills/dd-loop/CLAUDE.md` 對應說明。同批：`templates/global/CLAUDE.md` §3.9 步驟 7、8 與 §7.2 前兩列補一句「記憶檔是 AGENTS.md 的專案照 `dd-loop`」（不改檔名、不改步數、ci.yml 的 §7.2 護欄 step 本機跑）。驗證：拋棄式 repo（已轉換）跑範圍指令列出 `AGENTS.md` 而不是 stub；換成舊版腳本（`git show v1.6.22:scripts/check-claude-md.sh`）時同一段指令因為 grep 不到 `--docfile` 而不呼叫它、走舊讀法，起點檔前後沒變。commit `feat: dd-loop 步驟 7、8 認 AGENTS.md（S3-2）`
 - S3-3 `task-planner` 指路句寫進「根目錄記憶檔」（AGENTS 模式是 AGENTS.md，不寫進 stub），進度表規則區塊裡的檔名說法同步；`scripts/dd-stop.sh`、`commands/dd-stop.md` 印的「要補的 CLAUDE.md」改用解析出的檔名；`skills/verification-gate`、`worktree-manager`、`design-brainstorm`、`self-improving-agent` 等其餘 skill 照開工前提的分類表改「行為」類。驗證：`tests/test-dd-stop.sh`；task-planner 照「新增 Skill 步驟 3」乾跑（已轉換的拋棄式 repo，確認指路句落在 AGENTS.md）。commit `feat: task-planner、dd-stop 認 AGENTS.md（S3-3）`
 - 同批文件：兩份 README、`DD_PIPELINE_ARCHITECTURE.md`（「設成 AGENTS.md 要另設 claude-md-and-agents-md」那段改寫：stub 路線不用設；自己設 `dd.docfile=AGENTS.md` 又沒有 stub 的才需要）、`UPGRADING.md` 加「既有專案轉成 AGENTS.md」一節、CHANGELOG。`install-dd-pipeline.sh` 環境檢查的「AGENTS.md 載入」那行措辭照新路線核一次（改輸出前先讀架構文件「安裝腳本」一節）。
+
+開工前提的結果（2026-12-13）：
+
+- 部署在這台機器的 gate 還沒有 `--docfile`（`grep -q -- '--docfile' ~/.claude/scripts/check-claude-md.sh` 回 1）：S3 的沙盒臂一律給 repo 這份的路徑，並要它回報走了哪一條取檔名的路。
+- 官方 `revise-claude-md.md`（已讀 marketplace 那份）第 2 步只 `find` 名叫 `CLAUDE.md`、`.claude.local.md` 的檔；`claude-md-improver/SKILL.md` 的 Phase 1 只 `find` `CLAUDE.md`、`.claude.md`、`.claude.local.md`。兩個在已轉換的專案找到的都是一行的 stub。
+- `scripts/dd-init-upgrade.sh` 的檔名都由參數給，沒有寫死檔名的行為；寫死的只有清單 heredoc 與 `CLAUDE.md 維護` 這個標題錨點（蓋章區塊的標題不改，錨點照舊）。
+- `skills/dd-loop/step8.workflow.js` 已經照 `docfile` 分支（不是 `CLAUDE.md` 就不叫 improver）：`docfile` 給 `AGENTS.md` 就走對的那一支，程式不用改。
+- 設計補充（開工時定的，未經 plan-review）：
+  - D6 的舊讀法在「已轉換的專案配舊版 gate」時會回 `CLAUDE.md`，照它寫就寫進 stub。所以每一處取檔名的文字多一條：解析結果是 `CLAUDE.md` 而根目錄 `CLAUDE.md` 是 stub → gate 是舊版，停下請使用者重跑安裝，不往 stub 寫。
+  - 蓋章區塊不分兩種：加一句「根目錄 CLAUDE.md 只有一行 `@AGENTS.md` 的專案，下文的 CLAUDE.md 指同目錄的 AGENTS.md，步驟 7、8 照 `dd-loop`」，標題不改，跳 rev 14。
+  - `/dd-init` 遇到「有 `AGENTS.md`、沒有 `CLAUDE.md`」：當成已經拿 AGENTS.md 當記憶檔的專案，蓋章蓋在 `AGENTS.md`、補一行 stub（我的判斷，使用者沒有指定）。
+  - `/dd-init` 的蓋章檔只看檔案（根目錄 `CLAUDE.md` 是不是 stub、兩個檔在不在）；設了 `dd.docfile` 的專案照舊蓋 `CLAUDE.md`，不建 `AGENTS.md`。
+  - gate 在而沒有 `--docfile`（舊版）時，新專案照舊建全文的 `CLAUDE.md`：舊 gate 會要求改碼目錄同批更新 `CLAUDE.md`，而那會是一行的 stub。
+
+`git grep -n 'CLAUDE\.md' -- commands skills scripts templates agents output-styles rules` 的分類（逐檔；引用前先重跑，這是 2026-12-13 的快照）：
+
+| 檔 | 分類 | 做什麼 |
+|---|---|---|
+| `commands/dd-init.md` | 行為 | S3-1 |
+| `scripts/dd-init-upgrade.sh` | 行為 | 只加清單 heredoc 的新行（S3-1） |
+| `skills/dd-loop/SKILL.md`、`skills/dd-loop/CLAUDE.md` | 行為 | S3-2 |
+| `skills/dd-loop/step8.workflow.js` | 不改 | 已照 `docfile` 分支 |
+| `templates/global/CLAUDE.md` | 行為 | §3.9 步驟 7、8、§4.1 與 §4.4 講指路句的兩處、§7.2 前兩列各補一句（S3-2、S3-3）；其餘是散文 |
+| `skills/task-planner/SKILL.md` | 行為 | 指路句寫進根目錄記憶檔、規則區塊「刪掉指路」那句（S3-3） |
+| `skills/code-simplifier/SKILL.md` | 行為 | 「指路句在根目錄 CLAUDE.md」那句（S3-3）；另一處是散文 |
+| `scripts/dd-stop.sh`、`commands/dd-stop.md` | 行為 | 印的「要補的 CLAUDE.md」與指令解析 gate 輸出的那段（S3-3）；寫進 `CLAUDE.local.md` 的聲明不改字（改了 `docs/measurements/2026-11-17-dd-stop/` 的實測就不算它的） |
+| `skills/self-improving-agent/skills/promote/SKILL.md` | 行為 | 目標是 `./CLAUDE.md` 的那幾句補一句（S3-3） |
+| `skills/self-improving-agent/` 其餘（review、status、remember、memory-analyst、reference、README、hooks、plugin.json、`CLAUDE.md`） | 不改 | 只讀不寫；已知限制：`status` 數 `CLAUDE.md` 行數時會數到 stub 的 1 行 |
+| `skills/plan-review/SKILL.md`、`review.workflow.js` | 不改 | 進 subagent prompt 的句子改字會讓既有實測不算；審查者讀到 stub 的 `@AGENTS.md` 那一行就是指路 |
+| `skills/design-brainstorm/SKILL.md`、`skills/verification-gate/SKILL.md` | 不改 | 只讀，或指全域 CLAUDE.md |
+| `agents/code-reviewer.md`、`agents/code-simplifier.md` | 不改 | 官方備份，改了要重做 `agents/LICENSE.txt` 的比對；只讀 |
+| `scripts/check-claude-md.sh`、`scripts/dd-agents-md.sh`、`commands/dd-agents.md` | 不改 | S1、S2 做完 |
+| `scripts/githooks/*`、各層 `CLAUDE.md`、`skills/dd-loop/writing.md`、`lessons.md` | 不改 | S4（本 repo 自己轉換）或散文 |
+| `output-styles/*`、`rules/*`、`skills/security-audit/`、`skills/tech-diagram-gif/`、`skills/gate-guard/` | 不改 | 散文，或指全域 CLAUDE.md |
 
 ### S4 claude-dd 自己轉換
 - S4-1 順序：在乾淨的工作區先跑轉換（它不 commit），再改讀檔名的地方，最後一起 commit（轉換腳本在工作區不乾淨時拒絕；也不拆兩個 commit，中間那一版 CI 會紅）。要改的讀檔名處：`scripts/githooks/claude-md-size.sh` 的 `DOC` 與它印的訊息裡寫死的檔名、`tests/test-gate.sh` ⑯ 區段每一處寫死的檔名（`mk()`、`git rm -q --cached CLAUDE.md` 那行 fixture、`said` 比對字串、情境描述；用 `grep -n 'CLAUDE.md'` 在 ⑯ 區段逐筆看）、`scripts/githooks/CLAUDE.md`、`.github/workflows/ci.yml` 裡讀根目錄 `CLAUDE.md` 內容的 step（數字宣稱四個 `ck`、大小上限）改讀 `AGENTS.md`。轉換：跑 `bash scripts/dd-agents-md.sh --plan`、`--apply`，只帶 `--exclude templates/global/`（全域模板，D3）。使用者決定（2026-12-13）：`docs/measurements/` 底下 17 個實驗子目錄也一起轉，所以要轉的是 31 份、排除 1 份。動手前先 `--plan` 核對三組數字是 31／1／0（以當時 `git ls-files` 為準，對不上先查原因）。實驗子目錄只動記憶檔（rename＋建 stub），其他檔（`run.sh`、`out/`、輸入）一個位元組都不改。驗證：要轉的每份 `cmp` 等於 stub、同目錄 AGENTS.md 等於轉換前的內容（轉換前的內容用 `git show <S4 起點>:<路徑>` 取）；`git diff --quiet <S4 起點> -- templates/global/CLAUDE.md`；`git diff --stat <轉換前> -- docs/measurements` 列出的檔名只有 `CLAUDE.md` 與 `AGENTS.md`；ci.yml 改過的 step 各做一次負面測試（把被查的數字改壞一行要紅）；本機逐 step 跑 lint job、五支測試（含 ubuntu 容器 root 與一般帳號）。commit `chore: claude-dd 的記憶檔改成 AGENTS.md（S4-1）`

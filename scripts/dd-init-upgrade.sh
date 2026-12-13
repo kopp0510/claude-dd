@@ -108,6 +108,7 @@ cat <<'__DD_TEMPLATE_LINES__'
 <!-- dd-loop-version: 8step；dd-loop-rev: 11；供 /dd-init 判斷是否提議升級，勿刪 -->
 <!-- dd-loop-version: 8step；dd-loop-rev: 12；供 /dd-init 判斷是否提議升級，勿刪 -->
 <!-- dd-loop-version: 8step；dd-loop-rev: 13；供 /dd-init 判斷是否提議升級，勿刪 -->
+<!-- dd-loop-version: 8step；dd-loop-rev: 14；供 /dd-init 判斷是否提議升級，勿刪 -->
 <!-- dd-loop-version: 8step；dd-loop-rev: 2；供 /dd-init 判斷是否提議升級，勿刪 -->
 <!-- dd-loop-version: 8step；dd-loop-rev: 3；供 /dd-init 判斷是否提議升級，勿刪 -->
 <!-- dd-loop-version: 8step；dd-loop-rev: 4；供 /dd-init 判斷是否提議升級，勿刪 -->
@@ -173,6 +174,7 @@ set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true }));
 改成自己逐條核對、在回報附證據，理由寫進設計文件「段落與小任務」該段底下（沒有設計文件就寫在回報裡）。
 改成自己逐條核對、在回報附證據，理由寫進設計文件「段落與小任務」該段底下（沒有設計文件就寫在回報裡）；有 `docs/reviews/` 時另建 `docs/reviews/S<段落>-SKIP.md`（見下方報告落地那條）。
 改用 `browser_evaluate` 直接操作 DOM；填欄位要用 native value setter 再 dispatch
+根目錄 CLAUDE.md 只有一行 `@AGENTS.md` 的專案，記憶檔是各目錄的 `AGENTS.md`：下文寫 CLAUDE.md 的地方都指同目錄的 `AGENTS.md`，
 段落開始前先記起點：`~/.claude/scripts/check-claude-md.sh --start-segment`（要印出「段落起點：…」才算記好；
 段落開始前先記起點：`~/.claude/scripts/check-claude-md.sh --start-segment`，印出「段落起點：…」才算記好。
 段落開始前先記起點：`~/.claude/scripts/check-claude-md.sh --start-segment`，印出「段落起點：…」才算記好；被擋下時照它印的做，不要繞過。
@@ -190,6 +192,7 @@ set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true }));
 跳過時 commit 訊息加 trailer `SKIP-REVIEW: <段落> <理由>`**。步驟 4 是 8 步裡最容易**靜默**
 跳過時建 `docs/reviews/S<段落>-SKIP.md` 寫明理由（gate 認的是這個檔，只加 trailer 開下一段時照樣被擋），commit 訊息加 trailer `SKIP-REVIEW: <段落> <理由>`**。步驟 4 是 8 步裡最容易**靜默**
 跳過時建 `docs/reviews/S<段落>-SKIP.md` 寫明理由（有 `docs/reviews/` 時 `--start-segment` 要範圍裡新增一份 `S<數字>…md`，只加 trailer 開下一段時會被擋），commit 訊息加 trailer `SKIP-REVIEW: <段落> <理由>`**。步驟 4 是 8 步裡最容易**靜默**
+那一行的 CLAUDE.md 不要改、不要刪；步驟 7、8 怎麼做照 `dd-loop`。
 那是迴圈唯一固化教訓的格子,剪斷這條回授線不會報錯。**
 驗證不過 → 修完重跑步驟 5，不可帶著紅燈進步驟 6。
 （exit 非 0 或輸出是空的 = 範圍沒算出來，不是範圍為空）。忘了記下一段的起點時，範圍會連上一段一起算——只會多審，不會漏。

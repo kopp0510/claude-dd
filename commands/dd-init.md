@@ -1,11 +1,11 @@
 ---
-description: 初始化專案的 8 步開發迴圈 — 蓋章專案 CLAUDE.md、掛 pre-commit gate、建截圖目錄、確認 plugin 依賴
+description: 初始化專案的 8 步開發迴圈 — 蓋章專案記憶檔（AGENTS.md 或 CLAUDE.md）、掛 pre-commit gate、建截圖目錄、確認 plugin 依賴
 ---
 
 # DD 初始化 — 8 步開發迴圈
 
-初始化專案的開發慣例：蓋章「8 步開發迴圈」到專案 CLAUDE.md、建立截圖目錄、
-確認巢狀 CLAUDE.md 維護依賴。支援**新專案**（空目錄）和**現有專案**（已有程式碼）。
+初始化專案的開發慣例：蓋章「8 步開發迴圈」到專案的記憶檔（新專案是 `AGENTS.md` 加一份只寫 `@AGENTS.md` 的 `CLAUDE.md`；既有專案照它現在用的那一個）、建立截圖目錄、
+確認巢狀記憶檔的維護依賴。支援**新專案**（空目錄）和**現有專案**（已有程式碼）。
 
 ---
 
@@ -24,10 +24,28 @@ description: 初始化專案的 8 步開發迴圈 — 蓋章專案 CLAUDE.md、�
    - 純 CLI / 函式庫 → 驗證退化為「跑真實指令 / 消費端範例」
    - 根目錄或第一層子目錄的 `package.json`，其 `dependencies` 或 `devDependencies` 有 `react`；新專案則是使用者回答用 React → React 專案（Phase 1 要加 React 那段）
 
-3. **檢查 CLAUDE.md 是否存在**（判斷之前先照下面「寫檔前：先看目標是不是 symlink」那節檢查 `CLAUDE.md`；
-   懸空的 symlink 也要問、不能當成不存在；使用者答「不要」就跳過 Phase 1，答「要」就拿連結目標判斷存不存在）：
-   - 存在 → 補充模式（加在哪、要不要升級，照 Phase 1 的判斷）
-   - 不存在 → 建立模式（現有專案先用 **Agent** 工具派（subagent_type: `Explore`）分析技術棧與目錄結構，新專案用 **AskUserQuestion** 問專案類型/技術棧/名稱）
+3. **決定蓋章檔**（下文的 `<蓋章檔>`：8 步迴圈蓋在專案根目錄的哪一個檔）。判斷之前先照下面「寫檔前：先看目標是不是 symlink」那節檢查 `CLAUDE.md`；
+   懸空的 symlink 也要問、不能當成不存在；使用者答「不要」就跳過 Phase 1，答「要」就拿連結目標判斷存不存在，`<蓋章檔>` 是 `CLAUDE.md`、不往下看。
+   `CLAUDE.md` 不是 symlink 時依序看，用第一個符合的：
+   1. 在 git repo 裡而且 `git config --local --get dd.docfile` 有印出東西（專案自己指定了記憶檔名）→ `<蓋章檔>` 是 `CLAUDE.md`，照舊：存在就補充模式，不存在就建立模式；不建 `AGENTS.md`
+   2. `CLAUDE.md` 是 stub（去掉空白行後只有一行 `@AGENTS.md`；用下面那條指令判，不要用看的）→ 已經轉成 AGENTS.md 的專案：`<蓋章檔>` 是 `AGENTS.md`，補充模式，`CLAUDE.md` 那一行不動。
+      `AGENTS.md` 不存在 → 告知使用者「CLAUDE.md 指向的 AGENTS.md 不在」，跳過 Phase 1
+   3. `CLAUDE.md` 存在、不是 stub → 還沒轉換的專案：`<蓋章檔>` 是 `CLAUDE.md`，補充模式；Phase 6 多講一句可以用 `/dd-agents` 轉成 AGENTS.md
+   4. `CLAUDE.md` 不存在、`AGENTS.md` 存在 → `<蓋章檔>` 是 `AGENTS.md`，補充模式；Phase 1 另外建 stub
+   5. 兩個都不存在 → 建立模式：`<蓋章檔>` 是 `AGENTS.md`；Phase 1 另外建 stub
+
+   **stub** 是一份內容只有一行 `@AGENTS.md` 的 `CLAUDE.md`：Claude Code 靠它把同目錄的 `AGENTS.md` 載入，gate 靠根目錄那一份認出這個專案的記憶檔是 `AGENTS.md`。判法：
+
+   ```bash
+   [ "$(grep -c '[^[:space:]]' CLAUDE.md)" = 1 ] && grep -qxE '[[:space:]]*@AGENTS\.md[[:space:]]*' CLAUDE.md && echo 是 stub || echo 不是 stub
+   ```
+
+   **舊版 gate 的例外**（第 4、5 條才看）：`~/.claude/scripts/check-claude-md.sh` 存在、而 `grep -q -- '--docfile' ~/.claude/scripts/check-claude-md.sh` 找不到 → 部署的 gate 不認 AGENTS.md
+   （它會要求改碼的目錄同批更新 `CLAUDE.md`，而那會是只有一行的 stub）。這時第 4、5 條都改成照舊：`<蓋章檔>` 是 `CLAUDE.md`、建立模式、不建 stub，
+   並告知使用者：到 claude-dd repo 跑 `git pull && ./install-dd-pipeline.sh --force` 更新之後，可以用 `/dd-agents` 轉成 AGENTS.md。gate 不存在時不算舊版，照第 4、5 條。
+
+   建立模式：現有專案先用 **Agent** 工具派（subagent_type: `Explore`）分析技術棧與目錄結構，新專案用 **AskUserQuestion** 問專案類型/技術棧/名稱。
+   補充模式：加在哪、要不要升級，照 Phase 1 的判斷。
 
 ### 寫檔前：先看目標是不是 symlink
 
@@ -43,7 +61,9 @@ description: 初始化專案的 8 步開發迴圈 — 蓋章專案 CLAUDE.md、�
 要檢查的路徑：
 
 - Phase 1：`CLAUDE.md`，建立、補充、各種升級都算，在 Phase 0 第 3 步判斷模式之前檢查。
-  升級的輸出檔 `CLAUDE.md.dd-upgrade` 由「用升級腳本升級」第 6 步在跑 `--apply` 之前先看（新版升級腳本自己也會擋：已經存在就 exit 6；舊版不會）；
+  `<蓋章檔>` 是 `AGENTS.md` 時，`AGENTS.md` 也要檢查（Phase 0 第 3 步決定之後、Phase 1 寫之前）：這一節講 `CLAUDE.md` 的後果與處置，換成 `AGENTS.md` 來讀；
+  使用者答「不要」就跳過 Phase 1，stub 也不建。
+  升級的輸出檔 `<蓋章檔>.dd-upgrade` 由「用升級腳本升級」第 6 步在跑 `--apply` 之前先看（新版升級腳本自己也會擋：已經存在就 exit 6；舊版不會）；
   第 8 步的備份檔名帶秒級時間戳，不用檢查
 - Phase 2：`.screenshots`、`.gitignore`
 - Phase 3：husky v9 換成的 `.husky/pre-commit`；git 舊於 2.31 時的掛載點（見 Phase 3 第 2 步）。其他掛載點由 Phase 3 第 2 步檢查：
@@ -75,13 +95,16 @@ Write、Edit 遇到 symlink（含懸空的）會拒絕，並建議改寫連結�
 不要照那個建議改寫目標，也不要改用 Bash（`cat >`、`sed -i`、heredoc）繞過 —— 這個拒絕不是防護：直接拿連結目標的路徑呼叫 Write、Edit，
 或用 Bash 寫，都不會被擋
 
-### Phase 1: 蓋章開發迴圈到專案 CLAUDE.md
+### Phase 1: 蓋章開發迴圈到 `<蓋章檔>`
 
-- **建立模式**：用 **Write** 寫入下方區塊
-- **補充模式**（CLAUDE.md 已存在），依序判斷（先看標記、再看標題 —— 帶標記的區塊掛在別的標題底下也認得出來；沒有標記又不在 `## 開發流程` 底下的手寫流程認不出來）：
-  - 含 `dd-loop-version: 8step` 且含 `dd-loop-rev: 13` → 已是現行版，跳過並告知
-  - 含 `8step`、rev 號碼比 13 大 → 專案是被較新的 `/dd-init` 蓋的章，這台機器部署的是舊版：不動，提示到 claude-dd repo 跑 `git pull && ./install-dd-pipeline.sh --force`
-  - 有 `8step` 但 rev 比 13 舊（沒有 rev 標記，或 rev 是更早的號碼）→ 舊版/手寫版，用升級腳本換新（見下方「用升級腳本升級」）。
+`<蓋章檔>` 是 Phase 0 第 3 步決定的那一個（`AGENTS.md` 或 `CLAUDE.md`）。這一個 Phase 讀的、改的、判標記的都是它；
+`<蓋章檔>` 是 `AGENTS.md` 時不要往 `CLAUDE.md` 寫任何東西，只有 Phase 0 第 3 步的第 4、5 條要用 **Write** 新建那一行的 stub（內容就是一行 `@AGENTS.md`，結尾換行）。
+
+- **建立模式**：用 **Write** 把下方區塊寫進 `<蓋章檔>`
+- **補充模式**（`<蓋章檔>` 已存在），依序判斷（先看標記、再看標題 —— 帶標記的區塊掛在別的標題底下也認得出來；沒有標記又不在 `## 開發流程` 底下的手寫流程認不出來）：
+  - 含 `dd-loop-version: 8step` 且含 `dd-loop-rev: 14` → 已是現行版，跳過並告知
+  - 含 `8step`、rev 號碼比 14 大 → 專案是被較新的 `/dd-init` 蓋的章，這台機器部署的是舊版：不動，提示到 claude-dd repo 跑 `git pull && ./install-dd-pipeline.sh --force`
+  - 有 `8step` 但 rev 比 14 舊（沒有 rev 標記，或 rev 是更早的號碼）→ 舊版/手寫版，用升級腳本換新（見下方「用升級腳本升級」）。
     列出與現行版的差異，從專案的 rev 那一條起、往後每一條都列：
     - 8step 沒有 rev 缺「段落起點」，步驟 3、4、8 只看最後一個 commit
     - rev 1–2 的步驟 8 算範圍用 `status --porcelain` 加 `awk '{print $NF}'`，含空白的目錄名會被切斷、少列一份卻照樣 exit 0，而且「忘了記起點只會多審」那句沒有但書
@@ -94,25 +117,26 @@ Write、Edit 遇到 symlink（含懸空的）會拒絕，並建議改寫連結�
     - rev 10 的步驟 4 由裁決者派審查者，缺「主對話直接平行派審查者、先派工再讀」與「diff 檔用 Read 每次 300 行讀到最後一行」
     - rev 11 的步驟 4 跳過時只寫加 trailer，沒寫要建 `docs/reviews/S<段落>-SKIP.md`，照做的人開下一段時會被 gate 擋下
     - rev 12 把起點、步驟 4、步驟 8 的做法細則整段寫在區塊裡（約 96 行），rev 13 改成指向 `dd-loop` skill、區塊只留 8 步與關卡，React 那段改成偵測到 React 才加
+    - rev 13 沒有「根目錄 CLAUDE.md 只有一行 `@AGENTS.md` 的專案…」那一段：已經轉成 AGENTS.md 的專案照區塊的字面做，步驟 7 會把內容寫進那一行的 `CLAUDE.md`
   - 含 `6step` / `7step` 標記（6step 缺步驟 7、8；7step 缺步驟 8），或沒有標記但有 `## 開發流程` 區塊（手寫版、或缺 code-review 步驟）→
     列出與現行版的差異，**AskUserQuestion 詢問是否升級**。同意 → 升級為現行版但**保留在地內容**
     （專案特有註記、具體驗證指令、額外規則行），補上版本標記；拒絕 → 保留原樣。這幾種的步驟編號與現行版不同或沒有標記，不走升級腳本
   - 沒有標記也沒有 `## 開發流程` → 用 **Edit** 在末尾加入
 
-**用升級腳本升級**（上面「有 `8step` 的舊版」那條；只碰專案根目錄 CLAUDE.md，巢狀的 CLAUDE.md 不動）：
+**用升級腳本升級**（上面「有 `8step` 的舊版」那條；只碰專案根目錄的 `<蓋章檔>`，巢狀的記憶檔不動。下面指令裡的 `<蓋章檔>` 換成實際檔名再跑）：
 
 1. `~/.claude/scripts/dd-init-upgrade.sh` 不存在 → 提示到 claude-dd repo 跑 `./install-dd-pipeline.sh --force`，這次不升級
-2. 跑 `~/.claude/scripts/dd-init-upgrade.sh --plan CLAUDE.md`。exit 非 0（1 是用法錯或讀不到範本，2–5 見腳本檔頭）→ 不升級，把它印的原因照實告訴使用者
-3. 跑 `git status --porcelain -- CLAUDE.md`，記下有沒有還沒 commit 的修改
+2. 跑 `~/.claude/scripts/dd-init-upgrade.sh --plan <蓋章檔>`。exit 非 0（1 是用法錯或讀不到範本，2–5 見腳本檔頭）→ 不升級，把它印的原因照實告訴使用者
+3. 跑 `git status --porcelain -- <蓋章檔>`，記下有沒有還沒 commit 的修改
 4. 把 `--plan` 的輸出**整份**原樣列給使用者（每一節都列，含「疑似改寫過的步驟行」「保留的圍欄裡有部分行在清單中」），連同上面那串差異，
    用 **AskUserQuestion** 詢問是否升級。第 3 步有還沒 commit 的修改，就在問題裡說明：它們會跟著留在檔裡，Phase 5 的 commit 會一起送進去
 5. 如果使用者拒絕，保留原樣，結束 Phase 1
-6. 同意 → 先看輸出檔在不在：`{ [ -e CLAUDE.md.dd-upgrade ] || [ -L CLAUDE.md.dd-upgrade ]; } && echo 已經存在 || echo 不存在`。
-   已經存在（上次升級沒做完留下的，或不是你建的 symlink）→ 不升級：跑 `ls -ld CLAUDE.md.dd-upgrade` 給使用者看它是什麼，問要不要刪掉重跑，不要自己刪。
+6. 同意 → 先看輸出檔在不在：`{ [ -e <蓋章檔>.dd-upgrade ] || [ -L <蓋章檔>.dd-upgrade ]; } && echo 已經存在 || echo 不存在`。
+   已經存在（上次升級沒做完留下的，或不是你建的 symlink）→ 不升級：跑 `ls -ld <蓋章檔>.dd-upgrade` 給使用者看它是什麼，問要不要刪掉重跑，不要自己刪。
    這一步不能省：舊版升級腳本不會自己擋（用 `--commands-only` 更新的人手上可能是舊版腳本）。
-   不存在 → 跑 `~/.claude/scripts/dd-init-upgrade.sh --apply CLAUDE.md CLAUDE.md.dd-upgrade`（輸出放專案根目錄、固定檔名：Bash 每次呼叫不保留變數，第 7、8 步才找得到它）。
+   不存在 → 跑 `~/.claude/scripts/dd-init-upgrade.sh --apply <蓋章檔> <蓋章檔>.dd-upgrade`（輸出放專案根目錄、固定檔名：Bash 每次呼叫不保留變數，第 7、8 步才找得到它）。
    exit 非 0 → 不升級，把它印的原因照實告訴使用者；exit 6 一樣是輸出檔已經存在，照上面處理
-7. 在 `CLAUDE.md.dd-upgrade` 裡：
+7. 在 `<蓋章檔>.dd-upgrade` 裡：
    1. 照 Phase 0 結果處理步驟 5 的兩行 `<依偵測結果填入…>`：該填的填成具體指令；不適用的那行刪掉（沒有前端時，playwright 那行連同底下的截圖子項一起刪）；
       `--plan` 的「步驟 5 既有的驗證指令行」已經有同一類指令的，刪掉那一行佔位（那一節也可能列到被改寫過的步驟行，不是驗證指令的不算）；
       純 CLI／函式庫專案：curl 那行換成「跑真實指令 / 消費端範例」的具體指令，playwright 那行連同截圖子項刪掉
@@ -120,20 +144,24 @@ Write、Edit 遇到 symlink（含懸空的）會拒絕，並建議改寫連結�
       先問使用者留哪份（只留新的就把舊圍欄刪掉，只留舊的就不補），不要兩份並存
    3. `--plan` 列了「疑似改寫過的步驟行」：檔裡會有兩行同號步驟（新的與專案改寫過的），列了「區塊外還有範本行」：會有兩份同名小節。
       每一處都問使用者留哪份（或合併），照答案改完，確認區塊內（`dd-loop-version` 標記到 `CLAUDE.md 維護` 標題之間）1–8 每號剛好一行才往下走：
-      `awk '/dd-loop-version/ {f=1} f && /^#+ CLAUDE\.md 維護/ {exit} f && /^[0-9]+\. / {printf "%d: ", NR; print}' CLAUDE.md.dd-upgrade`。
+      `awk '/dd-loop-version/ {f=1} f && /^#+ CLAUDE\.md 維護/ {exit} f && /^[0-9]+\. / {printf "%d: ", NR; print}' <蓋章檔>.dd-upgrade`。
       只看區塊內：專案在區塊外自己的編號清單（安裝步驟之類）不算重號，不要動它
-8. 取代之前先備份：`cp CLAUDE.md "CLAUDE.md.bak-$(date +%Y%m%d%H%M%S)"`，再 `mv CLAUDE.md.dd-upgrade CLAUDE.md`。
+8. 取代之前先備份：`cp <蓋章檔> "<蓋章檔>.bak-$(date +%Y%m%d%H%M%S)"`，再 `mv <蓋章檔>.dd-upgrade <蓋章檔>`。
    把備份路徑告訴使用者，並說明備份檔沒有進版控、確認沒問題後自己刪；Phase 5 不要 add 它
 
-**依 Phase 0 偵測結果填入具體驗證指令**，不留模板變數：
+**依 Phase 0 偵測結果填入具體驗證指令**，不留模板變數（建立、末尾加入、升級都一樣：寫進去的是下面整個區塊，含 `## CLAUDE.md 維護` 那一節；
+步驟 5 那兩行 `<依偵測結果填入…>` 該填的填成具體指令、不適用的刪掉，純 CLI／函式庫專案照「用升級腳本升級」第 7 步第 1 點最後一句）：
 
 ```markdown
 ## 開發流程（每個功能段落依序走）
-<!-- dd-loop-version: 8step；dd-loop-rev: 13；供 /dd-init 判斷是否提議升級，勿刪 -->
+<!-- dd-loop-version: 8step；dd-loop-rev: 14；供 /dd-init 判斷是否提議升級，勿刪 -->
 
 各步的做法細則（段落起點與 `<起點>` 怎麼算、步驟 4 怎麼派工與報告落地、步驟 8 怎麼算範圍）在 `dd-loop` skill：
 **段落開始時、以及步驟 3、4、8 開始前，先呼叫 Skill `dd-loop`**，每次都叫。叫不到時（沒裝 claude-dd，或裝的是還沒有這個 skill 的舊版），
 細則見 claude-dd repo（https://github.com/kopp0510/claude-dd）的 `skills/dd-loop/SKILL.md`。
+
+根目錄 CLAUDE.md 只有一行 `@AGENTS.md` 的專案，記憶檔是各目錄的 `AGENTS.md`：下文寫 CLAUDE.md 的地方都指同目錄的 `AGENTS.md`，
+那一行的 CLAUDE.md 不要改、不要刪；步驟 7、8 怎麼做照 `dd-loop`。
 
 段落開始前先記起點：`~/.claude/scripts/check-claude-md.sh --start-segment`，印出「段落起點：…」才算記好；被擋下時照它印的做，不要繞過。
 下文的 `<起點>`：有 `task-planner` 進度表時以**表上這段 commits 欄的起點**為準（只取 `..` 前面那段）；沒有進度表時是
@@ -203,13 +231,15 @@ gate 腳本不在時只警告、不擋，而且警告要講清楚沒做到什麼
 或解除安裝之後都不該被卡住：
 
 ```sh
-if [ -x "$HOME/.claude/scripts/check-claude-md.sh" ]; then "$HOME/.claude/scripts/check-claude-md.sh" || exit 1; else echo "⚠️ CLAUDE.md gate 沒執行：找不到 ~/.claude/scripts/check-claude-md.sh，這次 commit 沒檢查改到程式碼的目錄有沒有同批更新 CLAUDE.md（沒裝 claude-dd 的協作者可忽略；要恢復檢查請重新安裝 claude-dd）" >&2; fi
+if [ -x "$HOME/.claude/scripts/check-claude-md.sh" ]; then "$HOME/.claude/scripts/check-claude-md.sh" || exit 1; else echo "⚠️ 記憶檔 gate 沒執行：找不到 ~/.claude/scripts/check-claude-md.sh，這次 commit 沒檢查改到程式碼的目錄有沒有同批更新記憶檔（CLAUDE.md 或 AGENTS.md；沒裝 claude-dd 的協作者可忽略；要恢復檢查請重新安裝 claude-dd）" >&2; fi
 ```
 
 1. 檢查 `~/.claude/scripts/check-claude-md.sh` 存在（不存在 → 提示到 claude-dd repo 跑 `./install-dd-pipeline.sh --force`，跳過本 Phase）；
    存在但 `grep -q -- '--start-segment' ~/.claude/scripts/check-claude-md.sh` 找不到 → 是舊版 gate
    （不認得段落起點參數：沒有 staged 時什麼都不印，有 staged 程式碼時照常擋 commit），
-   提示到 claude-dd repo 跑 `git pull && ./install-dd-pipeline.sh --force` 更新，掛載照常進行
+   提示到 claude-dd repo 跑 `git pull && ./install-dd-pipeline.sh --force` 更新，掛載照常進行。
+   `<蓋章檔>` 是 `AGENTS.md` 而 `grep -q -- '--docfile' ~/.claude/scripts/check-claude-md.sh` 找不到 → 也是舊版 gate：它不認 AGENTS.md，
+   會要求改碼的目錄同批更新那一行的 `CLAUDE.md`。同樣提示更新，掛載照常進行，第 5 步講清楚「更新之前 gate 檢查的是 CLAUDE.md」
 2. 找掛載點：`git rev-parse --path-format=absolute --git-path hooks/pre-commit`（git 2.31 起；在子目錄跑也回絕對路徑，
    有設 `core.hooksPath` 時回該目錄下的 `pre-commit`；它會解析 symlink，下面「不在 repo 裡」那條靠的就是這點）。
    印出來的要剛好一行、以 `/` 開頭；不是的話是 git 舊於 2.31（2026-11-14 git 2.30.6 實測：先印 `--path-format=absolute` 這個字串、
@@ -243,8 +273,8 @@ if [ -x "$HOME/.claude/scripts/check-claude-md.sh" ]; then "$HOME/.claude/script
        - repo: local
          hooks:
            - id: claude-md-gate
-             name: CLAUDE.md gate (claude-dd)
-             entry: sh -c 'if [ -x "$HOME/.claude/scripts/check-claude-md.sh" ]; then exec "$HOME/.claude/scripts/check-claude-md.sh"; fi; echo "⚠️ CLAUDE.md gate 沒執行：找不到 ~/.claude/scripts/check-claude-md.sh，這次 commit 沒檢查改到程式碼的目錄有沒有同批更新 CLAUDE.md（沒裝 claude-dd 的協作者可忽略；要恢復檢查請重新安裝 claude-dd）" >&2'
+             name: CLAUDE.md / AGENTS.md gate (claude-dd)
+             entry: sh -c 'if [ -x "$HOME/.claude/scripts/check-claude-md.sh" ]; then exec "$HOME/.claude/scripts/check-claude-md.sh"; fi; echo "⚠️ 記憶檔 gate 沒執行：找不到 ~/.claude/scripts/check-claude-md.sh，這次 commit 沒檢查改到程式碼的目錄有沒有同批更新記憶檔（CLAUDE.md 或 AGENTS.md；沒裝 claude-dd 的協作者可忽略；要恢復檢查請重新安裝 claude-dd）" >&2'
              language: system
              always_run: true
              pass_filenames: false
@@ -260,12 +290,12 @@ if [ -x "$HOME/.claude/scripts/check-claude-md.sh" ]; then "$HOME/.claude/script
      pre-commit:
        commands:
          claude-md-gate:
-           run: if [ -x "$HOME/.claude/scripts/check-claude-md.sh" ]; then "$HOME/.claude/scripts/check-claude-md.sh" || exit 1; else echo "⚠️ CLAUDE.md gate 沒執行：找不到 ~/.claude/scripts/check-claude-md.sh，這次 commit 沒檢查改到程式碼的目錄有沒有同批更新 CLAUDE.md（沒裝 claude-dd 的協作者可忽略；要恢復檢查請重新安裝 claude-dd）" >&2; fi
+           run: if [ -x "$HOME/.claude/scripts/check-claude-md.sh" ]; then "$HOME/.claude/scripts/check-claude-md.sh" || exit 1; else echo "⚠️ 記憶檔 gate 沒執行：找不到 ~/.claude/scripts/check-claude-md.sh，這次 commit 沒檢查改到程式碼的目錄有沒有同批更新記憶檔（CLAUDE.md 或 AGENTS.md；沒裝 claude-dd 的協作者可忽略；要恢復檢查請重新安裝 claude-dd）" >&2; fi
      ```
 
    - **其他工具產生的檔**（檔案裡有 `DO NOT EDIT`、`generated by` 之類字樣）→ 不改，問使用者 hook 是哪個工具管的、
      要不要自己把 gate 加進那個工具的設定；使用者不裝就跳過第 4 步，第 5 步改講「這個 repo 沒裝 gate」
-   - 不存在 → 用 **Write** 建立，內容是 `#!/bin/sh`、一行註解 `# CLAUDE.md gate — 由 /dd-init 安裝；規則：改碼目錄需有 CLAUDE.md 且同批更新`、gate 那行
+   - 不存在 → 用 **Write** 建立，內容是 `#!/bin/sh`、一行註解 `# 記憶檔 gate — 由 /dd-init 安裝；規則：改碼目錄需有記憶檔（CLAUDE.md；已轉換的專案是 AGENTS.md）且同批更新`、gate 那行
    - 已存在且未含 `check-claude-md.sh` → 先看直譯器：shebang 是 `sh`／`bash`／`dash`／`zsh`／`ksh`，或沒有 shebang，
      才用 **Edit** 插入；其他（例如 `python3`）不要插 —— 插進去會讓每次 commit 都語法錯誤。改問使用者要怎麼處理
      （這個 repo 先不裝；或他在自己的 hook 裡呼叫 `~/.claude/scripts/check-claude-md.sh`、非 0 就讓 hook 失敗），
@@ -287,19 +317,22 @@ if [ -x "$HOME/.claude/scripts/check-claude-md.sh" ]; then "$HOME/.claude/script
    建立分支用 **Write** 產出的檔案是 644，插入分支若接手的是一個沒有執行位元的既有 hook
    （手動複製 `.git/`、解壓縮，或 `core.hooksPath` 那份被以 mode 100644 commit 進版控後 clone 出來），
    結果都是 **gate 等於沒裝**，而 git 只會印一行 `hint: The '.git/hooks/pre-commit' hook was ignored`，很容易漏看
-5. 告知使用者 gate 行為：缺 CLAUDE.md 或改碼未同步更新 → commit 被擋；
+5. 告知使用者 gate 行為（下面的「記憶檔」講成這個專案實際的檔名：`<蓋章檔>` 是 `AGENTS.md` 就講 `AGENTS.md`，否則講 `CLAUDE.md`；
+   專案設了 `dd.docfile` 就講那個檔名）：改碼的目錄缺記憶檔或沒同批更新 → commit 被擋；
    檢查點 commit（迴圈步驟 2）可用 `SKIP_DOC_CHECK=1 git commit`，最終 commit（步驟 6）必須全過；
-   SKIP 過的目錄會記帳，之後第一個正常 commit（就算沒改程式碼）一樣要補上它們的 CLAUDE.md。另外：
+   SKIP 過的目錄會記帳，之後第一個正常 commit（就算沒改程式碼）一樣要補上它們的記憶檔。另外：
+   - `<蓋章檔>` 是 `AGENTS.md`：多講兩件事 —— 每個放 `AGENTS.md` 的目錄都要有一份只寫 `@AGENTS.md` 的 `CLAUDE.md`（少了它 Claude Code 不載入那一層，gate 也會擋）；
+     那一行的 `CLAUDE.md` 不要改、不要刪
    - 走了 pre-commit 套件或 lefthook 那條：先講清楚 gate **還沒生效**，要等他把設定加進去並 commit
      （pre-commit 那條若 legacy 裡還有舊的 gate 呼叫，講清楚它目前還在擋、加好設定後要刪）
    - 使用者選擇不裝（非 shell 的 hook、其他工具產生的檔、掛載點在 repo 外或共用的 hooksPath 目錄、「寫檔前」那節答「不要」）：不要講上面那段「commit 會被擋」，
-     改講這個 repo **沒裝 gate**，commit 不會檢查 CLAUDE.md，之後想裝再重跑 `/dd-init`
+     改講這個 repo **沒裝 gate**，commit 不會檢查記憶檔，之後想裝再重跑 `/dd-init`
    - 刪掉或搬動了舊版的 gate 呼叫：講清楚**之前的 gate 其實沒在擋**（接在死碼位置）
-   - 在 monorepo 的子目錄執行：講清楚 gate 管的是**整個 repo**，改到其他套件的程式碼一樣要有 CLAUDE.md
+   - 在 monorepo 的子目錄執行：講清楚 gate 管的是**整個 repo**，改到其他套件的程式碼一樣要有記憶檔
    - 改到的檔會進版控（`core.hooksPath` 目錄、`.husky/pre-commit`、或掛載點是 symlink、實際改的是連結目標）：
      提醒他 commit 這份改動。這條是改完之後的提醒，不是不問的理由：連結指到 repo 外時，第 2 步或「寫檔前」那節要先問過、使用者答「要」才會走到這裡
 
-### Phase 4: 檢查巢狀 CLAUDE.md 依賴
+### Phase 4: 檢查巢狀記憶檔的依賴
 
 1. 檢查 `claude-md-management` plugin 是否已啟用。`~/.claude/settings.json` 不存在 → 算未啟用（照下面 `none` 那條）；存在就跑這一條
    （不要用 grep 比對字串，也不要自己寫 `jq -r` 看印出來的字：字串 `"true"` 與布林 `true` 印出來一樣，空檔則什麼都不印、也不報錯）：
@@ -322,12 +355,15 @@ if [ -x "$HOME/.claude/scripts/check-claude-md.sh" ]; then "$HOME/.claude/script
    - `unparseable`、指令失敗、或什麼都沒印（檔案壞了、是空的、頂層不是物件、不只一個 JSON 值）→ 照實說「無從判定」，不要當成已啟用或未啟用，也不提示安裝
    - 這裡只讀 `~/.claude/settings.json` 一個檔，其他設定檔沒查：提示時講「`~/.claude/settings.json` 裡沒有啟用」，不要講成確定沒裝
    - 不要提示「跑 `./install-dd-pipeline.sh` 就會裝」：安裝腳本不下載 plugin 的檔案
-2. 現有專案且尚無巢狀 CLAUDE.md → 提示：可對主要目錄（如 `backend/`、`frontend/`）
-   逐步補 CLAUDE.md，不強制一次補齊
+2. 現有專案且尚無巢狀的記憶檔 → 提示：可對主要目錄（如 `backend/`、`frontend/`）逐步補，不強制一次補齊。
+   `<蓋章檔>` 是 `CLAUDE.md` 時補的是 `CLAUDE.md`；是 `AGENTS.md` 時補的是 `AGENTS.md`，同目錄再放一份只寫 `@AGENTS.md` 的 `CLAUDE.md`
 
 ### Phase 5: Git commit
 
-在 git repo 中時（「寫檔前：先看目標是不是 symlink」那節答過「要」或「不要」的，先照那節換掉或拿掉下面區塊裡的路徑）：
+在 git repo 中時（「寫檔前：先看目標是不是 symlink」那節答過「要」或「不要」的，先照那節換掉或拿掉下面區塊裡的路徑）。
+`<蓋章檔>` 是 `AGENTS.md` 時，下面區塊裡每一處 `CLAUDE.md` 都換成 `AGENTS.md CLAUDE.md`，兩個都帶、不是把檔名換掉：
+內容在 `AGENTS.md`，那一行的 `CLAUDE.md` 可能是這次新建的（少帶它，新建的 stub 會留在 untracked，別人 clone 下來就載入不到 AGENTS.md）；它沒變時多帶也沒有影響。
+下面的說明寫 `CLAUDE.md` 的地方也照這樣讀：
 
 ```bash
 git add CLAUDE.md
@@ -371,18 +407,21 @@ fi
 ✅ 初始化完成！
 
 已設定：
-├── CLAUDE.md — 8 步開發迴圈（驗證方式：<偵測結果>）
+├── <蓋章檔> — 8 步開發迴圈（驗證方式：<偵測結果>）
 ├── .screenshots/ + .gitignore（有前端時）
-├── pre-commit gate — 改碼目錄缺 CLAUDE.md 或未同步更新會擋 commit
+├── pre-commit gate — 改碼目錄缺記憶檔（<蓋章檔> 那個檔名）或未同步更新會擋 commit
 │   （用 pre-commit 套件管理 hook 的專案：要把 Phase 3 給的設定加進 .pre-commit-config.yaml 才生效）
 └── claude-md-management plugin 檢查
 
 📌 開始開發：
 實作+測試 → commit → code-simplifier → code-review → 再測(curl/playwright) → commit
   → 沉澱本輪所學 → 評分&修正
-每個功能段落走一圈。gate 把關的是「改碼的那一層有沒有 CLAUDE.md、有沒有同批更新」；
+每個功能段落走一圈。gate 把關的是「改碼的那一層有沒有記憶檔、有沒有同批更新」；
 逐層往上堆疊更新是 §3.9 的工作流規則，gate 不檢查，上層過期不會有任何訊號。
 ```
+
+`<蓋章檔>` 是 `AGENTS.md` 而且這次新建了 stub 時，「已設定」多列一行 `CLAUDE.md — 只有一行 @AGENTS.md（Claude Code 靠它載入 AGENTS.md，不要改、不要刪）`。
+`<蓋章檔>` 是 `CLAUDE.md`、專案沒設 `dd.docfile`、也不是 symlink 時，結尾多講一句：想把記憶檔改成 AGENTS.md 可以跑 `/dd-agents`（舊版 gate 的例外那種情況，先更新再跑）。
 
 「已設定」只列實際做了的：「寫檔前」那節答「不要」跳過的、Phase 3 使用者選擇不裝的，那一行改寫成沒設定與原因
 （例如 `CLAUDE.md — 沒蓋章：它是指到專案外的 symlink`），不要照抄成已設定。
@@ -393,8 +432,8 @@ fi
 
 | 工具 | 用途 |
 |------|------|
-| **Glob** | 偵測專案類型與 CLAUDE.md 存在性 |
+| **Glob** | 偵測專案類型與記憶檔存在性 |
 | **Agent** (Explore) | 現有專案的技術棧與結構分析 |
 | **AskUserQuestion** | 新專案的類型/技術棧詢問 |
-| **Read / Write / Edit** | 讀寫 CLAUDE.md、.gitignore |
+| **Read / Write / Edit** | 讀寫 `<蓋章檔>`、stub、.gitignore |
 | **Bash** | 建目錄、git commit、plugin 檢查 |
