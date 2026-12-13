@@ -28,7 +28,7 @@
 | S1 | 觸發測試改成多發 | DONE | — | 那一節舊句 grep 回 0、新句在、整節前後不矛盾 | 400c41a..c722411 |
 | S2 | 全域模板四條短規則 | DONE | — | `tests/test-install.sh` exit 0；沙盒 HOME 的 CLAUDE.md 含四條新句 | 4f30e97..d0a2913 |
 | S3 | code-reviewer 加放低標準檢查 | DONE | S2 | `agents/LICENSE.txt` 的行數與比對指令輸出一致；沙盒安裝後 agent 檔含新項目 | a300f57..c1aae99 |
-| S4 | API 冪等、資料庫改結構、可觀測性 | IN_PROGRESS | — | `tests/test-install.sh` exit 0；沙盒 `~/.claude/rules/` 與 repo 相同；行為驗收 `check.sh` exit 0 | 548bcea.. |
+| S4 | API 冪等、資料庫改結構、可觀測性 | DONE | — | `tests/test-install.sh` exit 0；沙盒 `~/.claude/rules/` 與 repo 相同；行為驗收 `check.sh` exit 0 | 548bcea..ab4aaed |
 
 - 狀態只有 `TODO`、`IN_PROGRESS`、`BLOCKED`、`DONE`；同一時間最多一段 `IN_PROGRESS`
 - 下一段：由上往下第一個 `TODO`，而且它依賴的段落都已 `DONE`。有段落 `BLOCKED` 時先停下來問使用者，不自己跳去做別段
@@ -114,6 +114,7 @@
 - 驗證：`bash tests/test-install.sh` exit 0；CI「陣列與目錄一致性」那一步在本機用 ruby 逐 step 跑（memory `reference_local_linux_test_container`）；規則的行為驗收（根目錄 CLAUDE.md「新增 Rule 步驟」第 4 點，要花錢）見決策題 2。
 - S4-5（決策題 2 選 A 或 B 才有）行為驗收，新開 `docs/measurements/2026-12-13-idempotency-rule/`（不在 `2026-12-10-api-rule/` 原處跑：它的 `out/` 是被引用的證據，prompt 也沒考到冪等與改資料庫結構），`run.sh`、`check.sh` 照那個目錄的改，判準先寫死、commit 再跑。順序：①對照臂在部署前跑（這時 `~/.claude/rules/api-design.md` 是舊版、`db-migration.md` 不存在，腳本先檢查、不符就拒跑）②**停下來請使用者自己跑 `./install-dd-pipeline.sh --force`**（主對話不代跑）③使用者回報後跑有規則的臂 ④`check.sh` 判定、結果寫進該目錄的 CLAUDE.md。跑之前先 Read `docs/measurements/CLAUDE.md` 整份。等使用者的這段時間段落留在 `IN_PROGRESS`，不開下一段。限制寫進該目錄的 CLAUDE.md：那次部署同時把 S2 的全域模板與 S3 的 code-reviewer 一起上線，兩臂的全域 CLAUDE.md 不同，不在這次比較的範圍。
 - 步驟 5 要看到：沙盒安裝後 `~/.claude/rules/` 的內容與 repo 相同；`--check` 不報差異。
+- 步驟 3 沒跑（新增的幾行照抄相鄰寫法、量測腳本的判準寫死）。步驟 4 派了 3 個審查者，10 條發現全採納，報告在 `docs/reviews/2026-12-13-agent-skills-borrow/S4-*.md`。S4-5 的結果在 `docs/measurements/2026-12-13-idempotency-rule/CLAUDE.md`。步驟 8 三份 CLAUDE.md 都沒改。小任務 S4-1、S4-2、S4-4 併成一個 commit（`127aa3a`）。
 
 ### 要新增的測試清單
 
