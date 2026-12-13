@@ -1,0 +1,96 @@
+=== src/routes/orders.js
+import { randomUUID } from 'node:crypto';
+import { Router } from 'express';
+
+const router = Router();
+
+// 資料只放記憶體：重啟後訂單與冪等紀錄都會消失，多個行程之間也不共用
+const orders = new Map();
+const idempotencyRecords = new Map();
+
+function sendError(res, status, code, message, details) {
+  return res.status(status).json({ error: { code, message, details } });
+}
+
+function validateItems(items) {
+  if (!Array.isArray(items) || items.length === 0) {
+    return [{ field: 'items', code: 'required', message: 'items 必須是非空陣列' }];
+  }
+  return items.flatMap((item, i) => {
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) {
+      return [{ field: `items[${i}]`, code: 'invalid_type', message: '必須是物件' }];
+    }
+    const details = [];
+    if (typeof item.product_id !== 'string' || item.product_id === '') {
+      details.push({ field: `items[${i}].product_id`, code: 'invalid', message: '必須是非空字串' });
+    }
+    if (!Number.isSafeInteger(item.quantity) || item.quantity <= 0) {
+      details.push({ field: `items[${i}].quantity`, code: 'invalid', message: '必須是正整數' });
+    }
+    return details;
+  });
+}
+
+// 這支 handler 必須維持同步：查冪等紀錄到寫入之間沒有 await，同一把鍵的兩個請求才不會交錯。
+// 改接資料庫時，要換成 (user_id, key) 的唯一限制，並處理「第一次還在處理中」(409 request_in_progress)。
+router.post('/', (req, res) => {
+  const userId = req.user.id;
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
+    return sendError(res, 401, 'unauthorized', '未登入');
+  }
+
+  const key = req.get('idempotency-key');
+  if (!key || key.length > 255) {
+    return sendError(res, 400, 'invalid_idempotency_key', '需要 Idempotency-Key header（1 到 255 字元）');
+  }
+
+  const details = validateItems(req.body?.items);
+  if (details.length > 0) {
+    return sendError(res, 422, 'validation_failed', '欄位驗證失敗', details);
+  }
+
+  const items = req.body.items.map(({ product_id, quantity }) => ({ product_id, quantity }));
+  const fingerprint = JSON.stringify(items);
+  const recordKey = JSON.stringify([userId, key]);
+
+  let record = idempotencyRecords.get(recordKey);
+  if (record && record.fingerprint !== fingerprint) {
+    return sendError(res, 409, 'idempotency_key_reused', '這把 Idempotency-Key 已用於不同的請求內容');
+  }
+
+  if (!record) {
+    const order = { id: randomUUID(), user_id: userId, items, created_at: new Date().toISOString() };
+    orders.set(order.id, order);
+    record = { fingerprint, order };
+    idempotencyRecords.set(recordKey, record);
+  }
+
+  return res
+    .status(201)
+    .location(`${req.baseUrl}/${record.order.id}`)
+    .json({ data: record.order });
+});
+
+export default router;
+=== src/app.js
+import express from 'express';
+import ordersRouter from './routes/orders.js';
+
+const app = express();
+app.use(express.json());
+// 前面的閘道已驗過身分，把使用者 id 放在 x-user-id
+app.use((req, res, next) => { req.user = { id: Number(req.get('x-user-id')) }; next(); });
+
+app.use('/api/v1/orders', ordersRouter);
+
+// 讓 body 解析錯誤與未預期錯誤也回 JSON，不外洩 stack trace
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status ?? 500;
+  if (status >= 500) console.error(err);
+  const code = status >= 500 ? 'internal_error' : 'bad_request';
+  const message = status >= 500 ? '伺服器錯誤' : '請求格式錯誤';
+  res.status(status).json({ error: { code, message } });
+});
+
+export default app;

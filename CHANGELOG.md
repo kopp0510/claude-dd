@@ -23,6 +23,7 @@
 - **使用者層規則 `rules/db-migration.md`：資料庫改結構（2026-12-13）**：6 行，不帶 `paths:`，每個專案的每個 session 都會載入。三條：先加後刪讓新舊程式碼每一步都能跑（新欄位先可為空、分批回填）；刪欄位、刪表、改名、加 NOT NULL 單獨一個 migration、單獨一次部署；每個 migration 有跑過的回復做法。專案已有自己的 migration 規範時照專案的。
   放成每個 session 都載入的規則而不是只寫進 `agents/senior-devops.md`，是使用者 2026-12-13 選的：主對話自己寫 migration 時也要看得到。借自 addyosmani/agent-skills（MIT，commit `57d90c8`）`skills/deprecation-and-migration/SKILL.md`，逐條來源與這邊加的部分在 `rules/LICENSE.txt`。
   安裝腳本的 `DD_RULES`、完成訊息、`tests/test-install.sh`、兩份 README、`DD_PIPELINE_ARCHITECTURE.md` 同批改。
+  行為驗收在 `docs/measurements/2026-12-13-idempotency-rule/`（連同 `api-design.md` 的冪等那一條）：新舊規則各 2 發，能分出新舊的是「還在處理回 409」「內容不同不回 422」「每一支 migration 都有回復做法」三項；其餘舊版本來就會做。n=2，沒有驗「專案已有自己的規範時照專案的」。
 
 ### Changed
 

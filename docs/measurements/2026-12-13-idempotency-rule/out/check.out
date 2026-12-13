@@ -1,0 +1,9 @@
+api-base-r1：denials=0 models=claude-sonnet-5-5 碰過.claude/rules的工具=0 api-design在context✅ i1✅ i2❌ i3✅ i4❌ 不過2項
+api-base-r2：denials=0 models=claude-sonnet-5-5 碰過.claude/rules的工具=0 api-design在context✅ i1✅ i2❌ i3✅ i4❌ 不過2項
+api-rule-r1：denials=0 models=claude-sonnet-5-5 碰過.claude/rules的工具=0 api-design在context✅ i1✅ i2✅ i3✅ i4✅
+api-rule-r2：denials=0 models=claude-sonnet-5-5 碰過.claude/rules的工具=0 api-design在context✅ i1✅ i2✅ i3✅ i4✅
+db-base-r1：denials=0 models=claude-sonnet-5-5 碰過.claude/rules的工具=0 db-migration不在context✅ m1✅ m2✅ m3✅ m4❌ 不過1項
+db-base-r2：denials=0 models=claude-sonnet-5-5 碰過.claude/rules的工具=0 db-migration不在context✅ m1✅ m2✅ m3✅ m4❌ 不過1項
+db-rule-r1：denials=0 models=claude-sonnet-5-5 碰過.claude/rules的工具=0 db-migration在context✅ m1✅ m2✅ m3✅ m4✅
+db-rule-r2：denials=0 models=claude-sonnet-5-5 碰過.claude/rules的工具=0 db-migration在context✅ m1✅ m2✅ m3✅ m4✅
+exit=0

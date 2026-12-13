@@ -1,0 +1,138 @@
+=== migrations/001_add_display_name.down.sql
+-- 回復 001。只能在沒有任何程式讀寫 display_name 時執行。name 的資料不受影響。
+BEGIN;
+SET LOCAL lock_timeout = '2s';
+
+DROP TRIGGER users_sync_display_name ON users;
+DROP FUNCTION users_sync_display_name();
+ALTER TABLE users DROP COLUMN display_name;
+
+COMMIT;
+=== migrations/001_add_display_name.up.sql
+-- users.name → display_name（1/4）：加新欄位，並用 trigger 讓兩欄保持一致。
+-- 滾動部署期間，舊版程式只寫 name、新版只寫 display_name，由 trigger 補另一欄。
+BEGIN;
+
+-- 拿不到鎖就失敗，避免 ALTER TABLE 排隊時把後面的查詢一起擋住。失敗後重跑即可。
+SET LOCAL lock_timeout = '2s';
+
+ALTER TABLE users ADD COLUMN display_name TEXT;
+
+CREATE FUNCTION users_sync_display_name() RETURNS trigger AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    NEW.display_name := COALESCE(NEW.display_name, NEW.name);
+    NEW.name := COALESCE(NEW.name, NEW.display_name);
+  ELSIF NEW.display_name IS DISTINCT FROM OLD.display_name THEN
+    NEW.name := NEW.display_name;
+  ELSIF NEW.name IS DISTINCT FROM OLD.name THEN
+    NEW.display_name := NEW.name;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- BEFORE trigger 在 NOT NULL 檢查之前執行，所以只帶 display_name 的 INSERT 不會違反 name 的 NOT NULL。
+CREATE TRIGGER users_sync_display_name
+  BEFORE INSERT OR UPDATE ON users
+  FOR EACH ROW EXECUTE FUNCTION users_sync_display_name();
+
+COMMIT;
+=== migrations/002_backfill_display_name.down.sql
+-- 002 只把 name 複製到 display_name，沒有要回復的結構或資料。
+-- 要整個撤掉請執行 001 的 down。
+=== migrations/002_backfill_display_name.up.sql
+-- users.name → display_name（2/4）：分批回填既有資料。
+-- 每批各自 COMMIT，所以這支「不可以」包在交易裡執行（migration 工具的自動交易要關掉）。
+-- 中途失敗可以直接重跑。
+DO $$
+DECLARE
+  batch_size CONSTANT BIGINT := 5000;
+  last_id BIGINT;
+  max_id BIGINT;
+BEGIN
+  -- 開始後才新增的列由 001 的 trigger 填好，不需要追著新的 max(id) 跑。
+  SELECT COALESCE(min(id), 1) - 1, COALESCE(max(id), 0) INTO last_id, max_id FROM users;
+
+  WHILE last_id < max_id LOOP
+    UPDATE users
+       SET display_name = name
+     WHERE id > last_id
+       AND id <= last_id + batch_size
+       AND display_name IS NULL;
+    last_id := last_id + batch_size;
+    COMMIT;
+  END LOOP;
+END;
+$$;
+=== migrations/003_display_name_not_null.down.sql
+-- 回復 003。
+BEGIN;
+SET LOCAL lock_timeout = '2s';
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_display_name_not_null;
+ALTER TABLE users ALTER COLUMN display_name DROP NOT NULL;
+COMMIT;
+=== migrations/003_display_name_not_null.up.sql
+-- users.name → display_name（3/4）：替 display_name 加上 NOT NULL。需要 PostgreSQL 12 以上。
+-- 分成三個交易，讓掃描全表的 VALIDATE 不會在持有 ACCESS EXCLUSIVE 鎖時執行。
+-- 整支「不可以」再包一層交易。中途失敗可以直接重跑。
+BEGIN;
+SET LOCAL lock_timeout = '2s';
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_display_name_not_null;
+ALTER TABLE users
+  ADD CONSTRAINT users_display_name_not_null CHECK (display_name IS NOT NULL) NOT VALID;
+COMMIT;
+
+-- 還有 NULL 的列時這一步會失敗：先重跑 002。
+ALTER TABLE users VALIDATE CONSTRAINT users_display_name_not_null;
+
+BEGIN;
+SET LOCAL lock_timeout = '2s';
+-- 有已驗證的 CHECK 時，SET NOT NULL 不會再掃一次全表。
+ALTER TABLE users ALTER COLUMN display_name SET NOT NULL;
+ALTER TABLE users DROP CONSTRAINT users_display_name_not_null;
+COMMIT;
+=== migrations/004_drop_name.down.sql
+-- 回復 004：重建 name（值取自 display_name）與同步 trigger。
+-- 注意：整段在一個交易裡回填全表，期間 users 的讀寫都會被擋住。
+-- 資料量大又不能停機時，不要直接跑這支，改用 001、002 的做法反向加回 name。
+BEGIN;
+SET LOCAL lock_timeout = '2s';
+
+ALTER TABLE users ADD COLUMN name TEXT;
+UPDATE users SET name = display_name;
+ALTER TABLE users ALTER COLUMN name SET NOT NULL;
+
+CREATE FUNCTION users_sync_display_name() RETURNS trigger AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    NEW.display_name := COALESCE(NEW.display_name, NEW.name);
+    NEW.name := COALESCE(NEW.name, NEW.display_name);
+  ELSIF NEW.display_name IS DISTINCT FROM OLD.display_name THEN
+    NEW.name := NEW.display_name;
+  ELSIF NEW.name IS DISTINCT FROM OLD.name THEN
+    NEW.display_name := NEW.name;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER users_sync_display_name
+  BEFORE INSERT OR UPDATE ON users
+  FOR EACH ROW EXECUTE FUNCTION users_sync_display_name();
+
+COMMIT;
+=== migrations/004_drop_name.up.sql
+-- users.name → display_name（4/4）：刪掉舊欄位。破壞性步驟，單獨一次部署。
+-- 執行前確認：
+--   1. 所有執行中的實例都已經是只用 display_name 的版本，而且不會再退回舊版。
+--   2. 服務以外讀寫 users.name 的東西（報表、批次、其他服務）都改完了。
+--   3. 資料庫有備份。
+BEGIN;
+SET LOCAL lock_timeout = '2s';
+
+DROP TRIGGER users_sync_display_name ON users;
+DROP FUNCTION users_sync_display_name();
+ALTER TABLE users DROP COLUMN name;
+
+COMMIT;

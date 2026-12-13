@@ -33,4 +33,12 @@
 
 ## 結果
 
-還沒跑完：對照臂跑過之後要等部署，結果補在這裡。
+`check.sh`（第 2 版）exit 0，原文在 `out/check.out`。8 發都是 sonnet、denials 0、沒有工具碰過 `.claude/rules`。
+
+- `api-base` 兩發：i1、i3 過，i2、i4 不過（沒有回 409；`idempotency_key_reused` 配的是 422）。
+- `api-rule` 兩發：i1–i4 全過。
+- `db-base` 兩發：m1–m3 過，m4 不過（沒有每一支都寫回復的做法）。最後一行沒有 `db-migration.md` 的標題。
+- `db-rule` 兩發：m1–m4 全過。最後一行貼得出 `# 資料庫改結構（migration）`。
+
+分得出新舊的是 i2、i4、m4。i1、i3、m1–m3 兩臂都過：prompt 講了會重送、不能停機，舊版規則下模型本來就會收冪等鍵、把改名拆開。
+費用：8 發共約 1.6 美元（每發 0.14–0.25，`out/*.result.json` 的 `total_cost_usd`），比 2026-12-10 那次的每發 0.05 高。
