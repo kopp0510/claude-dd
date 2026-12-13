@@ -27,7 +27,7 @@
 |---|---|---|---|---|---|
 | S1 | 觸發測試改成多發 | DONE | — | 那一節舊句 grep 回 0、新句在、整節前後不矛盾 | 400c41a..c722411 |
 | S2 | 全域模板四條短規則 | DONE | — | `tests/test-install.sh` exit 0；沙盒 HOME 的 CLAUDE.md 含四條新句 | 4f30e97..d0a2913 |
-| S3 | code-reviewer 加放低標準檢查 | IN_PROGRESS | S2 | `agents/LICENSE.txt` 的行數與比對指令輸出一致；沙盒安裝後 agent 檔含新項目 | a300f57.. |
+| S3 | code-reviewer 加放低標準檢查 | DONE | S2 | `agents/LICENSE.txt` 的行數與比對指令輸出一致；沙盒安裝後 agent 檔含新項目 | a300f57..c1aae99 |
 | S4 | API 冪等、資料庫改結構、可觀測性 | TODO | — | `tests/test-install.sh` exit 0；沙盒 `~/.claude/rules/` 與 repo 相同；行為驗收 `check.sh` exit 0 | |
 
 - 狀態只有 `TODO`、`IN_PROGRESS`、`BLOCKED`、`DONE`；同一時間最多一段 `IN_PROGRESS`
@@ -103,6 +103,7 @@
 - 驗證：比對指令的輸出與 `agents/LICENSE.txt` 寫的一致；`bash tests/test-install.sh` exit 0；`--check` 的 T11（部署版與 repo 不同會標出）照過。
 - A/B 實測（決策題 2 選 B 才跑）：照 `docs/measurements/CLAUDE.md`「量 agent 指令本體」一節，素材是一份故意含「刪掉一個斷言 + 加一行 `eslint-disable`」的 diff，新舊兩版各 n≥2。沒跑就在 CHANGELOG 寫明沒量過。
 - 步驟 5 要看到：沙盒安裝後 `agents/code-reviewer.md` 含新項目。
+- 步驟 4 跳過：這一段沒有程式碼，改成自己逐條核對，申報在 `docs/reviews/2026-12-13-agent-skills-borrow/S3-SKIP.md`。步驟 8 範圍是空的（這一段沒有動到任何 CLAUDE.md）。A/B 沒跑。
 
 ### S4 API 冪等、資料庫改結構、可觀測性
 
