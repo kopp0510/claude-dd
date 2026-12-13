@@ -33,6 +33,12 @@ Read, enumerate, then verify — in that order. Building experiments is the expe
 experiment designed before you know what you are looking for tests whatever came to mind first:
 
 1. **Read the diff and the surrounding lines.** No commands yet beyond fetching the diff itself.
+   While reading, note any place the change gets to green by lowering the bar instead of fixing the cause:
+   a threshold lowered or a check removed; a test skipped, deleted, or stripped of assertions; a new
+   `@ts-ignore` / `eslint-disable` / `# noqa` with no stated reason; a stub that throws or an empty `catch`;
+   an exception added without saying so. Each is an Important finding. Its failure scenario is the kind of
+   error that is no longer caught or no longer seen after this diff (an error swallowed by an empty `catch`
+   counts) — name it and cite the line. A skip the project's own process allows and records is not one.
 2. **Write down every candidate defect as a one-line hypothesis**, including the ones you expect to dismiss.
    Go past the path the author had in mind: what must this code survive that the author did not type —
    inputs that are absent, empty, duplicated, out of order, or legal but awkward; each command it calls

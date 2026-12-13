@@ -31,6 +31,9 @@
   - §4.2 補「刪除、搬移、覆寫之前先解析出實際路徑」：借自 `skills/security-and-hardening/SKILL.md` L117，是簡化版，上游的允許目錄清單沒借。
   - 沒借的，因為與這邊的規則衝突：先寫測試再寫程式（§3.5）、每個階段停下來等核准（§4.1）、`git reset --hard` 與合併後刪分支的範例（§5.3）。
   - 沒有跑對照實驗：加了這四條之後 Claude 會不會照做沒量過。兩份 README 的特色加一行。已安裝的機器重跑 `./install-dd-pipeline.sh --force` 才會拿到。
+- **`agents/code-reviewer.md` 讀 diff 時多看一件事：有沒有靠放低標準過關（2026-12-13）**：調低門檻或拿掉檢查、跳過或刪掉測試或拿掉斷言、新增而且沒寫理由的關檢查註記、丟例外的空殼或空的 `catch`、沒講就加的例外，有就報 Important，失敗情境寫「這次 diff 之後哪一種錯不再被攔下或看見」。寫在「Work Order」第 1 步。
+  五種動作借自 addyosmani/agent-skills（MIT，commit `57d90c8`）`skills/constraint-driven-development/SKILL.md` L213–220，逐項出處在 `agents/LICENSE.txt`。上游「把新加的條件改反、跑測試」那條沒借：步驟 4 是好幾個審查者同時在同一個工作目錄跑，各自改檔會互相踩。
+  沒有跑新舊兩版的 A/B（使用者 2026-12-13 選只做規則的行為驗收），審查者會不會多抓到、會不會多誤報沒量過。
 
 ## 1.6.22 — 2026-12-10
 
