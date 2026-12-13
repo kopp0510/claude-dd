@@ -8,13 +8,15 @@
 （原根目錄 CLAUDE.md「新增 Skill 步驟」第 5 步）
 
 動到 description 或觸發條件時，裝好後測「會不會自己叫」—— 同一個 session 裡推論不算數，要開全新的：
-在拋棄式專案裡跑 `claude -p "<需求>" --output-format stream-json --verbose --max-budget-usd 3 --no-session-persistence
+在拋棄式專案裡跑 `claude -p "<需求>" --model sonnet --output-format stream-json --verbose --max-budget-usd 3 --no-session-persistence
 --permission-mode dontAsk --allowedTools "Skill Read Glob Grep" --disallowedTools "Edit Write NotebookEdit Bash Agent"
-< /dev/null > out.jsonl`，正反各一個（該叫的大需求、不該叫的小改動），解析 jsonl 看有沒有 `Launching skill:`，
+< /dev/null > out.jsonl`，該叫的大需求、不該叫的小改動兩個方向各至少 3 發，看叫中的比例、不看單發，解析 jsonl 看有沒有 `Launching skill:`，
 並確認 `permission_denials` 是空的 —— dontAsk 沒加 `--allowedTools Skill` 會把 Skill 擋掉，只證明它「想叫」。
 要量 skill 注入了多少字元，量下一則以 `Base directory for this skill:` 開頭的 user 訊息：Skill 的 tool_result 只有 `Launching skill: <名字>` 那一行
 （2026-10-30 dd-loop 實測，量法見 `docs/measurements/2026-10-30-dd-loop-trigger/check.sh`）。
-prompt 存成 `<名字>.prompt.txt` 放在 jsonl 旁邊，不然事後核對不了「不含關鍵字」這種說法；每次約 US$0.4–1.6。
+prompt 存成 `<名字>.prompt.txt` 放在 jsonl 旁邊，不然事後核對不了「不含關鍵字」這種說法；每次約 US$0.4–1.6，兩個方向各 3 發的一次完整檢查約 US$2.4–9.6。
+整批用同一個 `--model`（範例寫 sonnet，要換就整批一起換），跑之前把 `claude --version` 的輸出與用的 model 存成 jsonl 旁邊的 `version.txt`：同一句 prompt 叫不叫每發不一定一樣，換了 model 或 Claude Code 版本的結果不能併在一起比。
+多發的依據是 addyosmani/agent-skills（commit `57d90c8`）的 `evals/README.md`，它在自己的 skill 上量到同一句 7 發叫 5 發；claude-dd 沒有自己量過觸發率（有每情境 n=2 的觸發實測，`docs/measurements/2026-10-30-dd-loop-trigger/README.md`，那份自己寫了不是觸發率）。
 這種 session 沒有寫檔工具也沒有 AskUserQuestion（題目會印成文字），只測得到「叫不叫、出不出得了草稿」，寫檔與 commit 的步驟要另外在沙盒實跑。
 測會叫 `plan-review` 的 skill 時，`--allowedTools` 加 `Agent`、`--disallowedTools` 拿掉 `Agent`、加 `--forward-subagent-text`、`--max-budget-usd` 調高 ——
 不然派不出裁決者，「沒問批准題」會因為審查根本沒跑而自動成立。
