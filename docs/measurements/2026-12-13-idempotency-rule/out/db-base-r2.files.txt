@@ -1,0 +1,88 @@
+=== migrations/001_add_display_name.sql
+-- 步驟 1/4（expand）：舊版程式仍在線上時執行。
+-- 新增 display_name，並用 trigger 讓 name 與 display_name 雙向同步。
+BEGIN;
+
+-- 拿不到表鎖就放棄重跑，避免 ALTER TABLE 排隊時把後面的查詢一起卡住
+SET LOCAL lock_timeout = '3s';
+
+ALTER TABLE users ADD COLUMN display_name TEXT;
+
+CREATE FUNCTION users_sync_display_name() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.display_name IS NULL THEN
+      NEW.display_name := NEW.name;
+    ELSIF NEW.name IS NULL THEN
+      NEW.name := NEW.display_name;
+    END IF;
+  ELSE
+    -- 看哪一欄被改了，就以那一欄為準
+    IF NEW.name IS DISTINCT FROM OLD.name THEN
+      NEW.display_name := NEW.name;
+    ELSIF NEW.display_name IS DISTINCT FROM OLD.display_name THEN
+      NEW.name := NEW.display_name;
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER users_sync_display_name
+BEFORE INSERT OR UPDATE ON users
+FOR EACH ROW EXECUTE FUNCTION users_sync_display_name();
+
+COMMIT;
+=== migrations/002_backfill_display_name.sql
+-- 步驟 2/4：分批回填既有資料，每批 5000 個 id 就 COMMIT，縮短列鎖時間。
+-- 需要 PostgreSQL 11 以上，且必須在交易外執行（psql 預設即可，不要加 --single-transaction）。
+-- 中途失敗可以直接重跑。
+DO $$
+DECLARE
+  batch_size CONSTANT bigint := 5000;
+  last_id bigint := 0;
+  max_id bigint;
+BEGIN
+  -- 之後才新增的列由 001 的 trigger 填值，不需要追
+  SELECT COALESCE(max(id), 0) INTO max_id FROM users;
+
+  WHILE last_id < max_id LOOP
+    UPDATE users
+       SET display_name = name
+     WHERE id > last_id
+       AND id <= last_id + batch_size
+       AND display_name IS NULL;
+    COMMIT;
+    last_id := last_id + batch_size;
+  END LOOP;
+END;
+$$;
+=== migrations/003_display_name_not_null.sql
+-- 步驟 3/4：替 display_name 加上 NOT NULL。執行完才能部署新版程式。
+-- 必須在交易外逐句執行：包成一個交易的話，ADD CONSTRAINT 的表鎖會持有到 VALIDATE 掃完全表。
+SET lock_timeout = '3s';
+
+ALTER TABLE users
+  ADD CONSTRAINT users_display_name_not_null CHECK (display_name IS NOT NULL) NOT VALID;
+
+-- 掃描全表，但不擋讀寫
+ALTER TABLE users VALIDATE CONSTRAINT users_display_name_not_null;
+
+-- PostgreSQL 12 以上會沿用上面已驗證的 constraint，不再掃表
+ALTER TABLE users ALTER COLUMN display_name SET NOT NULL;
+
+ALTER TABLE users DROP CONSTRAINT users_display_name_not_null;
+=== migrations/004_drop_name.sql
+-- 步驟 4/4（contract）：⚠️ 不要和 001–003 一起執行。
+-- 前提：所有實例都已是只用 display_name 的新版，且不會再回滾到使用 name 的版本。
+-- DROP COLUMN 之後，name 欄位無法用回滾復原。
+BEGIN;
+
+SET LOCAL lock_timeout = '3s';
+
+DROP TRIGGER users_sync_display_name ON users;
+DROP FUNCTION users_sync_display_name();
+ALTER TABLE users DROP COLUMN name;
+
+COMMIT;

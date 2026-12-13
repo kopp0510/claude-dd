@@ -1,0 +1,106 @@
+=== migrations/001_expand_add_display_name.sql
+-- 階段 1（擴充）：加 display_name，並用 trigger 讓它和 name 雙向同步。
+-- 執行時機：部署任何使用 display_name 的程式之前。
+-- 整份在一個交易內，欄位和 trigger 同時生效，中間不會有漏同步的寫入。
+
+BEGIN;
+
+-- 拿不到鎖就放棄，避免排隊中的 ALTER TABLE 擋住後面的查詢。失敗後重跑即可。
+SET LOCAL lock_timeout = '2s';
+
+ALTER TABLE users ADD COLUMN display_name TEXT;
+
+CREATE FUNCTION users_sync_display_name() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.display_name IS NULL THEN
+      NEW.display_name := NEW.name;        -- 舊版程式只寫 name
+    ELSE
+      NEW.name := NEW.display_name;        -- 新版程式只寫 display_name
+    END IF;
+  ELSIF NEW.display_name IS DISTINCT FROM OLD.display_name THEN
+    NEW.name := NEW.display_name;          -- 新版程式更新
+  ELSIF NEW.name IS DISTINCT FROM OLD.name THEN
+    NEW.display_name := NEW.name;          -- 舊版程式更新
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- BEFORE trigger 早於 NOT NULL 檢查，所以新版程式 INSERT 時不給 name 也能通過。
+CREATE TRIGGER users_sync_display_name
+BEFORE INSERT OR UPDATE ON users
+FOR EACH ROW EXECUTE FUNCTION users_sync_display_name();
+
+COMMIT;
+=== migrations/002_backfill_display_name.sql
+-- 階段 2（回填）：把既有資料的 name 複製到 display_name。
+-- 執行時機：001 完成之後。
+-- 需要 PostgreSQL 11 以上。不可包在交易裡（DO 區塊內有 COMMIT），
+-- 例如不能用 psql --single-transaction。
+-- 分批提交，每批只鎖該批的列。中斷後可直接重跑。
+
+DO $$
+DECLARE
+  batch_size CONSTANT BIGINT := 5000;
+  last_id BIGINT;
+  max_id  BIGINT;
+BEGIN
+  -- 之後新增的列由 001 的 trigger 處理，所以上限在開始時取一次就好。
+  SELECT coalesce(min(id), 1) - 1, coalesce(max(id), 0)
+    INTO last_id, max_id
+    FROM users;
+
+  WHILE last_id < max_id LOOP
+    UPDATE users
+       SET display_name = name
+     WHERE id > last_id
+       AND id <= last_id + batch_size
+       AND display_name IS NULL;
+
+    last_id := last_id + batch_size;
+    COMMIT;
+  END LOOP;
+END;
+$$;
+=== migrations/003_display_name_not_null.sql
+-- 階段 3：替 display_name 補上 NOT NULL。
+-- 執行時機：002 完成之後。
+-- 需要 PostgreSQL 12 以上（SET NOT NULL 才會沿用已驗證的 CHECK，不再掃整張表）。
+-- 每個敘述要各自提交，不可包在同一個交易裡，否則強鎖會一直持有到驗證結束。
+
+SET lock_timeout = '2s';
+
+-- NOT VALID：只管之後的寫入，不掃既有資料，鎖持有時間很短。
+ALTER TABLE users
+  ADD CONSTRAINT users_display_name_not_null
+  CHECK (display_name IS NOT NULL) NOT VALID;
+
+-- 掃描既有資料，期間仍可讀寫。
+ALTER TABLE users VALIDATE CONSTRAINT users_display_name_not_null;
+
+ALTER TABLE users ALTER COLUMN display_name SET NOT NULL;
+
+ALTER TABLE users DROP CONSTRAINT users_display_name_not_null;
+
+RESET lock_timeout;
+=== migrations/004_contract_drop_name.sql
+-- 階段 4（收縮）：移除同步 trigger 和舊欄位 name。
+--
+-- !!! 不要和 001～003 一起執行 !!!
+-- 執行前確認：
+--   1. 所有 instance 都已換成只讀寫 display_name 的版本。
+--   2. 不會再回滾到使用 name 的版本。
+--   3. 其他讀寫 users.name 的程式（報表、批次等）也已改完。
+-- 刪欄位之後，name 的資料無法用回滾 migration 救回。
+
+BEGIN;
+
+SET LOCAL lock_timeout = '2s';
+
+DROP TRIGGER users_sync_display_name ON users;
+DROP FUNCTION users_sync_display_name();
+ALTER TABLE users DROP COLUMN name;
+
+COMMIT;

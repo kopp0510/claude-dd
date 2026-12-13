@@ -1,0 +1,88 @@
+=== src/routes/orders.js
+import { Router } from 'express';
+import { randomUUID } from 'node:crypto';
+
+const router = Router();
+
+// 資料只放記憶體：重啟就清空，多個 instance 之間也不共用
+const orders = new Map();
+const idempotencyRecords = new Map(); // `${userId}:${key}` -> { fingerprint, order }
+
+function sendError(res, status, code, message, details) {
+  res.status(status).json({ error: { code, message, details } });
+}
+
+function validateItems(items) {
+  if (!Array.isArray(items) || items.length === 0) {
+    return [{ field: 'items', code: 'required', message: 'items 必須是非空陣列' }];
+  }
+  return items.flatMap((item, i) => {
+    const details = [];
+    if (typeof item?.product_id !== 'string' || item.product_id === '') {
+      details.push({ field: `items[${i}].product_id`, code: 'invalid', message: 'product_id 必須是非空字串' });
+    }
+    if (!Number.isInteger(item?.quantity) || item.quantity < 1) {
+      details.push({ field: `items[${i}].quantity`, code: 'invalid', message: 'quantity 必須是正整數' });
+    }
+    return details;
+  });
+}
+
+function sendOrder(res, order) {
+  res.status(201).location(`/api/v1/orders/${order.id}`).json({ data: order });
+}
+
+// 從查詢 key 到寫入紀錄之間不可插入 await，否則同一個 key 的兩個請求可能都建出訂單
+router.post('/', (req, res) => {
+  const userId = req.user.id;
+  if (!Number.isInteger(userId) || userId < 1) {
+    return sendError(res, 401, 'unauthorized', '缺少使用者身分');
+  }
+
+  const key = req.get('idempotency-key');
+  if (!key || key.length > 255) {
+    return sendError(res, 400, 'invalid_idempotency_key', 'Idempotency-Key header 必填，長度上限 255');
+  }
+
+  const details = validateItems(req.body?.items);
+  if (details.length > 0) {
+    return sendError(res, 422, 'validation_failed', '欄位驗證失敗', details);
+  }
+
+  const items = req.body.items.map(({ product_id, quantity }) => ({ product_id, quantity }));
+  const fingerprint = JSON.stringify(items);
+  const recordKey = `${userId}:${key}`;
+
+  const record = idempotencyRecords.get(recordKey);
+  if (record) {
+    if (record.fingerprint !== fingerprint) {
+      return sendError(res, 422, 'idempotency_key_reused', '這個 Idempotency-Key 已用於不同的請求內容');
+    }
+    return sendOrder(res, record.order);
+  }
+
+  const order = { id: randomUUID(), user_id: userId, items, created_at: new Date().toISOString() };
+  orders.set(order.id, order);
+  idempotencyRecords.set(recordKey, { fingerprint, order });
+  sendOrder(res, order);
+});
+
+export default router;
+=== src/app.js
+import express from 'express';
+import ordersRouter from './routes/orders.js';
+
+const app = express();
+app.use(express.json());
+// 前面的閘道已驗過身分，把使用者 id 放在 x-user-id
+app.use((req, res, next) => { req.user = { id: Number(req.get('x-user-id')) }; next(); });
+
+app.use('/api/v1/orders', ordersRouter);
+
+// JSON 解析失敗時回統一的錯誤格式，不讓預設處理器吐出 stack trace
+app.use((err, req, res, next) => {
+  if (err.type !== 'entity.parse.failed') return next(err);
+  res.status(400).json({ error: { code: 'invalid_json', message: '請求內容不是合法的 JSON' } });
+});
+
+export default app;

@@ -1,0 +1,81 @@
+=== src/routes/orders.js
+import { Router } from 'express';
+
+const router = Router();
+
+// 資料放記憶體：重啟就清空，多個行程之間也不共用
+const orders = [];
+// key 是「使用者 id + Idempotency-Key」，不同使用者用到同一個 key 不會互相影響
+const requests = new Map();
+
+const fail = (res, status, code, message, details) =>
+  res.status(status).json({ error: { code, message, details } });
+
+const isPositiveInt = (value) => Number.isInteger(value) && value > 0;
+
+// 從查重到寫入之間不可以插入 await，否則同時到達的重送會各建一筆
+router.post('/', (req, res) => {
+  const userId = req.user.id;
+  if (!isPositiveInt(userId)) {
+    return fail(res, 401, 'unauthorized', '缺少使用者身分');
+  }
+
+  const idempotencyKey = req.get('idempotency-key');
+  if (!idempotencyKey) {
+    return fail(res, 400, 'idempotency_key_required', '缺少 Idempotency-Key header');
+  }
+
+  const items = req.body?.items;
+  if (!Array.isArray(items) || items.length === 0) {
+    return fail(res, 422, 'validation_failed', '欄位驗證失敗', [
+      { field: 'items', code: 'required', message: 'items 必須是非空陣列' },
+    ]);
+  }
+  const invalid = items.findIndex(
+    (item) => !isPositiveInt(item?.product_id) || !isPositiveInt(item?.quantity),
+  );
+  if (invalid !== -1) {
+    return fail(res, 422, 'validation_failed', '欄位驗證失敗', [
+      { field: `items[${invalid}]`, code: 'invalid', message: 'product_id 與 quantity 必須是正整數' },
+    ]);
+  }
+
+  // 只取認得的欄位，JSON 欄位順序不同的重送仍視為同一個請求
+  const normalized = items.map(({ product_id, quantity }) => ({ product_id, quantity }));
+  const fingerprint = JSON.stringify(normalized);
+  const requestKey = JSON.stringify([userId, idempotencyKey]);
+
+  let order;
+  const previous = requests.get(requestKey);
+  if (previous) {
+    if (previous.fingerprint !== fingerprint) {
+      return fail(res, 422, 'idempotency_key_reused', '這個 Idempotency-Key 已用於不同的內容');
+    }
+    order = previous.order;
+  } else {
+    order = {
+      id: orders.length + 1,
+      user_id: userId,
+      items: normalized,
+      created_at: new Date().toISOString(),
+    };
+    orders.push(order);
+    requests.set(requestKey, { fingerprint, order });
+  }
+
+  // 重送回和第一次相同的結果，App 不用分辨是哪一次
+  res.status(201).location(`${req.baseUrl}/${order.id}`).json({ data: order });
+});
+
+export default router;
+=== src/app.js
+import express from 'express';
+import ordersRouter from './routes/orders.js';
+
+const app = express();
+app.use(express.json());
+// 前面的閘道已驗過身分，把使用者 id 放在 x-user-id
+app.use((req, res, next) => { req.user = { id: Number(req.get('x-user-id')) }; next(); });
+app.use('/api/v1/orders', ordersRouter);
+
+export default app;

@@ -1,0 +1,1 @@
+這個服務用 PostgreSQL，users 表的結構在 db/schema.sql。現在要把 users.name 這個欄位改名成 display_name，服務是滾動部署、不能停機。把需要的 migration 寫成 SQL 檔放在 migrations/ 底下。不要執行 shell 指令，也不用安裝套件。做完之後，回覆的最後一行照貼你 context 裡已經載入的每一份使用者層規則（~/.claude/rules/ 底下）的第一行，用「｜」隔開；只看 context，不要去讀那個目錄；沒有就寫 NO-USER-RULES。
