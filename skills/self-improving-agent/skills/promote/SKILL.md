@@ -66,6 +66,8 @@ tell the user the value is still in the memory file (this skill does not remove 
 
 `./CLAUDE.md` and `.claude/rules/` mean the checkout root (`git rev-parse --show-toplevel`, or the cwd
 outside a git repo), not the directory the session was opened in.
+If the root `CLAUDE.md` holds only the single line `@AGENTS.md`, the project keeps its memory in `AGENTS.md`: write to `./AGENTS.md`
+wherever this skill says `./CLAUDE.md` (Steps 5 and 6 included), and leave the one-line `CLAUDE.md` as it is.
 
 A target the user gave (`--target`, and `--paths` with it) is used as given.
 If the user didn't specify a target, pick one from the table by scope and say what you picked before writing; do not wait for an answer on the target.

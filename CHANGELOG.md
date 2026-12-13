@@ -41,6 +41,10 @@
 - **`dd-loop` 步驟 7、8 認 AGENTS.md（2026-12-13）**：步驟 8 算範圍時的記憶檔名改跑 gate 的 `--docfile`（gate 還沒有這個參數時照舊只讀 `dd.docfile`、不呼叫它）；
   記憶檔不是 `CLAUDE.md` 的專案（已經轉換的，或設了 `dd.docfile`）步驟 7 不叫 `revise-claude-md`、步驟 8 不叫 `claude-md-improver`（兩個都只找名叫 CLAUDE.md 的檔，在已經轉換的專案找到的是那幾份一行檔），改成照 `skills/dd-loop/writing.md` 自己做。
   算出來是 `CLAUDE.md` 而根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md`（已經轉換的專案配舊版 gate）時停下請使用者更新。全域模板 §3.9 步驟 7、8、§4.1、§4.4、§7.2 各補一句指到這裡。
+- **`task-planner`、`/dd-stop` 與兩個 skill 認 AGENTS.md（2026-12-13）**：`task-planner` 的指路句在已經轉換的專案寫進根目錄 `AGENTS.md`，進度表規則區塊多一條講這件事（已經照抄進各專案設計文件的舊規則區塊不會跟著變）。
+  `scripts/dd-stop.sh` 的「恢復後要補 …」「照專案 … 與全域 §3.9」兩句印 gate `--docfile` 解析出的檔名（gate 沒有這個參數時照舊讀 `dd.docfile`，不呼叫它）；寫進 `CLAUDE.local.md` 的暫停聲明沒改字。`tests/test-dd-stop.sh` 加 O 節。
+  `commands/dd-stop.md` 補「列的是哪個檔就補哪個檔」；`skills/code-simplifier/SKILL.md` 找指路句、`skills/self-improving-agent/skills/promote/SKILL.md` 寫規則的目標各補一句。
+  `UPGRADING.md` 加「既有專案把記憶檔轉成 AGENTS.md」一節。沒有乾跑：`promote` 那一句與 `commands/dd-stop.md` 新加的那幾句。
 
 - **使用者層規則 `rules/db-migration.md`：資料庫改結構（2026-12-13）**：6 行，不帶 `paths:`，每個專案的每個 session 都會載入。三條：先加後刪讓新舊程式碼每一步都能跑（新欄位先可為空、分批回填）；刪欄位、刪表、改名、加 NOT NULL 單獨一個 migration、單獨一次部署；每個 migration 有跑過的回復做法。專案已有自己的 migration 規範時照專案的。
   放成每個 session 都載入的規則而不是只寫進 `agents/senior-devops.md`，是使用者 2026-12-13 選的：主對話自己寫 migration 時也要看得到。借自 addyosmani/agent-skills（MIT，commit `57d90c8`）`skills/deprecation-and-migration/SKILL.md`，逐條來源與這邊加的部分在 `rules/LICENSE.txt`。

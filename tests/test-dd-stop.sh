@@ -394,6 +394,41 @@ else
   ck "M2 off 之後 ${LF} 不存在" absent "$LF"
 fi
 
+# O 印的記憶檔名照 gate 的解析（2026-12-13）：已經轉成 AGENTS.md 的專案印 AGENTS.md；gate 沒有 --docfile 時不呼叫它
+convert_o() {  # 把 newrepo 建好的 repo 轉成 AGENTS.md + 一行 CLAUDE.md
+  git mv CLAUDE.md AGENTS.md
+  echo '@AGENTS.md' > CLAUDE.md
+  git add CLAUDE.md AGENTS.md && git commit -qm convert
+}
+newrepo o0
+run "O 沒轉換：on" 0 "$STOP" on
+said "恢復後要補 CLAUDE.md"
+run "O 沒轉換：off" 0 "$STOP" off
+said "照專案 CLAUDE.md 與全域"
+newrepo o1
+convert_o
+run "O 已轉換：on" 0 "$STOP" on
+said "恢復後要補 AGENTS.md"
+run "O 已轉換：off" 0 "$STOP" off
+said "照專案 AGENTS.md 與全域"
+git config --local dd.docfile GEMINI.md
+run "O 設了 dd.docfile：on" 0 "$STOP" on
+said "恢復後要補 GEMINI.md"
+run "O 設了 dd.docfile：off" 0 "$STOP" off
+# gate 認得 dd.stopped、沒有 --docfile（改掉參數名來代表）：不呼叫它，照舊讀 dd.docfile，沒設就印 CLAUDE.md
+mkdir "$WORK/nodocbin"
+cp "$STOP" "$WORK/nodocbin/dd-stop.sh"
+sed 's/--docfile/--xdocfile/g' "$GATE" > "$WORK/nodocbin/check-claude-md.sh"
+chmod +x "$WORK/nodocbin/dd-stop.sh" "$WORK/nodocbin/check-claude-md.sh"
+newrepo o2
+convert_o
+OBASE=$(git rev-parse --git-path dd-segment-base)
+run "O gate 沒有 --docfile：on" 0 "$WORK/nodocbin/dd-stop.sh" on
+said "恢復後要補 CLAUDE.md"
+ck "O gate 沒有 --docfile：on 沒有讓 gate 記下起點" absent "$OBASE"
+run "O gate 沒有 --docfile：off" 0 "$WORK/nodocbin/dd-stop.sh" off
+said "照專案 CLAUDE.md 與全域"
+
 # N 用法與不在 git repo
 newrepo n
 run "N 沒有參數：exit 2" 2 "$STOP"

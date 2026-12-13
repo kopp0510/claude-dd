@@ -297,6 +297,10 @@
     gate 的 exit code 不當成 `off` 的失敗。跑的時候把 `SKIP_DOC_CHECK` 清成空的（留在環境裡的話 gate 直接跳過、還會記起點）。
     gate 不帶參數時看的是「現在 staged 的」加「起點以來的欠帳」，所以這份清單也會列出暫停中已經 `git add`、還沒 commit 的改碼目錄，比「暫停期間欠的」寬。
     起點檔在而內容不是 commit 也不是空樹時，gate 不帶參數、沒有 staged 是靜靜 exit 0，所以 `off` 自己另外查一次，印「起點檔壞了，暫停期間的欠帳算不出來」，不印「沒有要補的」
+  - **印的記憶檔名照 gate 的解析**（`doc_name`，2026-12-13）：`on` 的「恢復後要補 …」與 `off` 的「照專案 … 與全域 §3.9」兩句。同目錄的 gate 有 `--docfile` 才呼叫它，沒有就照舊讀 `dd.docfile`、沒設印 `CLAUDE.md`：
+    沒有這個參數的 gate 會把它當成一次 pre-commit 檢查來跑，暫停中會順手記下起點。只拿來印訊息，不影響旗標與聲明；寫進 `CLAUDE.local.md` 的聲明照舊寫 CLAUDE.md，沒改字（改了 `docs/measurements/2026-11-17-dd-stop/` 的實測就不算它的）。
+    變異（2026-12-13，`tests/test-dd-stop.sh` 的 O 節）：`doc_name` 一律印 `CLAUDE.md` → O 的 `said "恢復後要補 AGENTS.md"`、`said "照專案 AGENTS.md 與全域"`、`said "恢復後要補 GEMINI.md"`；
+    不查就呼叫 `--docfile` → O「gate 沒有 --docfile」的 `said "恢復後要補 CLAUDE.md"` 與「on 沒有讓 gate 記下起點」
   - **已知限制**：①`git config --local` 在同一個 repo 的所有 worktree 共用，`CLAUDE.local.md` 每個 worktree 各一份：在 A worktree 暫停，B 的 gate 也停、B 的 Claude 卻讀不到聲明
     ②已經開著的對話不會重讀 `CLAUDE.local.md`：暫停前開的要重開才會停，暫停期間開的要重開才會恢復（會不會中途重讀沒有查，設計不依賴它）③使用者自己在終端機的 commit 一樣被放行
     ④`--commands-only` 更新的人有新指令、沒有這支：`commands/dd-stop.md` 第 1 步會停下叫他重跑安裝

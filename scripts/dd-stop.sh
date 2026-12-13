@@ -26,6 +26,19 @@ set -e
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 GATE="$HERE/check-claude-md.sh"
+
+# 記憶檔名，只拿來印訊息：gate 有 --docfile 就問它（已經轉成 AGENTS.md 的專案印 AGENTS.md）。
+# 舊版 gate 沒有這個參數時不可以呼叫：它會把不認得的參數當成一次 pre-commit 檢查來跑。
+doc_name() {
+    local f=""
+    if [ -x "$GATE" ] && grep -q -- "--docfile" "$GATE" 2>/dev/null; then
+        f=$("$GATE" --docfile 2>/dev/null) || f=""
+    else
+        f=$(git config --local --get dd.docfile 2>/dev/null) || f=""
+    fi
+    [ -n "$f" ] || f="CLAUDE.md"
+    printf "%s\n" "$f"
+}
 LOCAL_FILE="CLAUDE.local.md"
 BEGIN_PREFIX='<!-- dd-stop:begin '
 END_LINE='<!-- dd-stop:end -->'
@@ -33,7 +46,7 @@ END_LINE='<!-- dd-stop:end -->'
 usage() {
     echo "用法：$0 on | off | status"
     echo "  on      暫停：gate 放行並記帳，Claude 只做迴圈的步驟 1、2"
-    echo "  off     恢復：清掉旗標與聲明，列出暫停期間欠下、要補的 CLAUDE.md"
+    echo "  off     恢復：清掉旗標與聲明，列出暫停期間欠下、要補的記憶檔（CLAUDE.md；已經轉成 AGENTS.md 的專案是 AGENTS.md）"
     echo "  status  看現在有沒有暫停"
 }
 
@@ -122,7 +135,7 @@ EOF
     fi
 
     echo "8 步迴圈已暫停（${top}）"
-    echo "  gate：commit 照平常下，它會放行並記帳；暫停期間改過程式碼的目錄，恢復後要補 CLAUDE.md"
+    echo "  gate：commit 照平常下，它會放行並記帳；暫停期間改過程式碼的目錄，恢復後要補 $(doc_name)"
     echo "  Claude：聲明寫在 ${LOCAL_FILE}（沒進版控）。已經開著的其他對話要重開才讀得到"
     echo "  恢復：/dd-stop off"
 }
@@ -217,7 +230,7 @@ do_off() {
         echo "這個專案有 docs/reviews/：下次 --start-segment 之前，起點以來的 commit 要有 review 報告或 S<段落>-SKIP.md 申報"
     fi
 
-    echo "8 步迴圈已恢復：從現在起照專案 CLAUDE.md 與全域 §3.9 跑完整 8 步。這個對話讀過的暫停聲明作廢；暫停期間開的、現在還開著的其他對話要重開"
+    echo "8 步迴圈已恢復：從現在起照專案 $(doc_name) 與全域 §3.9 跑完整 8 步。這個對話讀過的暫停聲明作廢；暫停期間開的、現在還開著的其他對話要重開"
 }
 
 do_status() {

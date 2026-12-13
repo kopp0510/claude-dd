@@ -201,3 +201,7 @@ For those, read `git log -- skills/self-improving-agent`; the earliest commit of
   `LC_ALL=C` comment reads as the only cause of a missing directory; whether `--target rules/api.md` means `.claude/rules/api.md`; whether "already covered by
   existing rules" includes the global file; what remember does with an entry that contradicts the new one, and with its Step 1 "Scope"; extract's `--output`
   layout, its README (the tree lists it, skill-extractor says only SKILL.md is required), and what fills Option 2 and Edge Cases when the source has one solution.
+- 2026-12-13: `skills/promote/SKILL.md` Step 3 gained one sentence: when the root `CLAUDE.md` is only the line `@AGENTS.md`
+  (a project converted by claude-dd's `/dd-agents`), the rule is written to `./AGENTS.md` and the one-line `CLAUDE.md` is left alone.
+  Not dry-run. `skills/remember`, `skills/review`, `skills/status` and the agents only read `CLAUDE.md` through that import and were not changed.
+

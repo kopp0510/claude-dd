@@ -15,7 +15,7 @@ allowed-tools: Agent, Bash, Read, Grep, Glob
   起點 = `~/.claude/scripts/check-claude-md.sh --segment-base` 的輸出），**不詢問**，直接執行。
   一段常有好幾個 commit，`HEAD~1` 只看得到最後一個；取不到起點（指令 exit 非 0 或輸出是空的）時不要退回 `HEAD~1`、也不要重跑 `--start-segment`（起點會移到現在，整段變成 0 行）：指令印出「共同祖先是 `<sha>`」就用那個 sha 當起點，不用問；其他情況問使用者「這一段從哪個 commit 開始」，拿到的 commit 就是起點，步驟 4、8 也用它（不是下面「範圍不明」那一題 —— 那題的預設是最近修改的檔案，會把範圍縮窄）。
   **專案有 `task-planner` 進度表時例外**：起點改用表上這段 commits 欄的起點。
-  表在哪不用問 —— 根目錄 CLAUDE.md 第一個 `##` 之前的指路句會寫明檔名（通常在 `docs/designs/`）；
+  表在哪不用問 —— 根目錄 CLAUDE.md（只有一行 `@AGENTS.md` 的專案看根目錄 `AGENTS.md`）第一個 `##` 之前的指路句會寫明檔名（通常在 `docs/designs/`）；
   沒有那句指路就是沒有進度表，照 `--segment-base` 走。回頭做 `BLOCKED` 過的段落時，
   中間插做別段會把 `--segment-base` 往後推，用它會漏掉這段先前已寫好的部分
 - **使用者指明檔案/目錄/片段**：照指示，不追問

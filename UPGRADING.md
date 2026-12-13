@@ -88,6 +88,20 @@ CLAUDE.md（原因見 [CHANGELOG.md](CHANGELOG.md)「1.2.0」）。
    起點就落在段落中間，它前面的 commit 步驟 3、4、8 全部看不到 —— 而 gate 印的是「記下段落起點 …」、
    `--segment-base` 也正常 exit 0，兩個訊號都看不出範圍已經縮水
 
+## 既有專案把記憶檔轉成 AGENTS.md（2026-12-13）
+
+不轉也可以：沒轉的專案 gate、`/dd-init`、迴圈照舊認 `CLAUDE.md`。要轉：
+
+1. 先更新這台機器：到 claude-dd repo 跑 `git pull && ./install-dd-pipeline.sh --force`。不要只用 `--commands-only`：轉換腳本與認得 `AGENTS.md` 的 gate 都在 `scripts/`
+2. 到那個專案，把沒 commit 的改動先 commit，`SKIP_DOC_CHECK=1` 欠下的記憶檔先補完；暫停中（`/dd-stop on`）先 `/dd-stop off`
+3. 跑 `/dd-agents`：它先列清單、問過才轉，轉完開一個 commit、不 push。不想轉的子目錄用 `--exclude <路徑>`（根目錄那一份一定要轉）
+4. 重開這個專案開著的 Claude Code 對話
+5. 想把蓋章區塊升到現行版就再跑一次 `/dd-init`（它會對 `AGENTS.md` 做，問過才改）
+
+轉完之後每個有記憶檔的目錄是兩個檔：`AGENTS.md` 放內容，`CLAUDE.md` 只有一行 `@AGENTS.md`。那一行的檔不要改、不要刪，Claude Code 靠它載入同目錄的 `AGENTS.md`，gate 也會查。
+其他協作者的機器也要更新到有 `--docfile` 的 gate，不然他們的 gate 會照舊要求改碼的目錄同批更新 `CLAUDE.md`（那一行的檔）。
+設了 `dd.docfile` 的專案 `/dd-agents` 不轉（gate 照設定走）。要取消轉換：同一個 commit 把根目錄 `AGENTS.md` 的內容搬回 `CLAUDE.md` 並 `git rm` 根目錄 `AGENTS.md`。
+
 ## 已退場的元件：`review` skill 與 `workflow-review` 命名空間指令（2026-11-15）
 
 這兩個從 repo 與部署清單拿掉了：`/workflow-review:review` 是第三方內容，沒有隨附 LICENSE、查不出上游；`review` skill 只是包它的一層。

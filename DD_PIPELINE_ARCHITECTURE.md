@@ -196,7 +196,9 @@ claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp@latest
 `/dd-stop on` 可以把整個 gate 與迴圈的步驟 3–8 暫停（`git config --local dd.stopped true` 加上 `CLAUDE.local.md` 裡的聲明），一樣不是豁免：暫停期間欠的照記，`/dd-stop off` 之後照追。
 記憶檔名可設（`git config --local dd.docfile <檔名>`，只讀 local、不收程式碼檔名；沒設時根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md` 就認 `AGENTS.md` 並多查同目錄那份一行檔，否則認 `CLAUDE.md`，細節見 `scripts/CLAUDE.md`；既有專案用 `/dd-agents` 轉，它呼叫 `scripts/dd-agents-md.sh`），
 給只准放特定檔名的 repo 用；三處使用點與驗證規則見 `scripts/CLAUDE.md`。迴圈步驟 8 算範圍時也照這個檔名（`skills/dd-loop/SKILL.md`「步驟 8：先算範圍」）。
-設成 `AGENTS.md` 又有 `CLAUDE.md`／`CLAUDE.local.md` 時要另設 Claude Code 的 Project instructions 才會讀到它（`/config` 設成 `claude-md-and-agents-md`），環境檢查會報那個值（見「安裝腳本」一節）；那種專案的步驟 8 不用 `claude-md-improver`（它只找 `CLAUDE.md` 這類檔名），改照 `skills/dd-loop/writing.md` 的判準逐份審。
+用 `/dd-agents` 轉過的專案不用改 Claude Code 的設定：每個目錄那份一行的 `CLAUDE.md` 會把同目錄的 `AGENTS.md` 帶進來。自己把 `dd.docfile` 設成 `AGENTS.md`（沒有那份一行檔）又有 `CLAUDE.md`／`CLAUDE.local.md` 時，才要另設 Claude Code 的 Project instructions（`/config` 設成 `claude-md-and-agents-md`），環境檢查會報那個值（見「安裝腳本」一節）。
+記憶檔不是 `CLAUDE.md` 的專案（兩種都算），步驟 7 不用 `revise-claude-md`、步驟 8 不用 `claude-md-improver`（兩個都只找 `CLAUDE.md` 這類檔名），改照 `skills/dd-loop/SKILL.md` 寫的自己做、判準在 `skills/dd-loop/writing.md`。
+其他會讀寫記憶檔的元件 2026-12-13 起照同一個解析結果：`/dd-init` 新專案建 `AGENTS.md` 加那份一行檔、已轉換的專案蓋章在 `AGENTS.md`；`task-planner` 的指路句寫進根目錄 `AGENTS.md`；`/dd-stop` 印的檔名照 gate 的 `--docfile`。全域那份仍是 `~/.claude/CLAUDE.md`。
 
 要跨好幾段的工作由 `task-planner` 拆成段落（一段一圈）與小任務（只走步驟 1、2，
 全部 commit 完，整段才跑 3–8），進度表寫進專案 `docs/designs/` 的設計文件，換 session 照表接手。
