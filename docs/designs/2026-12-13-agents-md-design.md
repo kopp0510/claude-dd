@@ -7,7 +7,7 @@
 | ID | 段落 | 狀態 | 依賴 | 驗收（步驟 5 要看到什麼） | commits |
 |---|---|---|---|---|---|
 | S1 | gate 自動偵測檔名、AGENTS 模式查 stub | DONE | — | `bash tests/test-gate.sh` exit 0；拋棄式 repo：沒轉換的照舊認 CLAUDE.md、根目錄是 stub 的認 AGENTS.md、缺 stub 的 commit 被擋 | ea9464a..66d7805 |
-| S2 | 轉換腳本與 `/dd-agents` 指令 | IN_PROGRESS | S1 | `bash tests/test-dd-agents.sh` exit 0；拋棄式 repo 跑 `--apply` 後每份 CLAUDE.md 變 stub、內容在 AGENTS.md、重跑無變化；`tests/test-install.sh` exit 0 | `2fbfc2a..` |
+| S2 | 轉換腳本與 `/dd-agents` 指令 | DONE | S1 | `bash tests/test-dd-agents.sh` exit 0；拋棄式 repo 跑 `--apply` 後每份 CLAUDE.md 變 stub、內容在 AGENTS.md、重跑無變化；`tests/test-install.sh` exit 0 | `2fbfc2a..cc7a2f0` |
 | S3 | 會讀寫記憶檔的元件改認解析結果（dd-init、dd-loop、task-planner、dd-stop、全域模板措辭） | TODO | S1、S2 | 拋棄式 repo 由沙盒 agent 照 repo 的 `commands/dd-init.md` 文字實跑：新專案建出 AGENTS.md＋stub、蓋章在 AGENTS.md；步驟 8 範圍指令在 AGENTS 模式列出 AGENTS.md；五支測試（含 `test-dd-agents.sh`）exit 0 | |
 | S4 | claude-dd 自己轉換，同步 CI、大小上限、README、架構文件 | TODO | S1、S2、S3 | 要轉的 31 份都是 stub、內容在 AGENTS.md，`templates/global/CLAUDE.md` 沒變；本機逐 step 跑 ci.yml lint job `fail=0`；五支測試（含 `test-dd-agents.sh`）exit 0；使用者部署後全新 `claude -p` 貼得出子目錄 AGENTS.md 才有的一行 | |
 
