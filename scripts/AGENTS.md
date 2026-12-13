@@ -88,8 +88,8 @@
       ⚠️ **第二個變異第一版是 0 紅** —— 當時 ③ 的最後一則是「補上 `c/GEMINI.md` 後放行」。
       `owed_dirs` 其實跑了、也確實把 `c` 算成欠帳,**是 `[ -f "$md" ] && grep -qxF "$md" && continue`
       這條「同批 staged 就過關」的短路把結果蓋掉**。要測銷帳必須**再加一個完全不碰該目錄的 commit**,
-      詳見 `tests/CLAUDE.md`
-    - **動到 gate 的檔名判斷時，要巡的文件照專案 CLAUDE.md「觸發時機」那條，另加 CHANGELOG 的 `## 未發布`**（2026-10-16 加 `dd.docfile` 時巡過的見 `d44d423`）；
+      詳見 `tests/AGENTS.md`
+    - **動到 gate 的檔名判斷時，要巡的文件照根目錄 AGENTS.md「觸發時機」那條，另加 CHANGELOG 的 `## 未發布`**（2026-10-16 加 `dd.docfile` 時巡過的見 `d44d423`）；
       `commands/dd-init.md` **不用跟著改**，理由分兩半：
       - **區塊外**（Phase 3，`grep -n '^### Phase 3' commands/dd-init.md`）：它寫進 hook 的那一行
         只是轉呼叫 gate、**不判檔名**，所以行為正確。改它**不需要**跳 rev（蓋章區塊是
@@ -229,7 +229,7 @@
     ⚠️ **改這三處任何一處,先跑變異測試**:`bash tests/test-gate.sh <改壞的 gate>`。
     ⚠️⚠️ **下面記的是「哪個變異 → 哪幾個情境變紅」,刻意不記紅數**:
     紅數同時綁「斷言集合」與「變異的具體寫法」兩個會變的東西,而文件通常只記得住數字 ——
-    加任何一條碰到該路徑的斷言,紅數就過期。這與本 repo `tests/CLAUDE.md` 禁止寫「N 項」是同一類,
+    加任何一條碰到該路徑的斷言,紅數就過期。這與本 repo `tests/AGENTS.md` 禁止寫「N 項」是同一類,
     **而且更糟:變異的定義本身沒被記下來**。實例:「`--segment-base` 改成軟退化」有兩種合理讀法
     (只退到共同祖先 / 再加上「沒祖先時仍印記下的 base」),review 實測各給 **3 紅與 4 紅** ——
     光看數字分不出是 gate 壞了還是變異寫法不同。
@@ -247,7 +247,7 @@
     | 拿掉「…也找不到共同祖先」那一行 | 只有 ⑪ 的 `said "也找不到共同祖先"` |
     | 「沒記過」那一支多一行 `echo "HEAD"`(印到 stdout) | 只有 ⑭ 的「沒記過起點:stdout 是空的」 |
     | `--segment-base` 那一支的 `[ "$(git cat-file -t "$base" …)" = commit ]` 改成 `true`(不是空樹的 tree 也走 merge-base 那幾支) | ⑭ tree 那則的 `said "內容不是 commit"` 與 `not_said "也找不到共同祖先"` |
-    ⚠️ 修法與三個空洞斷言陷阱見 `tests/CLAUDE.md`。
+    ⚠️ 修法與三個空洞斷言陷阱見 `tests/AGENTS.md`。
   - ⚠️ **`shellcheck -S warning` clean 不代表變數有局部化**:
     曾有函式宣告了**死的** `local`,真正用的變數卻是**漏宣告的全域** —— shellcheck 乾淨,一個字都沒說。
     要查局部化只能自己對 `local` 清單與函式內實際用到的變數名。
@@ -276,7 +276,7 @@
   - **`--apply` 的輸出路徑已經存在就 exit 6、不寫**（一般檔、目錄、symlink、懸空 symlink 都算；2026-11-14 S1-1）：
     awk 的 `print > out` 會跟著 symlink 寫到它指的地方，clone 帶進來的 symlink 可以指到專案外
     （security-audit 試跑找到）。檢查放在建 `WORK` 之前，`--plan` 不受影響
-  - 情境測試 `tests/test-dd-init-upgrade.sh`（變異對照見 `tests/CLAUDE.md`）
+  - 情境測試 `tests/test-dd-init-upgrade.sh`（變異對照見 `tests/AGENTS.md`）
 - `dd-stop.sh` — `/dd-stop` 的本體（2026-11-17；設計與使用者的決定在 `docs/designs/2026-11-17-dd-stop-design.md`）：`on`／`off`／`status`，暫停與恢復一個專案的 8 步迴圈（步驟 3–8）與 gate。
   用法、exit 碼、標記段開頭行兩個旗標（`created`、`sep`）的意思寫在檔頭。在專案的哪一層跑都可以，一律到 `git rev-parse --show-toplevel` 那一層做事。
   - **暫停有兩半，少一半就不算暫停**：旗標 `git config --local dd.stopped true`（gate 讀它，見上面 `check-claude-md.sh` 的「暫停旗標」條目）與
@@ -346,7 +346,7 @@
     | `off` 找不到 gate 時印「沒有要補的」／直接失敗 | F 的 `said "欠帳沒有查"` 與 `not_said "沒有要補的"`／F「off 照樣恢復」的 exit 碼與 `said "8 步迴圈已恢復"` |
 
     ⚠️ 測不到的：聲明對 Claude 有沒有用（那是 `docs/measurements/2026-11-17-dd-stop/` 的實測）、worktree、`off` 途中被中斷留下的 `dd-stop.tmp`（在 git 目錄裡，下次 `off` 會覆寫）。
-    沒有測試的：`on` 寫不進 `info/exclude`（拋棄式 repo 實跑過一次：一行 shell 錯誤、exit 1、旗標與聲明都沒動）；以 root 跑時 M2 整節不跑（見 `tests/CLAUDE.md`）。
+    沒有測試的：`on` 寫不進 `info/exclude`（拋棄式 repo 實跑過一次：一行 shell 錯誤、exit 1、旗標與聲明都沒動）；以 root 跑時 M2 整節不跑（見 `tests/AGENTS.md`）。
     ⑰ 與 G 最後那則「欠帳銷掉了」的對照是 gate 的變異：把 `owed_dirs` 銷帳那一行的條件改成恆假，⑰「a/ 的欠帳已銷」與 G「補完之後」變紅，兩邊原本的「補上就放行」照樣綠（它們放行是因為記憶檔同批 staged）
 - `dd-agents-md.sh` — `/dd-agents` 的本體（2026-12-13；設計在 `docs/designs/2026-12-13-agents-md-design.md` 的 S2）：把專案每一份 `CLAUDE.md` 的內容搬到同目錄的 `AGENTS.md`，原地留一份 stub（一行 `@AGENTS.md`）。
   `--plan` 只列、`--apply` 轉換並 `git add`（不 commit），`--exclude <路徑前綴>` 可以給好幾次。用法、分類、exit 碼寫在檔頭。在專案的哪一層跑都可以，一律到 `git rev-parse --show-toplevel` 那一層做事。
@@ -410,8 +410,8 @@
     ⚠️ `said` 的字串要挑只有那一段會印的：`--apply` 一開始就把分類清單整份印出來，清單裡有的路徑（`a/CLAUDE.md`）拿來斷言「失敗訊息有列」「欠帳清單有印」是恆真的（第一版 A12、A13 各有一則，2026-12-13 步驟 4 審查抓到）。
     ⚠️ 沒有測試的：`CLAUDE.md` 存在而不是一般檔也不是 symlink（目錄）、同目錄的 `AGENTS.md` 是 symlink、要補 stub 的 `CLAUDE.md` 路徑被 ignore、已追蹤的檔在 `git add` 那一步失敗（失敗訊息裡「這一份可能停在一半」那兩行沒有斷言）、`--exclude ./a` 的 `./` 前綴、`is_stub` 與 gate 那份有沒有漂移。
     沒跑的：ubuntu 容器（bash 5、mawk）上的這張變異表（測試本身在 ubuntu:24.04 跑過，root 與一般帳號各一次，都 exit 0）。
-- `githooks/pre-commit` — 本 repo 自用（dogfood）：先跑 `githooks/claude-md-size.sh --staged`（根目錄 CLAUDE.md 的大小上限，2026-11-16 加的；
-  `SKIP_DOC_CHECK=1` 不跳過它），非 0 就擋下，再轉呼叫上面的 gate。那一層三個檔（hook、大小檢查、上限檔）的說明在 `githooks/CLAUDE.md`。
+- `githooks/pre-commit` — 本 repo 自用（dogfood）：先跑 `githooks/claude-md-size.sh --staged`（根目錄記憶檔的大小上限，2026-11-16 加的，2026-12-14 起量 `AGENTS.md`；
+  `SKIP_DOC_CHECK=1` 不跳過它），非 0 就擋下，再轉呼叫上面的 gate。那一層三個檔（hook、大小檢查、上限檔）的說明在 `githooks/AGENTS.md`。
   **不部署**到 `~/.claude/`；啟用方式：`git config core.hooksPath scripts/githooks`。
   注意 `core.hooksPath` 設定後 git 會完全忽略 `.git/hooks/`，與 `/dd-init` 的
   預設掛載點互斥（dd-init Phase 3 會偵測並改掛到 hooksPath 目錄）。

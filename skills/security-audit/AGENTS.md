@@ -21,10 +21,10 @@ user-invoked：frontmatter 有 `disable-model-invocation: true`，只在使用�
    重加 `SKILL.md` 那兩處，vendored 行與本檔開頭的 commit 換成新的
 4. 重跑第 2 步的 `diff -r`，要只剩「本 repo 改了什麼」那節的兩處插入與 `Only in` 的 `LICENSE.txt`、`CLAUDE.md`
 5. `diff <clone>/LICENSE skills/security-audit/LICENSE.txt`，不同就換
-6. `grep -n '\$[0-9]' skills/security-audit/SKILL.md` 要沒有輸出：帶參數叫 `/security-audit <要求>` 時，`SKILL.md` 內文的 `$<數字>` 會被換成參數、不報錯（根目錄 CLAUDE.md「新增 Skill 步驟」第 7 步；CI 不擋）
+6. `grep -n '\$[0-9]' skills/security-audit/SKILL.md` 要沒有輸出：帶參數叫 `/security-audit <要求>` 時，`SKILL.md` 內文的 `$<數字>` 會被換成參數、不報錯（根目錄 AGENTS.md「新增 Skill 步驟」第 7 步；CI 不擋）
 7. 跑下一節的測試
 8. 第 2 步的 diff 動到分支表判準所說的條件句，或動到本檔引用的原句（四份 `.md` 都算；拿本檔「」裡的英文原句 `grep -F` 新版，找不到的就是被改了）時，
-   照根目錄 CLAUDE.md「新增 Skill 步驟」第 3 步重跑相關分支的乾跑，更新本檔
+   照根目錄 AGENTS.md「新增 Skill 步驟」第 3 步重跑相關分支的乾跑，更新本檔
 9. `./install-dd-pipeline.sh --force`
 
 ## 測試

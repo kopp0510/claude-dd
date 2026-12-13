@@ -10,7 +10,7 @@ vendored skill 裡唯一會實際執行的程式碼：一支 PostToolUse hook，
 |---|---|
 | `error-capture.sh` | hook 本體。stdin 收 Claude Code 的 JSON，取 `tool_response` 的 stdout+stderr，逐行比對 `EXCLUSIONS` 與 `ERROR_PATTERNS`，命中則用 `hookSpecificOutput.additionalContext` 回提醒。JSON 讀寫 jq 優先、python3 後備，兩者都沒有就靜靜 exit 0 |
 | `test-error-capture.sh` | 上者的行為測試（CI 會跑）。整套跑兩輪：一輪預設 PATH、一輪把 jq 藏起來逼它走 python3 後備，否則另一條分支零覆蓋。payload 手寫進 JSON，含雙引號或反斜線會生出壞 JSON 讓 hook 靜默 exit 0、案例假通過 —— 所以每個 payload 送出前都先驗 JSON 合法性，不合法就判該案例失敗 |
-| `hooks.json` | 註冊用設定。帶 `"timeout": 30`（秒）—— 使用者要求所有 hook 都有逾時，hook 卡住時最多拖住 30 秒。`command` 必須是 `$HOME/...` 絕對路徑 —— hook 以當下工作目錄為基準執行，寫 `./hooks/xxx.sh` 換個專案就找不到（根目錄 CLAUDE.md「Skill hook 路徑規範」，`validate_skill_hooks()` 會在部署前擋下相對路徑） |
+| `hooks.json` | 註冊用設定。帶 `"timeout": 30`（秒）—— 使用者要求所有 hook 都有逾時，hook 卡住時最多拖住 30 秒。`command` 必須是 `$HOME/...` 絕對路徑 —— hook 以當下工作目錄為基準執行，寫 `./hooks/xxx.sh` 換個專案就找不到（根目錄 AGENTS.md「Skill hook 路徑規範」，`validate_skill_hooks()` 會在部署前擋下相對路徑） |
 
 ## 此層約束
 
@@ -65,5 +65,5 @@ vendored skill 裡唯一會實際執行的程式碼：一支 PostToolUse hook，
 不寫在 commit 訊息裡。
 
 **啟用方式不寫手動設定**：`../.claude-plugin/plugin.json` + 本目錄 `hooks.json` 讓 Claude Code 把它當 skills-dir plugin
-  自動掛上（與 gate-guard 同一套機制，實測見 `skills/gate-guard/hooks/CLAUDE.md`「與上層的關係」）。上游的
+  自動掛上（與 gate-guard 同一套機制，實測見 `skills/gate-guard/hooks/AGENTS.md`「與上層的關係」）。上游的
   「加進 `settings.json`」範例已從 `../CLAUDE.md` 拿掉；`error-capture.sh` 檔頭的 `Install:` 註解仍是上游原文，還沒改

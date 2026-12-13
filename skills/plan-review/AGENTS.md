@@ -29,3 +29,4 @@ args 欄位（主對話照 `SKILL.md` 第 2 步填）：
 - 驗語法：腳本有頂層 `return`，`node --check` 不能直接跑。包成 async 函式再查：
   `sed -e 's/^export const meta/const meta/' skills/plan-review/review.workflow.js | { echo '(async () => {'; cat; echo '})'; } > <scratchpad>/wf-check.js && node --check <scratchpad>/wf-check.js`
 - 腳本裡不能用 `Date.now()`、`Math.random()`、檔案系統（Workflow 工具的限制）
+- `SKILL.md` 與腳本註解指到本檔時寫 `AGENTS.md`（2026-12-14 這個 repo 的記憶檔轉換之後；部署到使用者層 skills 目錄的是整個目錄，同目錄那份一行的 `CLAUDE.md` 也在）

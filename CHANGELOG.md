@@ -59,6 +59,10 @@
 
 ### Changed
 
+- **這個 repo 自己的記憶檔轉成 AGENTS.md（2026-12-14）**：用 `scripts/dd-agents-md.sh --apply --exclude templates/global/` 轉了 31 份，各目錄留一行 `@AGENTS.md` 的 `CLAUDE.md`；全域模板 `templates/global/CLAUDE.md` 不轉（部署目的地仍是使用者層的 `CLAUDE.md`）。
+  同批：`scripts/githooks/claude-md-size.sh` 與 CI「根目錄 AGENTS.md 大小上限」改量根目錄 `AGENTS.md`（腳本與上限檔的檔名沒改，上限仍是 `v1.6.22` 的 48000）；CI「數字宣稱一致性」的四個數字改讀 `AGENTS.md`；
+  文件與註解裡指向本 repo 記憶檔的路徑改成 `AGENTS.md`（搬遷紀錄裡「從根目錄 CLAUDE.md 搬來」這類講當時檔名的句子、`docs/designs/`、`docs/reviews/` 的歷史報告、17 個實驗目錄的內文沒改）。
+  已知限制：`SKIP_DOC_CHECK=1` 的 commit 把內容寫回根目錄 `CLAUDE.md` 時，大小檢查與 CI 都量不到（`scripts/githooks/AGENTS.md`）。
 - **`rules/api-design.md` 加「冪等」一條（2026-12-13）**：會產生副作用、可能被重試的 POST 收 `Idempotency-Key`；鍵只在同一個使用者底下比對；同一把鍵重送回第一次的結果，還在處理回 409 `request_in_progress`，內容不同回 409 `idempotency_key_reused`。借自 agent-skills `skills/api-and-interface-design/SKILL.md`；上游對內容不同回 422，這裡改 409（本檔的 422 是欄位驗證失敗），逐條來源在 `rules/LICENSE.txt`。
 - **`agents/senior-devops.md` 工作原則加第 6 節「可觀測性」（2026-12-13）**：先寫值班的人會問的 2–4 個問題再加遙測、log 結構化並帶 correlation id、metric 的 label 不放沒有上限的值、告警看症狀且只分兩級。借自 agent-skills `skills/observability-and-instrumentation/SKILL.md` L29、L125、L154、L170，log 結構化與 correlation id 出自 L229，correlation id 要跨 queue 與 HTTP header 那句出自 L104，用中文重寫；括號裡三個問題的例子是這邊寫的。逐條出處另記在 `agents/LICENSE.txt` 第 3 點。沒有量過派這個 agent 時會不會照做。
 

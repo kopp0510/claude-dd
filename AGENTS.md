@@ -34,7 +34,7 @@ repo 只保留**有實證使用紀錄**的元件，全部預設部署；清單�
 
 ## 目錄結構
 
-- `skills/` — 13 個 Skills（全數部署；除了 gate-guard，每個子目錄含 SKILL.md 定義檔；writing-great-skills 為 vendored 自 mattpocock/skills 的 skill 撰寫參考、tech-diagram-gif 的風格規範 vendored 自 fireworks-tech-graph、security-audit 為 vendored 自 cloudflare/security-audit-skill 的安全稽核（user-invoked）；gate-guard 是只有 hook、沒有 skill 的 plugin，擋 Claude 用 `--no-verify` 繞過 gate，見 `skills/gate-guard/hooks/CLAUDE.md`）
+- `skills/` — 13 個 Skills（全數部署；除了 gate-guard，每個子目錄含 SKILL.md 定義檔；writing-great-skills 為 vendored 自 mattpocock/skills 的 skill 撰寫參考、tech-diagram-gif 的風格規範 vendored 自 fireworks-tech-graph、security-audit 為 vendored 自 cloudflare/security-audit-skill 的安全稽核（user-invoked）；gate-guard 是只有 hook、沒有 skill 的 plugin，擋 Claude 用 `--no-verify` 繞過 gate，見 `skills/gate-guard/hooks/AGENTS.md`）
 - `agents/` — 4 個 Agents（code-simplifier、code-reviewer 官方備份 + senior-devops、security-auditor）；`LICENSE.txt` 記兩個官方備份與官方檔的比對結果、附 Apache-2.0 全文，不部署
 - `commands/` — 3 個 dd-* 指令（dd-init、dd-stop、dd-agents，.md 平面檔） + 0 個命名空間 command 目錄（2026-11-15 `workflow-review` 退場後沒有了；部署它的程式碼還在）
 - `output-styles/` — Output Style（`adhd.md`，部署到 `~/.claude/output-styles/`，使用者用 `/output-style ADHD`／`/output-style default` 自己開關；安裝不改任何 `outputStyle` 設定）。`LICENSE.txt` 記上游 i-have-adhd 的逐節去向、不部署；這層別放其他 `.md`，CI 會把它當成要部署的風格
@@ -42,7 +42,7 @@ repo 只保留**有實證使用紀錄**的元件，全部預設部署；清單�
 - `templates/global/` — 全域 CLAUDE.md 模板（經互動比對部署到 `~/.claude/CLAUDE.md`）
 - `scripts/` — 輔助腳本（部署清單由 `install-dd-pipeline.sh` 頂部的 `DD_SCRIPTS` 陣列決定，部署到 `~/.claude/scripts/`；含 check-claude-md.sh pre-commit gate 與本 repo 自用的 `githooks/`，後者不部署）
 - `diagrams/` — 兩份 README 嵌的 GIF（使用流程、8 步迴圈、大工作怎麼跑、計畫怎麼審 × 中英），另有 tech-diagram-gif
-  各風格的示範 GIF；每張的來源與重出方式見 `diagrams/src/CLAUDE.md`
+  各風格的示範 GIF；每張的來源與重出方式見 `diagrams/src/AGENTS.md`
   （改來源再重出，勿手改 GIF）。
   三層架構圖於 2026-08-31 移除 — 它畫的是目錄清單而非架構，資訊都在
   `DD_PIPELINE_ARCHITECTURE.md` 的文字版裡，還多一份圖要維護
@@ -72,9 +72,9 @@ repo 只保留**有實證使用紀錄**的元件，全部預設部署；清單�
    要動檔的臂派 general-purpose（agent 清單上 Explore、Plan 沒有 Edit、Write）
 4. 執行 `./install-dd-pipeline.sh --force` 部署
 5. 動到 description 或觸發條件時，裝好後測「會不會自己叫」—— 同一個 session 裡推論不算數，要開全新的：
-   做之前先 Read `docs/measurements/CLAUDE.md` 整份：`claude -p` 的指令、旗標、怎麼判定、費用與各種分支在「測 skill 會不會自己叫」一節，跑之前要避開的在「已知的坑」一節（含先關掉 advisor）
+   做之前先 Read `docs/measurements/AGENTS.md` 整份：`claude -p` 的指令、旗標、怎麼判定、費用與各種分支在「測 skill 會不會自己叫」一節，跑之前要避開的在「已知的坑」一節（含先關掉 advisor）
 6. 只有 hook、沒有 skill 的元件也放 `skills/<名字>/`（`.claude-plugin/plugin.json` + `hooks/hooks.json`，不放 SKILL.md），
-   會以 `<名字>@skills-dir` 載入（gate-guard，2026-09-30 用 `claude -p` 實測）。測 PreToolUse 擋不擋時（`claude -p` 的指令底稿在 `docs/measurements/CLAUDE.md`「測 skill 會不會自己叫」，先 Read 整份），`--allowedTools` 要放行
+   會以 `<名字>@skills-dir` 載入（gate-guard，2026-09-30 用 `claude -p` 實測）。測 PreToolUse 擋不擋時（`claude -p` 的指令底稿在 `docs/measurements/AGENTS.md`「測 skill 會不會自己叫」，先 Read 整份），`--allowedTools` 要放行
    被管的工具（例如 `Bash`），被 hook 擋下的呼叫才會在 tool_result 以「PreToolUse:Bash hook error: <理由>」出現、並列進 `permission_denials`
 
 7. SKILL.md 與 `commands/*.md` 內文不要出現 `$<數字>`：帶參數呼叫時會被換成第 N 個參數、不報錯
@@ -82,7 +82,7 @@ repo 只保留**有實證使用紀錄**的元件，全部預設部署；清單�
    自查：`grep -rn '\$[0-9]' skills/*/SKILL.md commands/*.md`
 
 8. skill 要附 Workflow 腳本時放成 `skills/<名字>/<檔名>.workflow.js`：安裝腳本的 `install_skill_workflows()` 另外複製到 `~/.claude/workflows/<名字>.<檔名>.workflow.js`，
-   SKILL.md 用 `name`（腳本的 `meta.name`）叫它。不要寫成用 `scriptPath` 叫 skills 底下那份：會被拒（2026-11-30 實測；cwd 外的副本互動 session 收、`claude -p` 不收，條件見 `skills/plan-review/CLAUDE.md`）。
+   SKILL.md 用 `name`（腳本的 `meta.name`）叫它。不要寫成用 `scriptPath` 叫 skills 底下那份：會被拒（2026-11-30 實測；cwd 外的副本互動 session 收、`claude -p` 不收，條件見 `skills/plan-review/AGENTS.md`）。
    部署後腳本也會以 `meta.name` 同名出現在 skill 清單：模型可能先叫 `Skill <meta.name>`，回的只是一段「Invoke: Workflow({ name })」的說明、沒有副作用（2026-11-30，`docs/measurements/2026-11-30-step8-workflow.md`）。取 `meta.name` 時避開既有 skill 的名字
 
 ### Skill hook 路徑規範（強制）
@@ -106,7 +106,7 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
    promoted Agents 數字與本檔「目錄結構」那行的總數（CI 的「數字宣稱一致性」會擋）
 3. 執行 `./install-dd-pipeline.sh --force` 部署
 4. 若 agent 被某個 wrapper skill 調用，確認該 skill 的 Agent 工具 `subagent_type` 先試 `<name>:<name>`（plugin 命名空間）再 fallback `<name>`（本地）
-5. 改 agent 指令本體想知道有沒有變好，用 A/B 實測：做之前先 Read `docs/measurements/CLAUDE.md` 整份：怎麼組兩個 arm、看哪個欄位、量 Agent 工具派出的 subagent 在「量 agent 指令本體」一節，跑之前要避開的在「已知的坑」一節（含先關掉 advisor）
+5. 改 agent 指令本體想知道有沒有變好，用 A/B 實測：做之前先 Read `docs/measurements/AGENTS.md` 整份：怎麼組兩個 arm、看哪個欄位、量 Agent 工具派出的 subagent 在「量 agent 指令本體」一節，跑之前要避開的在「已知的坑」一節（含先關掉 advisor）
 
 ## 新增 Command 步驟
 
@@ -139,7 +139,7 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
 
 > `scripts/githooks/` 是本 repo 自用、不部署，也不在 `scripts/*.sh` 這個 glob 內。
 > 撰寫腳本本身的規矩（bash 3.2 相容、變數緊貼全形字要寫 `${var}`、改了 gate 要故意改壞一行驗證）
-> 見 `scripts/CLAUDE.md`「此層慣例」，那份是腳本內容的單一維護來源；這一節只管「怎麼讓它被部署與被檢查」。
+> 見 `scripts/AGENTS.md`「此層慣例」，那份是腳本內容的單一維護來源；這一節只管「怎麼讓它被部署與被檢查」。
 
 ## 新增 Output Style 步驟
 
@@ -200,7 +200,7 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
   是部署目錄的話部署後要真的有那個檔 —— repo 裡要有，而且不是「repo 有、不部署」的那幾類
   （`scripts/` 只認第一層 `.sh`、`output-styles/`、`rules/` 只認第一層 `.md`、`commands/` 第一層只認 `dd-*.md`、命名空間目錄的 `README.md` 會被刪）。
   **它管不到的**，cherry-pick 後還是要自己查：
-  ①上面那幾個目錄**以外**的檔（根目錄 CLAUDE.md、README、`docs/`）②`projects/`、`plugins/` 底下的路徑（因機器而異，只驗第一層；
+  ①上面那幾個目錄**以外**的檔（根目錄 AGENTS.md、README、`docs/`）②`projects/`、`plugins/` 底下的路徑（因機器而異，只驗第一層；
   self-improving-agent 的 `%2F` 編碼算錯就是這一類）③含 `<`、`*`、`{`、`$`、`...` 的佔位寫法，佔位之後拼錯也放過
   ④不在 `~/.claude/` 底下的死指標（本機其他路徑、只存在別的 branch 的 repo 檔）。
   自己查用 `git grep -nE '(~|\$HOME|/Users/[^/]+)/' -- . ':!docs/reviews'`，逐筆確認指得到
@@ -234,7 +234,7 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
   與 python3，只有字串證據）；jq 與 python3 兩條路徑須逐項等價（型別護欄要對齊），
   否則同一台機器裝不裝 jq 會得到不同結論。改這幾支（`jq_inplace`、`py_inplace`、`install_plugins`、`uninstall`、
   `plugin_enabled_state`、`mcp_scope`、`autocompact_state`、`agents_md_state`）的任何一條路徑，先跑 `tests/test-install.sh` 的 T2：它拿同一批假設定檔兩條都跑、比結論。
-  ⚠️ T2 只守它列的那幾類輸入，不是「等價」的證明：歷次漏掉的輸入類別、哪幾支還沒測過哪幾類，見 `tests/CLAUDE.md`「T2 守的輸入類別」。
+  ⚠️ T2 只守它列的那幾類輸入，不是「等價」的證明：歷次漏掉的輸入類別、哪幾支還沒測過哪幾類，見 `tests/AGENTS.md`「T2 守的輸入類別」。
   想到新的輸入類別就加進表裡，不要只改一條路徑
 - `OFFICIAL_PLUGINS` 新增項目前先確認該 plugin 的 `.claude-plugin/plugin.json`
   **有沒有 `version` 欄位** — 官方 `skill-creator` 就沒有（marketplace 與 cache 兩份都沒有）。
@@ -324,7 +324,7 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
 - 可選 MCP 推薦名單比照使用率盤點制：上游 deprecated／改名（如 cipher → byterover-cli，
   2026-08-11 移除；zeabur 因廠商倒閉，2026-11-29 移除）或本機實際使用紀錄已斷即移除；後繼品未經實證使用不自動遞補
 
-- **跑任何 `claude -p` 實驗、或拿另一個 session 當受測對象之前，先 Read `docs/measurements/CLAUDE.md` 整份**，「已知的坑」一節每一條都要看：先部署、先關掉 advisor、權限模式會擋什麼、輸出進 repo 前去識別等（這裡只舉幾項，不是全部）
+- **跑任何 `claude -p` 實驗、或拿另一個 session 當受測對象之前，先 Read `docs/measurements/AGENTS.md` 整份**，「已知的坑」一節每一條都要看：先部署、先關掉 advisor、權限模式會擋什麼、輸出進 repo 前去識別等（這裡只舉幾項，不是全部）
 - **同一則訊息裡派的幾個 subagent 不一定同時開跑**（prompt 很長時實測一個隔約 75 秒，`docs/measurements/2026-11-15-reviewer-effort.md`；是不是 Claude Code 一般的行為沒查文件）：
   要給好幾個 subagent 同一份長內容時放成檔、prompt 只給路徑（步驟 4 的 diff 檔、plan-review 的審查包都是這樣做，`docs/measurements/2026-11-15-plan-review-pack.md`）。
   量「等的時間花在哪」要看每個 subagent 在時間軸上的起訖（`docs/measurements/2026-11-15-reviewer-effort/timeline.py`），拿整發秒數減最慢的 subagent 會算錯
@@ -340,7 +340,7 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
   給主對話照做的指令（SKILL.md、`commands/*.md`）裡的 `cd` 一律寫成 `(cd … && …)`，沙盒臂全綠不代表沒事
 - **全域模板 §3.3「寫新程式碼前先找現成的」借自 ponytail（MIT），只借了那段找的順序**（2026-12-13 使用者決定；出處與沒借的項目記在 `CHANGELOG.md`，`grep -n 'ponytail' CHANGELOG.md`）。
   改那段的字時，兩份 README「特色／Highlights」的「先用現成的／Reuse before writing」那行一起看（改寫過的說法，CI 不驗）。
-  ponytail 的「有邏輯的新碼留一個測試」沒借，因為與模板 §3.5 不主動新增測試衝突；它開 session 時注入函式清單的 hook 沒收，因為沒量過在已有全域規則時還能多省多少 —— 要收先照 `docs/measurements/CLAUDE.md` 跑對照實驗
+  ponytail 的「有邏輯的新碼留一個測試」沒借，因為與模板 §3.5 不主動新增測試衝突；它開 session 時注入函式清單的 hook 沒收，因為沒量過在已有全域規則時還能多省多少 —— 要收先照 `docs/measurements/AGENTS.md` 跑對照實驗
 - **全域模板 §6.8、§6.2「也不靠放低標準過關」、§3.4 效能那列、§4.2 路徑那句借自 agent-skills（MIT）**：出處與沒借的在 `CHANGELOG.md`（`grep -n 'agent-skills' CHANGELOG.md`）。改字時兩份 README 特色的「外來的字不當指令／Text it reads is data」那行一起看
 
 ## 第三方 Skill / Agent 收編檢查清單（vendor intake）

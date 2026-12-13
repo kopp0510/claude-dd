@@ -194,8 +194,8 @@ claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp@latest
 即擋 commit；檢查點 commit 逃生口 `SKIP_DOC_CHECK=1`，但 SKIP 不是豁免：
 段落起點以來跳過、還沒補 CLAUDE.md 的目錄，之後的正常 commit 一樣擋。
 `/dd-stop on` 可以把整個 gate 與迴圈的步驟 3–8 暫停（`git config --local dd.stopped true` 加上 `CLAUDE.local.md` 裡的聲明），一樣不是豁免：暫停期間欠的照記，`/dd-stop off` 之後照追。
-記憶檔名可設（`git config --local dd.docfile <檔名>`，只讀 local、不收程式碼檔名；沒設時根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md` 就認 `AGENTS.md` 並多查同目錄那份一行檔，否則認 `CLAUDE.md`，細節見 `scripts/CLAUDE.md`；既有專案用 `/dd-agents` 轉，它呼叫 `scripts/dd-agents-md.sh`），
-給只准放特定檔名的 repo 用；三處使用點與驗證規則見 `scripts/CLAUDE.md`。迴圈步驟 8 算範圍時也照這個檔名（`skills/dd-loop/SKILL.md`「步驟 8：先算範圍」）。
+記憶檔名可設（`git config --local dd.docfile <檔名>`，只讀 local、不收程式碼檔名；沒設時根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md` 就認 `AGENTS.md` 並多查同目錄那份一行檔，否則認 `CLAUDE.md`，細節見 `scripts/AGENTS.md`；既有專案用 `/dd-agents` 轉，它呼叫 `scripts/dd-agents-md.sh`），
+給只准放特定檔名的 repo 用；三處使用點與驗證規則見 `scripts/AGENTS.md`。迴圈步驟 8 算範圍時也照這個檔名（`skills/dd-loop/SKILL.md`「步驟 8：先算範圍」）。
 用 `/dd-agents` 轉過的專案不用改 Claude Code 的設定：每個目錄那份一行的 `CLAUDE.md` 會把同目錄的 `AGENTS.md` 帶進來。自己把 `dd.docfile` 設成 `AGENTS.md`（沒有那份一行檔）又有 `CLAUDE.md`／`CLAUDE.local.md` 時，才要另設 Claude Code 的 Project instructions（`/config` 設成 `claude-md-and-agents-md`），環境檢查會報那個值（見「安裝腳本」一節）。
 記憶檔不是 `CLAUDE.md` 的專案（兩種都算），步驟 7 不用 `revise-claude-md`、步驟 8 不用 `claude-md-improver`（兩個都只找 `CLAUDE.md` 這類檔名），改照 `skills/dd-loop/SKILL.md` 寫的自己做、判準在 `skills/dd-loop/writing.md`。
 其他會讀寫記憶檔的元件 2026-12-13 起照同一個解析結果：`/dd-init` 新專案建 `AGENTS.md` 加那份一行檔、已轉換的專案蓋章在 `AGENTS.md`；`task-planner` 的指路句寫進根目錄 `AGENTS.md`；`/dd-stop` 印的檔名照 gate 的 `--docfile`。全域那份仍是 `~/.claude/CLAUDE.md`。
@@ -203,20 +203,20 @@ claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp@latest
 要跨好幾段的工作由 `task-planner` 拆成段落（一段一圈）與小任務（只走步驟 1、2，
 全部 commit 完，整段才跑 3–8），進度表寫進專案 `docs/designs/` 的設計文件，換 session 照表接手。
 
-本 repo 自身也掛同一個 gate（dogfood），啟用方式見根目錄 CLAUDE.md
-「開發本 repo」一節。同一支 hook 在呼叫 gate 之前先查根目錄 CLAUDE.md 的大小上限（2026-11-16 加的，
-只有本 repo 有、不部署），說明在 `scripts/githooks/CLAUDE.md`。
+本 repo 自身也掛同一個 gate（dogfood），啟用方式見根目錄 AGENTS.md
+「開發本 repo」一節。同一支 hook 在呼叫 gate 之前先查根目錄 AGENTS.md 的大小上限（2026-11-16 加的，
+只有本 repo 有、不部署），說明在 `scripts/githooks/AGENTS.md`。
 
 gate 怎麼掛、SKIP 怎麼算（這段 2026-11-16 從根目錄 CLAUDE.md 搬來，與上面「配套：」那段講同一件事，改的時候兩段一起改）：
 
 搭配巢狀 CLAUDE.md 堆疊維護（依賴 `claude-md-management` plugin，安裝腳本管理），
 並由 **pre-commit gate 強制**（block 版）：`scripts/check-claude-md.sh` 部署到
 `~/.claude/scripts/`，`/dd-init` 掛進專案 `.git/hooks/pre-commit`（專案設有
-`core.hooksPath` 時改掛該目錄，見根目錄 CLAUDE.md「開發本 repo」）— 改碼目錄缺
+`core.hooksPath` 時改掛該目錄，見根目錄 AGENTS.md「開發本 repo」）— 改碼目錄缺
 CLAUDE.md 或未同批更新即擋 commit；檢查點 commit 逃生口 `SKIP_DOC_CHECK=1`。
 SKIP 不是豁免：段落起點以來跳過、還沒補 CLAUDE.md 的目錄，之後的正常 commit
-（就算沒改程式碼）一樣擋；細節見 `scripts/CLAUDE.md`。
-`/dd-stop on` 暫停期間 gate 放行並記帳、`--start-segment` 不記新起點，`/dd-stop off` 之後照追（`scripts/CLAUDE.md` 的「暫停旗標」條目）。
+（就算沒改程式碼）一樣擋；細節見 `scripts/AGENTS.md`。
+`/dd-stop on` 暫停期間 gate 放行並記帳、`--start-segment` 不記新起點，`/dd-stop off` 之後照追（`scripts/AGENTS.md` 的「暫停旗標」條目）。
 
 ## 為什麼要巢狀 CLAUDE.md
 
@@ -287,7 +287,7 @@ gate 要求的是「每個含程式碼的目錄一份 `CLAUDE.md`」，而不是
 | error-capture hook 行為測試（`test-error-capture.sh`） | 逐行比對的語意迴歸（exclusion 一票否決、只讀 stderr、回報最後一行、Context 空白或截斷、jq/python3 單分支）—— 這類失效都是零輸出 exit 0，shellcheck 驗不出來。另守大輸出效能：每個案例限時 5 秒，bash 3.2 的超線性字串替換會被砍掉（只在 `bash32` job 有牙）。pattern／exclusion 清單只有情境用到的那幾項受保護，非系統性涵蓋 |
 | gate-guard hook 行為測試（`test-guard-no-verify.sh`） | 該擋的 `git commit --no-verify`／`-n`／`core.hooksPath` 沒擋（零輸出 exit 0，跟「沒人繞過」長得一樣），或誤擋 `git config core.hooksPath`、`git log -n`、訊息內文的 `-n`；jq 與 python3 兩條分支都跑 |
 | 陣列 ↔ 目錄一致性（`ALL_*` 四組 + `DD_SCRIPTS ↔ scripts/*.sh` + `DD_OUTPUT_STYLES ↔ output-styles/*.md` + `DD_RULES ↔ rules/*.md`） | 陣列漏列 / 目錄改名未同步 / 新腳本、新風格或新規則沒進部署清單 |
-| 數字宣稱 ↔ 陣列（README 英/繁中兩份 + 根目錄 CLAUDE.md + **本文件**） | 文件數字過期。本文件涵蓋元件數、安裝編號步驟數、shellcheck 腳本數 |
+| 數字宣稱 ↔ 陣列（README 英/繁中兩份 + 根目錄 AGENTS.md + **本文件**） | 文件數字過期。本文件涵蓋元件數、安裝編號步驟數、shellcheck 腳本數 |
 | CHANGELOG 已發布區塊不可改動（三道：逐 `## <x.y.z>` 區塊比對最新 `v*` tag、尾段逐字相同、未發布區塊必須存在） | 新條目被寫進已發布的版本區塊 —— `git diff` 看起來正常、其他檢查全綠，發版時會被算進錯的版本（2026-10-05 踩過：插入腳本索引差一位，兩條本輪變更進了 `## 1.2.0`）。需要 `fetch-depth: 0`，shallow clone 一個 tag 都沒有，抓不到 tag 時這個 step 直接失敗、不靜默放過 |
 | 安裝 flag 三方對照（case 分支 ↔ `--help` ↔ 兩份 README） | flag 名稱三方漂移（只驗名稱，語意描述仍手動維護） |
 | §7.2 觸發目標部署驗證（含抓不到與漏反引號兩道護欄） | 全域模板指向未部署元件；章節重編號或某列漏反引號讓這道檢查靜默失效 |
@@ -296,8 +296,8 @@ gate 要求的是「每個含程式碼的目錄一份 `CLAUDE.md`」，而不是
 | 部署內容裡的 `~/.claude/` 路徑要指得到東西（scripts／tests／commands／skills／agents／output-styles／rules／templates） | 指向只有作者本機才有的檔（例如 `~/.claude/rules/<repo 沒有的檔>`）的死指標：第一層不是本 repo 部署的目錄、也不是 Claude Code 自己的就紅燈；部署目錄則部署後要真的有（repo 有那個檔，且不是 `scripts/` 第一層以外、`output-styles/` 與 `rules/` 非 `.md`、`commands/` 第一層非 `dd-*.md`、命名空間 `README.md` 這幾類不部署的）。`projects/`、`plugins/` 與含 `<` `*` `{` `$` `...` 的佔位寫法只驗第一層；路徑字元不列舉 ASCII（中文檔名不會被截斷成目錄本身）；零命中時紅燈而不是放過 |
 | 現行蓋章區塊的每一行都在升級清單裡（`commands/dd-init.md` 區塊與區塊外的 React 片段 ↔ `scripts/dd-init-upgrade.sh --list`） | 改了蓋章區塊卻沒更新升級腳本的清單 —— 下次升級時改過的行被當成專案自己的內容留下、新舊並存，不報錯。抽到空區塊、第一行不是 `## 開發流程`、沒有以 `## CLAUDE.md 維護` 的內容結尾（被第 0 欄的 ``` 截斷）時紅燈而不是放過 |
 | 迴圈步數第五方（安裝腳本輸出字串 ↔ 一行式箭頭摘要） | 四方看不到的非編號文案漂移 |
-| 根目錄 CLAUDE.md 大小上限（`scripts/githooks/claude-md-size.sh`；上限取自最新 `v*` tag 那一版的 `scripts/githooks/claude-md-max-bytes`，那個 tag 還沒有這個檔時取自這次 push 的那一份） | 根目錄 CLAUDE.md 超過上限。pre-commit 跑的是同一支腳本，這一步補它擋不到的：`--no-verify`、沒設 `core.hooksPath` 的 clone、cherry-pick／merge／rebase 這類不經過 pre-commit 的 commit（清單在 `scripts/githooks/CLAUDE.md`「繞得過的路」）。先查有沒有 `v*` tag —— shallow clone 不帶 tag，上限會變成這次 push 自己寫的數字 |
-| gate 情境測試（`tests/test-gate.sh`：段落起點、SKIP 欠帳、暫停旗標 `dd.stopped`；檔尾另測本 repo 自用的 `scripts/githooks/pre-commit` 與根目錄 CLAUDE.md 大小上限） | SKIP 跳過的目錄之後被放過；暫停期間改過的目錄恢復後沒被追討、或沒暫停的 repo 被當成暫停；中文、根目錄路徑漏查；大小上限 `--staged` 那一種（pre-commit 跑的；「根目錄 CLAUDE.md 大小上限」那一步只跑不帶參數的）壞掉，或在 bash 3.2 上行為不同 |
+| 根目錄 AGENTS.md 大小上限（`scripts/githooks/claude-md-size.sh`；上限取自最新 `v*` tag 那一版的 `scripts/githooks/claude-md-max-bytes`，那個 tag 還沒有這個檔時取自這次 push 的那一份） | 根目錄 AGENTS.md 超過上限。pre-commit 跑的是同一支腳本，這一步補它擋不到的：`--no-verify`、沒設 `core.hooksPath` 的 clone、cherry-pick／merge／rebase 這類不經過 pre-commit 的 commit（清單在 `scripts/githooks/AGENTS.md`「繞得過的路」）。先查有沒有 `v*` tag —— shallow clone 不帶 tag，上限會變成這次 push 自己寫的數字 |
+| gate 情境測試（`tests/test-gate.sh`：段落起點、SKIP 欠帳、暫停旗標 `dd.stopped`；檔尾另測本 repo 自用的 `scripts/githooks/pre-commit` 與根目錄 AGENTS.md 大小上限） | SKIP 跳過的目錄之後被放過；暫停期間改過的目錄恢復後沒被追討、或沒暫停的 repo 被當成暫停；中文、根目錄路徑漏查；大小上限 `--staged` 那一種（pre-commit 跑的；「根目錄 CLAUDE.md 大小上限」那一步只跑不帶參數的）壞掉，或在 bash 3.2 上行為不同 |
 | dd-init 升級分類腳本情境測試（`tests/test-dd-init-upgrade.sh`：fixture 從 v1.6.12、v1.6.4、b1227f7、v1.1.0 抽各版蓋章區塊並插入在地內容） | 升級時把專案自己加的內容刪掉或放錯步驟；舊範本行沒清乾淨；標記變兩個；`--apply` 跟著 symlink 寫到專案外。要 `fetch-depth: 0`（兩個 job 都設了） |
 | dd-stop 腳本情境測試（`tests/test-dd-stop.sh`：拋棄式 repo 配 repo 裡真的 gate） | `/dd-stop on` 之後旗標或聲明少一半；`off` 沒把 `CLAUDE.local.md` 還原成原樣（多留標記段、刪掉使用者本來就有的檔、把兩行黏在一起）；寫進 symlink 指到的檔或已進版控的檔；暫停期間欠下的 CLAUDE.md 在 `off` 時沒列出來，或起點檔壞掉時印成「沒有要補的」 |
 | dd-agents 轉換腳本情境測試（`tests/test-dd-agents.sh`：拋棄式 repo 配 repo 裡真的 gate） | `--apply` 之後內容沒搬到 AGENTS.md、CLAUDE.md 不是一行 `@AGENTS.md`、或沒 `git add`；`--plan` 改了檔；有 symlink 或內容不同的 AGENTS.md 時照樣轉；動到 `CLAUDE.local.md`、被 ignore 的或被 `--exclude` 的檔；工作區不乾淨、設了 `dd.docfile`、暫停中、有 SKIP 欠帳、gate 不在時沒拒絕；轉完之後 gate 沒照 AGENTS.md 管 |
@@ -346,7 +346,7 @@ Root MIT（LICENSE）。vendored 內容各自附上游授權
 （`skills/writing-great-skills/LICENSE.txt`、`skills/frontend-design/LICENSE.txt`（Apache-2.0，有歸屬要求）、
 `skills/tech-diagram-gif/LICENSE.txt`、`skills/self-improving-agent/LICENSE`、`skills/security-audit/LICENSE.txt`（cloudflare/security-audit-skill，MIT）、`output-styles/LICENSE.txt`（i-have-adhd，MIT，只借規則，逐節去向見該檔）、`rules/LICENSE.txt`（affaan-m/ECC 與 addyosmani/agent-skills，都是 MIT，只借概念，逐條來源見該檔）、
 `agents/LICENSE.txt`（anthropics/claude-plugins-official，Apache-2.0：`code-simplifier.md` 與官方檔只差 model 與一行改動說明、`code-reviewer.md` 是改過的檔，比對結果見該檔；另記 `code-reviewer.md` 與 `senior-devops.md` 各有一段改編自 addyosmani/agent-skills（MIT）的概念）），
-收編規則見根目錄 CLAUDE.md「第三方 Skill / Agent 收編檢查清單」。
+收編規則見根目錄 AGENTS.md「第三方 Skill / Agent 收編檢查清單」。
 原本有一個例外 `commands/workflow-review/`（第三方，`e5137e4` 收編，未隨附 LICENSE、上游 repo 從未記錄，不符收編檢查清單第 1 項）：
 查不出上游就不能編一個授權上去，2026-11-15 退場。
 **新增 vendored 元件時，這裡與兩份 README 的授權段落要同批更新**（沒有任何 CI 檢查會擋）。

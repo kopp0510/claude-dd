@@ -5,7 +5,7 @@
 # 用法：tests/test-dd-agents.sh [dd-agents-md.sh 路徑] [gate 路徑]
 # 都不給就取 repo 裡的 scripts/dd-agents-md.sh 與 scripts/check-claude-md.sh。兩支會被複製到暫存目錄的同一層
 # （dd-agents-md.sh 找的是「跟自己同目錄」的 gate），拋棄式 repo 的 pre-commit 掛的也是那份 gate。
-# 給別的路徑可以做變異測試：複製一份改壞一行，確認這裡會出現 ❌（變異對照見 scripts/CLAUDE.md）。
+# 給別的路徑可以做變異測試：複製一份改壞一行，確認這裡會出現 ❌（變異對照見 scripts/AGENTS.md）。
 #
 # 每個情境自己開一個乾淨的 repo（`newrepo`），互不相依。代號 A1–A12 對應設計文件
 # docs/designs/2026-12-13-agents-md-design.md 的測試清單 T-A1–T-A12。
@@ -51,7 +51,7 @@ run() {
   fi
   if [ "$got" = "$want" ]; then ok "$desc"; else ng "${desc}：預期 exit ${want}，實際 exit ${got}"; sed 's/^/    /' "$OUT"; fi
 }
-# ⚠️ said／not_said 的字串不可以用 - 開頭（會被當成 grep 的選項，見 tests/CLAUDE.md）
+# ⚠️ said／not_said 的字串不可以用 - 開頭（會被當成 grep 的選項，見 tests/AGENTS.md）
 said() { grep -qF "$1" "$OUT" || { ng "輸出沒提到：$1"; sed 's/^/    /' "$OUT"; }; }
 not_said() { if grep -qF "$1" "$OUT"; then ng "輸出不該提到：$1"; sed 's/^/    /' "$OUT"; fi; }
 ck() {  # $1=說明 其餘=要成立的指令

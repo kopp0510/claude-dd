@@ -1,11 +1,11 @@
 #!/bin/bash
 # CLAUDE.md gate（scripts/check-claude-md.sh）的情境測試：段落起點、SKIP 欠帳、中文與含空白的路徑。
-# 檔尾的 ⑯ 另測本 repo 自用的 pre-commit 與根目錄 CLAUDE.md 大小上限（scripts/githooks/）。
+# 檔尾的 ⑯ 另測本 repo 自用的 pre-commit 與根目錄 AGENTS.md 大小上限（scripts/githooks/）。
 # CI 會在 ubuntu（bash 5）與 macOS（/bin/bash 3.2）各跑一次（.github/workflows/ci.yml）。
 #
 # 用法：tests/test-gate.sh [gate 腳本路徑] [大小檢查腳本路徑] [pre-commit 路徑]
 # 都不給就取 repo 裡的 scripts/check-claude-md.sh、scripts/githooks/claude-md-size.sh、scripts/githooks/pre-commit。
-# 給別的路徑可以做變異測試：複製一份改壞一行，確認這裡會出現 ❌（scripts/CLAUDE.md 的規定）。
+# 給別的路徑可以做變異測試：複製一份改壞一行，確認這裡會出現 ❌（scripts/AGENTS.md 的規定）。
 # 後兩個只有 ⑯ 用到；只換後面的，前面的給空字串：tests/test-gate.sh "" <改壞的 claude-md-size.sh>
 #
 # 2026-09-11 修的漏洞：gate 原本只看「這次 commit」staged 的檔案。rental-line 段落 1
@@ -316,11 +316,11 @@ expect "新增 SUMMARY.md 的 commit" pass commit r4d
 expect "SUMMARY.md 不算報告:照擋" block "$GATE" --start-segment
 
 # ---- 已知的三條繞過路徑(2026-10-19)----
-# `scripts/CLAUDE.md` 寫明 review 報告的強制「不是閉環」,列了三條繞過路徑。這一段把那三句話
+# `scripts/AGENTS.md` 寫明 review 報告的強制「不是閉環」,列了三條繞過路徑。這一段把那三句話
 # 跟 gate 的實際行為綁在一起:哪天 gate 改了(例如 pre-commit 也開始查報告),這裡會變紅。
-# 釘住繞過行為的那幾則,說明以「繞過①」「繞過②」「繞過③」開頭,編號跟 scripts/CLAUDE.md 一致
+# 釘住繞過行為的那幾則,說明以「繞過①」「繞過②」「繞過③」開頭,編號跟 scripts/AGENTS.md 一致
 # (⚠️ 跟上面的情境 ①–⑧ 是兩套編號)。每一則都配一則對照:同一個狀態、只差那個繞過動作,結果相反
-# —— 放行才是因為繞過、不是別的原因。變異實測(哪個變異 → 哪幾則變紅)記在 scripts/CLAUDE.md 那條底下。
+# —— 放行才是因為繞過、不是別的原因。變異實測(哪個變異 → 哪幾則變紅)記在 scripts/AGENTS.md 那條底下。
 #
 # 先結清 ⑧ 留下的那一段(它到現在還是零報告),順便走一次**正常流程**:報告 commit 之後還有
 # 步驟 6 的 commit,所以報告不在 HEAD 那個 commit。
@@ -350,7 +350,7 @@ expect "繞過①:同一個狀態下的正常 commit 照樣放行(pre-commit 不
 # 繞過② 漏跑一次 --start-segment:起點沒搬動,起點..HEAD 橫跨兩段,上一段的報告把這一段的要求頂掉。
 #   對照:HEAD 與檔案完全相同、只差起點檔 —— 起點對(by2)就擋、起點舊(by0)就放行。
 #   ⚠️ gate 現在分不出它跟上面的「正常流程」,所以堵不掉:拿「只算 HEAD 那個 commit 新增的報告」試著堵它,
-#   正常流程那則會一起紅(變異實測記在 scripts/CLAUDE.md)。
+#   正常流程那則會一起紅(變異實測記在 scripts/AGENTS.md)。
 echo '# S4 審查 — a' > docs/reviews/S4-a.md
 expect "這一段補上報告(這時本該重記起點,但漏了)" pass commit by2
 BY2=$(git rev-parse HEAD)
@@ -367,7 +367,7 @@ base_is "$(git rev-parse HEAD)"
 # 繞過③ rm 掉起點檔:欠帳那一關與報告那一關都靠起點檔算範圍,檔案不在就一起關掉,
 #   新起點直接記成 HEAD,之前的欠帳跟著洗掉。
 #   「git 裡零痕跡」那半句不另外斷言:起點檔在 .git/ 底下,git status 本來就看不到它,
-#   斷言了也是恆真的(tests/CLAUDE.md 講「恆真」斷言的那條)。
+#   斷言了也是恆真的(tests/AGENTS.md 講「恆真」斷言的那條)。
 #   ⚠️ 對照的 said 挑「還有 commit 跳過檢查」:「先補完再記新起點」兩個擋點的訊息都有,誰擋都會中。
 mkdir by && echo 1 > by/a.js
 expect "SKIP 建 by/a.js(沒有 CLAUDE.md,這一段也沒附報告)" pass skip_commit by4
@@ -656,7 +656,7 @@ echo 'S1 先停:使用者要先做 S2' > docs/reviews/S1-BLOCKED.md
 expect "只建 S1-BLOCKED.md 沒 commit:照樣擋" block "$GATE" --start-segment
 base_is "$S1_BASE"            # 擋下不寫入
 expect "⑮ commit S1-BLOCKED.md" pass commit b2
-# scripts/CLAUDE.md「已知的繞過路徑」的 ④:申報檔只看檔名,這一則變紅 = gate 開始看內容或不收這個檔名了
+# scripts/AGENTS.md「已知的繞過路徑」的 ④:申報檔只看檔名,這一則變紅 = gate 開始看內容或不收這個檔名了
 expect "繞過④ S1-BLOCKED.md 已 commit:開下一段放行" pass "$GATE" --start-segment
 # 同一段第二次先停(回頭做了一點又要停):gate 用 `--diff-filter=A`,改既有的 S1-BLOCKED.md 不算新增 ——
 #   照第 3 條路「建 S1-BLOCKED.md」做會再被擋一次,所以訊息要講另建 `-BLOCKED-2.md`(2026-11-15 拋棄式 repo 實跑)
@@ -892,15 +892,15 @@ said "根目錄的 AGENTS.md"
 expect "⑱ AGENTS.md 一起 staged：放行" pass commit k0
 
 # ⑯ **根目錄 AGENTS.md 大小上限**（2026-11-16）。被測的是 scripts/githooks/ 的 pre-commit 與 claude-md-size.sh
-#   （本 repo 自用、不部署；兩種跑法各擋什麼、已知繞得過的路在 scripts/githooks/CLAUDE.md）。
+#   （本 repo 自用、不部署；兩種跑法各擋什麼、已知繞得過的路在 scripts/githooks/AGENTS.md）。
 # 拋棄式 repo 照這個 repo 的配置：scripts/githooks/ 放 hook 與大小檢查、scripts/check-claude-md.sh 放 gate、
 #   core.hooksPath 指到 scripts/githooks。沒寫「直接跑」的都是真的 git commit，經過 pre-commit（大小檢查 → gate）。
-# 代號 A–R 的清單在 tests/CLAUDE.md（test-gate.sh 那一列）；scripts/githooks/CLAUDE.md「情境與變異對照」那張表用同一組代號。
+# 代號 A–R 的清單在 tests/AGENTS.md（test-gate.sh 那一列）；scripts/githooks/AGENTS.md「情境與變異對照」那張表用同一組代號。
 # 上限用小數字、tag 用 v0.0.N。
 # ⚠️ 情境一路接下去（後面的靠前面留下的 HEAD、tag、上限檔）：變異版讓前面一則該擋的放行，後面會跟著紅，
 #   那些連鎖不算那個變異自己的證據。
 # ⚠️ E 的「下一個 commit…放行」是發版前的已知缺口、N 的「只 commit 別的檔」是 git 本來的行為，兩則都是特性測試：
-#   變紅 = 行為變了，回頭改 scripts/githooks/CLAUDE.md 講它們的那幾句。
+#   變紅 = 行為變了，回頭改 scripts/githooks/AGENTS.md 講它們的那幾句。
 mkdir "$WORK/size" && cd "$WORK/size" || exit 2
 git init -q
 git config user.email ci@example.com

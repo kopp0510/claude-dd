@@ -136,7 +136,7 @@ plain() { LC_ALL=C sed $'s/\x1b\\[[0-9;]*m//g' "$1"; }
 # 會對合法的 UTF-8 回 1（2026-11-15 在 macOS 27.0.1 實測；寫到檔案或管線就正常，壞的位元組照樣回 1）
 utf8_ok() { iconv -f UTF-8 -t UTF-8 "$1" > "${WORK:-${TMPDIR:-/tmp}}/utf8_ok.out" 2> /dev/null; }
 
-# --- T1 開始（這一段自足：GNU 容器裡用 sed 把這兩行註解之間抽出來單獨跑，見 tests/CLAUDE.md）
+# --- T1 開始（這一段自足：GNU 容器裡用 sed 把這兩行註解之間抽出來單獨跑，見 tests/AGENTS.md）
 # 全域 CLAUDE.md 是指向別處的 symlink（dotfiles 管理的常見擺法）時，--force 覆蓋前備份的要是它指到的內容。
 # GNU 的 cp -r 只複製連結本身，接著 cp 寫穿連結，備份讀出來就變成新內容；macOS 的 cp -r 會跟著連結，所以這組在 macOS 本來就綠。
 T1_HOME=$(mktemp -d "${WORK:-${TMPDIR:-/tmp}}/t1.XXXXXX")

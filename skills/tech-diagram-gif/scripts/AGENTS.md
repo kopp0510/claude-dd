@@ -16,7 +16,7 @@ Taste Gate「版面幾何」組的判定工具。這一層存在的理由：那�
 
 - **純標準庫，不得引入 pip 依賴**。SKILL.md 承諾「不引入 Python/cairosvg 渲染管線」，
   這裡是唯一的 Python，只做座標算術；一旦需要 `pip install` 就違反了 claude-dd
-  「不塞 runtime 依賴」的原則（見 repo 根目錄 CLAUDE.md 的收編檢查清單第 4 項）
+  「不塞 runtime 依賴」的原則（見 repo 根目錄 AGENTS.md 的收編檢查清單第 4 項）
 - **改 `verify-geometry.py` 後必須重跑 `test-verify-geometry.py`**。檢查腳本自己會錯，
   而且錯起來像正常結果 —— 可能全判通過（漏檢），也可能全判失敗（假陽性）。
   實際踩過兩次：用「座標字串有沒有出現在 svg 裡」猜形狀，把矩形節點當成菱形而誤報

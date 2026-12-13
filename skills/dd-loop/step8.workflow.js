@@ -7,7 +7,7 @@ export const meta = {
 }
 
 // 由 skills/dd-loop/SKILL.md「步驟 8：先算範圍」用 name 呼叫（認的是上面 meta.name，改名要連 SKILL.md 一起改）。
-// args：{ root, files: [相對於 root 的路徑], docfile }，欄位說明見同目錄 CLAUDE.md。
+// args：{ root, files: [相對於 root 的路徑], docfile }，欄位說明見同目錄 AGENTS.md。
 
 function bad(reason) {
   return '【步驟 8】無法執行（args 不合法：' + reason + '）'

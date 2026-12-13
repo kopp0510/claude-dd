@@ -3,7 +3,7 @@
 # CI 會在 ubuntu（bash 5）與 macOS（/bin/bash 3.2）各跑一次（.github/workflows/ci.yml）；要 git 歷史（fixture 從 tag 抽）。
 #
 # 用法：tests/test-dd-init-upgrade.sh [腳本路徑]　預設取 repo 裡的 scripts/dd-init-upgrade.sh。
-# 給別的路徑可以做變異測試：複製一份腳本改壞一行，確認這裡會出現 ❌（變異對照見 tests/CLAUDE.md）。
+# 給別的路徑可以做變異測試：複製一份腳本改壞一行，確認這裡會出現 ❌（變異對照見 tests/AGENTS.md）。
 #
 # 斷言不讀腳本自己的清單：「該清掉的範本行」由各版 commands/dd-init.md 的區塊減掉現行區塊算出來，
 # 「該留下的在地行」是這裡自己插進 fixture 的 LOCAL* 行。

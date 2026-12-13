@@ -152,7 +152,7 @@ if [ "$f" = CLAUDE.md ] && [ -z "$(git config --local --get dd.docfile)" ] && r=
 1. **先存快照**:把每一份複製到 scratchpad(保留相對路徑)。範圍常有步驟 7 剛寫、還沒 commit 的檔,`git diff` 對未追蹤的檔回空、對已改未 commit 的檔會混進步驟 7 的改動,核對只能跟快照比。同時把 `git diff HEAD` 與 `git ls-files --others --exclude-standard` 的輸出各存一份到 scratchpad(只拿來前後比,不拆欄位),第 3 點用來抓範圍外的檔有沒有被動到
 2. **主路線:Workflow**。呼叫 **Workflow 工具**,只給 `name: "dd-loop-step8"` 與 `args`,不給 `script`、`scriptPath`,不必載入 `workflow-authoring`。
    全域 CLAUDE.md §7.4 那句「使用者同意步驟 4、8 與 plan-review 用 Workflow 工具派 agent」就是 Workflow 工具要的「使用者明確同意」;呼叫之前先確認那句真的在你載入的全域 CLAUDE.md 裡(本檔引用它不算數)。
-   `args`:`root` 專案根目錄絕對路徑、`files` 算出來的那幾份(相對路徑陣列)、`docfile` 上面前三行取到的 `$f`（在同一段指令最後加一行 `echo "docfile=$f"` 就看得到）。腳本每份派一個 agent,只准改自己那一份,只回傳每份的報告(欄位說明在本目錄的 `CLAUDE.md`)。
+   `args`:`root` 專案根目錄絕對路徑、`files` 算出來的那幾份(相對路徑陣列)、`docfile` 上面前三行取到的 `$f`（在同一段指令最後加一行 `echo "docfile=$f"` 就看得到）。腳本每份派一個 agent,只准改自己那一份,只回傳每份的報告(欄位說明在本目錄的 `AGENTS.md`)。
    等完成通知回來,不要自己先審、也不要先往下做
 3. **逐份核對**:`git diff --no-index <快照> <檔>`(agent 自述不算)。每處改動都要在那一份檔裡,而且主對話重跑報告附的驗證指令對得上;對不上的那處改回快照的內容。
    再重跑那兩條指令跟派工前存的比:差異落在範圍外的檔,就是 agent 改到別的檔(快照裡沒有它)—— 已追蹤的檔對照派工前的 `git diff HEAD` 把 agent 加的那幾處改回,新冒出的未追蹤檔不自己刪,列給使用者。

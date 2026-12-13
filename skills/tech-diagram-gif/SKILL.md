@@ -123,7 +123,7 @@ python3 "$HOME/.claude/skills/tech-diagram-gif/scripts/verify-geometry.py" <diag
 exit 1 表示未通過，結尾會列出它自己沒涵蓋的項目。
 腳本過了才進渲染，看截圖只判它算不出來的東西（見「渲染實況」組）。
 **改動這支腳本後必須重跑 `scripts/test-verify-geometry.py`** —— 檢查腳本自己會錯，
-而且全判通過與全判失敗看起來都像正常結果（細節見 `scripts/CLAUDE.md`）。
+而且全判通過與全判失敗看起來都像正常結果（細節見 `scripts/AGENTS.md`）。
 發現問題 → 改 SVG 重渲染，迴圈至全部通過為止。
 
 ### 5. GIF 匯出

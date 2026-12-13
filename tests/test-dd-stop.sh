@@ -5,7 +5,7 @@
 # 用法：tests/test-dd-stop.sh [dd-stop.sh 路徑] [gate 路徑]
 # 都不給就取 repo 裡的 scripts/dd-stop.sh 與 scripts/check-claude-md.sh。兩支會被複製到暫存目錄的同一層
 # （dd-stop.sh 找的是「跟自己同目錄」的 gate），拋棄式 repo 的 pre-commit 掛的也是那份 gate。
-# 給別的路徑可以做變異測試：複製一份改壞一行，確認這裡會出現 ❌（變異對照見 scripts/CLAUDE.md）。
+# 給別的路徑可以做變異測試：複製一份改壞一行，確認這裡會出現 ❌（變異對照見 scripts/AGENTS.md）。
 # 只換 gate：tests/test-dd-stop.sh "" <改壞的 check-claude-md.sh>
 #
 # 每個情境自己開一個乾淨的 repo（`newrepo`），互不相依：變異版讓某一則變紅，不會連鎖到別的情境。
@@ -52,7 +52,7 @@ run() {
   fi
   if [ "$got" = "$want" ]; then ok "$desc"; else ng "${desc}：預期 exit ${want}，實際 exit ${got}"; sed 's/^/    /' "$OUT"; fi
 }
-# ⚠️ said／not_said 的字串不可以用 - 開頭（會被當成 grep 的選項，見 tests/CLAUDE.md）
+# ⚠️ said／not_said 的字串不可以用 - 開頭（會被當成 grep 的選項，見 tests/AGENTS.md）
 said() { grep -qF "$1" "$OUT" || { ng "輸出沒提到：$1"; sed 's/^/    /' "$OUT"; }; }
 not_said() { if grep -qF "$1" "$OUT"; then ng "輸出不該提到：$1"; sed 's/^/    /' "$OUT"; fi; }
 ck() {  # $1=說明 其餘=要成立的指令

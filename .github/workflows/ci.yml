@@ -423,7 +423,7 @@ jobs:
           # 已蓋章的專案跑 /dd-init 時只比 rev：區塊內容改了、rev 沒跳，它們會被告知「已是現行版」而拿不到修正，
           # 而且不報錯。上一個 step 只驗 rev 前後一致，驗不到這件事。
           # 基準取最新的 v* tag（同 CHANGELOG 那個 step），所以這道只是下限：發版後第一次改區塊沒跳號會擋，
-          # 已經跳過一次之後再改、沒再跳就擋不到 —— 規則仍是每段改了都要跳（見根目錄 CLAUDE.md）
+          # 已經跳過一次之後再改、沒再跳就擋不到 —— 規則仍是每段改了都要跳（見根目錄 AGENTS.md）
           tag=$(git tag --list 'v*' --sort=-v:refname | head -1)
           if [ -z "$tag" ]; then
             echo "❌ 找不到任何 v* tag —— 可能是 checkout 沒設 fetch-depth: 0（shallow clone 不帶 tag），或 tag 還沒推上來"
@@ -463,7 +463,7 @@ jobs:
             echo "❌ 抓不到 rev 標記（${tag}：'${old_rev}'、現在：'${new_rev}'）—— 標記格式改了的話，這裡的 regex 要跟著改"
             exit 1
           fi
-          # 變數緊貼全形字一律寫 ${var}：bash 會把全形字的位元組吃進變數名（scripts/CLAUDE.md「此層慣例」）
+          # 變數緊貼全形字一律寫 ${var}：bash 會把全形字的位元組吃進變數名（scripts/AGENTS.md「此層慣例」）
           echo "基準 ${tag} 的 rev=${old_rev}，現在 rev=${new_rev}"
           if [ "$new_rev" -lt "$old_rev" ]; then
             echo "❌ dd-loop-rev 從 ${old_rev} 退回 ${new_rev}"
@@ -474,7 +474,7 @@ jobs:
           elif [ "$new_rev" -gt "$old_rev" ]; then
             echo "✅ 蓋章區塊改了，rev 已從 ${old_rev} 跳到 ${new_rev}"
           else
-            echo "❌ 蓋章區塊與 ${tag} 不同，但 dd-loop-rev 還是 ${new_rev} —— 要跳號（同批改判定線、列出差異、UPGRADING、CHANGELOG，見根目錄 CLAUDE.md）："
+            echo "❌ 蓋章區塊與 ${tag} 不同，但 dd-loop-rev 還是 ${new_rev} —— 要跳號（同批改判定線、列出差異、UPGRADING、CHANGELOG，見根目錄 AGENTS.md）："
             diff /tmp/stamp-old.txt /tmp/stamp-new.txt | head -20 || true
             exit 1
           fi
@@ -554,9 +554,9 @@ jobs:
           [ $fail -eq 0 ] && echo "✅ 兩類文案都與 $n 步一致"
           exit $fail
 
-      # 腳本與上限檔在 scripts/githooks/（本 repo 自用、不部署），說明在那一層的 CLAUDE.md。
+      # 腳本與上限檔在 scripts/githooks/（本 repo 自用、不部署），說明在那一層的 AGENTS.md。
       # 同一支腳本帶 --staged 是 pre-commit 在跑的那一半；這裡補 hook 擋不到的（--no-verify、沒設 core.hooksPath 的 clone、
-      # cherry-pick／merge／rebase 這類不經過 pre-commit 的 commit；清單在 scripts/githooks/CLAUDE.md「繞得過的路」）
+      # cherry-pick／merge／rebase 這類不經過 pre-commit 的 commit；清單在 scripts/githooks/AGENTS.md「繞得過的路」）
       - name: 根目錄 AGENTS.md 大小上限（以最新 v* tag 那一版的上限為準）
         run: |
           # 腳本自己遇到「沒有 v* tag」會退回去讀工作目錄的上限檔。這個 repo 有 v* tag，
@@ -587,7 +587,7 @@ jobs:
       - name: Sandbox 端到端安裝測試（非互動）
         run: tests/test-install.sh
 
-  # scripts/CLAUDE.md 要求腳本能在 macOS 內建的 bash 3.2 執行，但上面那個 job 只跑 ubuntu（bash 5），
+  # scripts/AGENTS.md 要求腳本能在 macOS 內建的 bash 3.2 執行，但上面那個 job 只跑 ubuntu（bash 5），
   # 3.2 不支援的寫法（${x,,}、declare -A、mapfile…）在那裡照樣全綠。這個 job 用 macOS 的 /bin/bash
   # 實跑同一批行為測試與安裝端到端測試。公開 repo 的 macOS runner 不計費
   bash32:

@@ -341,7 +341,7 @@ def css_font_sizes(svg):
 
     為什麼要讀：不讀的話字級只能靠 FONT_SIZES 猜。實測 gen_loop / gen_usage 的
     .nm 是 15px、.sm 是 11.5–12px，都寫在 <style> 裡，被當成表上的 20 / 15 一路高估，
-    英文版因此誤報十幾處文字溢出（同目錄 CLAUDE.md 的字級那條記過）；反方向則是靜默漏檢 ——
+    英文版因此誤報十幾處文字溢出（同目錄 AGENTS.md 的字級那條記過）；反方向則是靜默漏檢 ——
     把字級只在 <style> 放大的圖判成通過。
 
     優先序跟著瀏覽器走：CSS 規則勝過 font-size 屬性（presentation attribute 特異性最低）。
@@ -351,7 +351,7 @@ def css_font_sizes(svg):
     for block in re.findall(r'<style\b[^>]*>(.*?)</style>', svg, re.S):
         # 先剝掉 CSS 註解：不剝的話「把舊值註解留在下面」這個常見習慣會讓註解裡的
         # 舊字級蓋掉真正生效的規則（實測 /* .nm { font-size: 30px } */ 會算成 30），
-        # 而且完全沒有訊號 —— 正是本層 CLAUDE.md 說的最危險失敗模式
+        # 而且完全沒有訊號 —— 正是本層 AGENTS.md 說的最危險失敗模式
         block = re.sub(r'/\*.*?\*/', '', block, flags=re.S)
         for selector, decls in CSS_RULE_RE.findall(block):
             found = CSS_FONT_SIZE_RE.findall(decls)
