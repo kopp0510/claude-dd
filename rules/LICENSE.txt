@@ -1,4 +1,6 @@
-api-design.md 的部分內容借自 ECC（https://github.com/affaan-m/ECC）的 `skills/api-design/SKILL.md`，MIT 授權（全文附在本檔最後）。
+這個檔記 rules/ 底下兩份規則的來源。兩個上游都是 MIT 授權，授權條文相同、著作權人不同，兩份全文都附在本檔最後。
+db-migration.md 與 api-design.md 的「冪等」那一條借自 agent-skills（https://github.com/addyosmani/agent-skills），對照 commit 57d90c8，逐條來源見下方「agent-skills」一段。
+api-design.md 的其餘內容借自 ECC（https://github.com/affaan-m/ECC）的 `skills/api-design/SKILL.md`，MIT 授權。
 只借概念、不抄檔案：沒有逐字複製上游的句子或程式碼，內容是重寫成繁中的條列。
 對照的上游版本：main 4adeee6；`skills/api-design/SKILL.md` 最後變動於 c70874f（2026-12-10 查）。
 上游 skill 目錄沒有自己的 LICENSE，授權取自 repo 根目錄的 `LICENSE`。
@@ -19,11 +21,45 @@ api-design.md 的部分內容借自 ECC（https://github.com/affaan-m/ECC）的 
 - 每支 endpoint 的輸入驗證與擁有權檢查 —— 借自 API Design Checklist
 - 不借：Rate Limiting 的 header 與分級（只留狀態碼表裡的 429）、Implementation Patterns 三種語言的範例
 
+agent-skills（2026-12-13 借，commit 57d90c8；只借概念、不抄檔案，用繁中重寫）：
+
+- api-design.md「冪等」—— 借自 `skills/api-and-interface-design/SKILL.md`：鍵代表意圖、重試不換鍵（L160–162）；同一把鍵但請求內容不同要拒絕（L197–200）；第一發還在處理時第二發怎麼回（L205–209）。
+  跟上游不一樣的兩處：上游對「同鍵不同內容」回 422，這裡改成 409 —— 本檔的 422 是欄位驗證失敗、會帶 `details`，409 狀態衝突才對得上；上游對「還在處理的重複請求」給三種做法（409、有上限的等待、202），這裡選 409。
+  錯誤碼 `idempotency_key_reused` 是上游的 `IDEMPOTENCY_KEY_REUSED` 改成本檔的 snake_case。上游的 TypeScript 範例、camelCase 欄位、「結果不明（unknown）」的處理不借。
+- db-migration.md 三條 —— 借自 `skills/deprecation-and-migration/SKILL.md`：先加後刪、新舊程式碼同時能跑（L171 那一段與 L191）；破壞性步驟單獨部署、等沒有程式碼引用之後（L191）；每個 migration 有跑過的回復路徑（L192）。
+  開頭「專案已有自己的 migration 規範時照專案的」、改名拆成五步的寫法、「加 NOT NULL」列為破壞性步驟、「做不到回復的寫明並先確認備份」是這裡加的。
+
 ---
 
 MIT License
 
 Copyright (c) 2026 Affaan Mustafa
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+（以下是 agent-skills 的 LICENSE 全文）
+
+MIT License
+
+Copyright (c) 2025 Addy Osmani
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

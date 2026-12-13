@@ -101,6 +101,7 @@ DD_OUTPUT_STYLES=(
 # 使用者層規則（部署到 ~/.claude/rules/；不帶 paths: 的規則每個專案的每個 session 都會載入）
 DD_RULES=(
     "api-design.md"
+    "db-migration.md"
 )
 
 # 必要的 MCP
@@ -1684,6 +1685,8 @@ show_completion() {
             case "$r" in
                 api-design.md)
                     echo "   ${r} — HTTP JSON API 的格式；專案已有自己的格式時照專案的" ;;
+                db-migration.md)
+                    echo "   ${r} — 資料庫改結構：先加後刪、破壞性步驟單獨部署、要有跑過的回復做法；專案已有規範時照專案的" ;;
                 *)
                     echo "   ${r}" ;;
             esac

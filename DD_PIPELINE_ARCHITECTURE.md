@@ -104,7 +104,7 @@ Claude Code 也讀 `--settings` 檔與 managed settings，這裡不讀，所以�
 
 這一節與下面三節（`--uninstall` 留下什麼、可選的前置需求、MCP 檢查）2026-11-30 從兩份 README 搬來，README 只留最要緊的幾條警告並連到這裡；改這幾節時看一下 README 那幾條還對不對。
 
-不編號的附加步驟：步驟 2 結尾另把 `plan-review` 與 `dd-loop`（迴圈步驟 8）附帶的 Workflow 腳本複製到 `~/.claude/workflows/`（Workflow 工具只從那裡用 `name` 叫得到）；步驟 2 之前檢查每個 skill 的 `hooks.json` 指令路徑（有相對路徑就中止），步驟 6、7 之間部署 `check-claude-md.sh`（gate 本體）、`dd-init-upgrade.sh`（`/dd-init` 升級舊蓋章區塊時分出範本行與自己加的內容）與 `dd-stop.sh`（`/dd-stop` 的本體）到 `~/.claude/scripts/`、`adhd.md`（ADHD 回覆風格）到 `~/.claude/output-styles/`、`api-design.md`（API 格式規則）到 `~/.claude/rules/`。
+不編號的附加步驟：步驟 2 結尾另把 `plan-review` 與 `dd-loop`（迴圈步驟 8）附帶的 Workflow 腳本複製到 `~/.claude/workflows/`（Workflow 工具只從那裡用 `name` 叫得到）；步驟 2 之前檢查每個 skill 的 `hooks.json` 指令路徑（有相對路徑就中止），步驟 6、7 之間部署 `check-claude-md.sh`（gate 本體）、`dd-init-upgrade.sh`（`/dd-init` 升級舊蓋章區塊時分出範本行與自己加的內容）與 `dd-stop.sh`（`/dd-stop` 的本體）到 `~/.claude/scripts/`、`adhd.md`（ADHD 回覆風格）到 `~/.claude/output-styles/`、`api-design.md`（API 格式規則）與 `db-migration.md`（資料庫改結構的規則）到 `~/.claude/rules/`。
 
 跑之前值得先知道的事：
 
@@ -113,7 +113,7 @@ Claude Code 也讀 `--settings` 檔與 managed settings，這裡不讀，所以�
 - **全域模板會改變 Claude 用的語言。** 模板一旦寫入（全新機器在第 7 步答 `y`；本機已有不同版本時選 `o`，或選 `s` 之後答 `y`；或帶 `--force`），它要求 Claude 用繁體中文回覆，commit 訊息也用繁體中文（專案另有規定時照專案）。`/dd-init` 也會用一筆中文訊息的 commit 把它的改動送進你的專案。
 - **有兩個 hook 會變成全域的**，因為它們跟著 skill 一起裝：`gate-guard`（每次 Bash 呼叫之前；它要靠 `jq` 或 `python3` 讀出指令，兩個都沒裝時一律放行；見 README「CLAUDE.md 維護規則」）與 `self-improving-agent` 的錯誤擷取（每次 Bash 呼叫之後 —— 它比對的是指令輸出的文字、不是結束碼，所以成功的指令只要印了 `error:` 或 `failed`，也會被插一段提醒進對話）。
 - **Claude 會自己刪它開的 git worktree。** 模板寫入後，§5.2 要 Claude 在回報之前，自己移除它開的 worktree 目錄（你叫它開的也算），不先問，你說要留才留 —— 模板就算你對這一種刪除的事先同意。subagent 有改動而留下的 worktree，等成果收進來（merge、cherry-pick 或你說不要）才清。worktree 裡還有還沒 commit 的改動、或只存在那裡的被 ignore 檔（例如改過的 `.env`）時會先問；分支照 §5.3 不刪（你明確要求才刪）。
-- **每個專案都會多一份 API 格式規則。** `~/.claude/rules/api-design.md` 不帶 `paths:`，每個專案的每個 session 都會載入（約 20 行），不寫 API 的專案也一樣。它的第一條是「專案已有自己的 API 格式就照專案的」：使用者層與專案層的規則衝突時，官方文件沒有規定誰優先，所以這個優先順序寫在規則檔本身。只想在碰到 API 檔時才載入，就在檔頭加 `paths:` frontmatter（例如 `"**/api/**"`）；代價是全新專案寫第一支 API 檔時規則還沒載入（`docs/measurements/2026-12-10-user-rules-probe.md`）。直接改 `~/.claude/rules/` 那份會在下次安裝時被換回 repo 版（先備份）。
+- **每個專案都會多兩份短規則。** `~/.claude/rules/api-design.md`（API 格式，約 20 行）與 `~/.claude/rules/db-migration.md`（資料庫改結構，6 行）都不帶 `paths:`，每個專案的每個 session 都會載入，不寫 API、沒有資料庫的專案也一樣。`db-migration.md` 的第一句是「專案已有自己的 migration 規範時照專案的」。下面講 `api-design.md`：它的第一條是「專案已有自己的 API 格式就照專案的」：使用者層與專案層的規則衝突時，官方文件沒有規定誰優先，所以這個優先順序寫在規則檔本身。只想在碰到 API 檔時才載入，就在檔頭加 `paths:` frontmatter（例如 `"**/api/**"`）；代價是全新專案寫第一支 API 檔時規則還沒載入（`docs/measurements/2026-12-10-user-rules-probe.md`）。直接改 `~/.claude/rules/` 那份會在下次安裝時被換回 repo 版（先備份）。
 - **在哪些環境跑過**：CI 在 `ubuntu-latest` 與 `macos-latest`（系統的 `/bin/bash` 3.2）上跑測試。Windows 沒有測過。Claude Code 比 2.1.154 舊時安裝腳本會警告、照樣繼續。
 - **裝了全域模板，就算同意 Claude 用 Workflow 工具派 agent**（迴圈步驟 4、8 與 plan-review）：全域模板 §7.4 有一句使用者同意的話。不同意就在互動比對時選 `k`、不要用 `--force` 更新，並刪掉那句；沒有那句、或 Workflow 不能用時，Claude 退回用 Agent 工具派，並告訴你走了退路。
 
@@ -162,7 +162,7 @@ claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp@latest
 ## 部署清單（使用率盤點制）
 
 依全 transcript 使用率盤點，repo 只保留有實證使用紀錄的元件並全數預設部署
-（清單 = 腳本頂部的部署陣列：`PROMOTED_*` 的 13 個 promoted Skills、4 個 promoted Agents，加上 dd-init、dd-stop 兩個指令，以及 `DD_OUTPUT_STYLES` 的 `adhd.md`、`DD_RULES` 的 `api-design.md`；
+（清單 = 腳本頂部的部署陣列：`PROMOTED_*` 的 13 個 promoted Skills、4 個 promoted Agents，加上 dd-init、dd-stop 兩個指令，以及 `DD_OUTPUT_STYLES` 的 `adhd.md`、`DD_RULES` 的 `api-design.md`、`db-migration.md`；
 2026-08-04 盤點留存 9 skills，2026-08-10 新增自製 tech-diagram-gif（實證來源為當次對話的完整管線驗證），2026-09-30 新增只有 hook 的 gate-guard ——
 它不是「用過才收」的 skill，是補 gate 被 `--no-verify` 繞過的洞；2026-10-23 新增自製 plan-review，
 實證來源為 `docs/designs/2026-10-23-裁決審查-design.md` S1 驗收的實跑；2026-10-29 新增 ADHD output style，
@@ -171,7 +171,7 @@ claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp@latest
 實證來源為 `docs/measurements/2026-11-14-security-audit-trial/` 的試跑；2026-11-15 `review` skill 與它包的 `workflow-review` 命名空間指令退場 ——
 後者沒有隨附 LICENSE、查不出上游，前者只是包它的一層，取回與清理見 `UPGRADING.md`「已退場的元件」；2026-11-17 新增 `/dd-stop` 指令與它呼叫的 `scripts/dd-stop.sh`（暫停與恢復迴圈與 gate），
 起因是使用者要一個開關，腳本那一半的依據是 `tests/test-dd-stop.sh`，模型那一半的實測在 `docs/measurements/2026-11-17-dd-stop/`；
-2026-12-10 新增使用者層規則 `rules/api-design.md`，來源是使用者要求（借 ECC api-design 的概念），實證來源為 `docs/measurements/2026-12-10-api-rule/` 的行為驗收實跑）。
+2026-12-10 新增使用者層規則 `rules/api-design.md`，來源是使用者要求（借 ECC api-design 的概念），實證來源為 `docs/measurements/2026-12-10-api-rule/` 的行為驗收實跑；2026-12-13 新增 `rules/db-migration.md`、`api-design.md` 加冪等那一條，來源是使用者交代把 agent-skills 看出來的調整做進來，行為驗收在 `docs/measurements/2026-12-13-idempotency-rule/`）。
 零使用的 misc 桶與 deprecated 桶已於 2026-08-04 刪除，git 歷史可回溯。
 
 目的：控制每個 session 的 context 稅（skill 清單載入 system prompt 有
@@ -339,7 +339,7 @@ ls -d ~/.claude/skills/{communication,development,documentation,git,security} 2>
 
 Root MIT（LICENSE）。vendored 內容各自附上游授權
 （`skills/writing-great-skills/LICENSE.txt`、`skills/frontend-design/LICENSE.txt`（Apache-2.0，有歸屬要求）、
-`skills/tech-diagram-gif/LICENSE.txt`、`skills/self-improving-agent/LICENSE`、`skills/security-audit/LICENSE.txt`（cloudflare/security-audit-skill，MIT）、`output-styles/LICENSE.txt`（i-have-adhd，MIT，只借規則，逐節去向見該檔）、`rules/LICENSE.txt`（affaan-m/ECC，MIT，只借概念，逐條來源見該檔）、
+`skills/tech-diagram-gif/LICENSE.txt`、`skills/self-improving-agent/LICENSE`、`skills/security-audit/LICENSE.txt`（cloudflare/security-audit-skill，MIT）、`output-styles/LICENSE.txt`（i-have-adhd，MIT，只借規則，逐節去向見該檔）、`rules/LICENSE.txt`（affaan-m/ECC 與 addyosmani/agent-skills，都是 MIT，只借概念，逐條來源見該檔）、
 `agents/LICENSE.txt`（anthropics/claude-plugins-official，Apache-2.0：`code-simplifier.md` 與官方檔只差 model 與一行改動說明、`code-reviewer.md` 是改過的檔，比對結果見該檔）），
 收編規則見根目錄 CLAUDE.md「第三方 Skill / Agent 收編檢查清單」。
 原本有一個例外 `commands/workflow-review/`（第三方，`e5137e4` 收編，未隨附 LICENSE、上游 repo 從未記錄，不符收編檢查清單第 1 項）：

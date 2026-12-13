@@ -28,7 +28,7 @@
 | S1 | 觸發測試改成多發 | DONE | — | 那一節舊句 grep 回 0、新句在、整節前後不矛盾 | 400c41a..c722411 |
 | S2 | 全域模板四條短規則 | DONE | — | `tests/test-install.sh` exit 0；沙盒 HOME 的 CLAUDE.md 含四條新句 | 4f30e97..d0a2913 |
 | S3 | code-reviewer 加放低標準檢查 | DONE | S2 | `agents/LICENSE.txt` 的行數與比對指令輸出一致；沙盒安裝後 agent 檔含新項目 | a300f57..c1aae99 |
-| S4 | API 冪等、資料庫改結構、可觀測性 | TODO | — | `tests/test-install.sh` exit 0；沙盒 `~/.claude/rules/` 與 repo 相同；行為驗收 `check.sh` exit 0 | |
+| S4 | API 冪等、資料庫改結構、可觀測性 | IN_PROGRESS | — | `tests/test-install.sh` exit 0；沙盒 `~/.claude/rules/` 與 repo 相同；行為驗收 `check.sh` exit 0 | 548bcea.. |
 
 - 狀態只有 `TODO`、`IN_PROGRESS`、`BLOCKED`、`DONE`；同一時間最多一段 `IN_PROGRESS`
 - 下一段：由上往下第一個 `TODO`，而且它依賴的段落都已 `DONE`。有段落 `BLOCKED` 時先停下來問使用者，不自己跳去做別段

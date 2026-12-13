@@ -55,6 +55,7 @@ source ./install-dd-pipeline.sh
 grep -qx 'name: ADHD' "$SANDBOX/.claude/output-styles/adhd.md"
 [ "$(ls "$SANDBOX"/.claude/rules/*.md | wc -l)" -eq "${#DD_RULES[@]}" ]
 cmp -s rules/api-design.md "$SANDBOX/.claude/rules/api-design.md"
+cmp -s rules/db-migration.md "$SANDBOX/.claude/rules/db-migration.md"
 # skill 附帶的 Workflow 腳本另外放進 workflows/（Workflow 工具的 name 只認那裡）
 cmp -s skills/plan-review/review.workflow.js "$SANDBOX/.claude/workflows/plan-review.review.workflow.js"
 cmp -s skills/dd-loop/step8.workflow.js "$SANDBOX/.claude/workflows/dd-loop.step8.workflow.js"
@@ -87,6 +88,7 @@ CO_SANDBOX=$(mktemp -d "$WORK/co.XXXXXX")
 HOME="$CO_SANDBOX" ./install-dd-pipeline.sh --commands-only < /dev/null
 [ ! -e "$CO_SANDBOX/.claude/output-styles/adhd.md" ]
 [ ! -e "$CO_SANDBOX/.claude/rules/api-design.md" ]
+[ ! -e "$CO_SANDBOX/.claude/rules/db-migration.md" ]
 echo "✅ --commands-only 未部署 output style 與使用者層規則"
 
 # --uninstall 非互動走預設 N：取消移除、不得誤刪
@@ -104,11 +106,12 @@ HOME="$UN_SANDBOX" ./install-dd-pipeline.sh --uninstall --yes < /dev/null
 [ ! -e "$UN_SANDBOX/.claude/output-styles/adhd.md" ]
 [ -f "$UN_SANDBOX/.claude/output-styles/mine.md" ]
 [ ! -e "$UN_SANDBOX/.claude/rules/api-design.md" ]
+[ ! -e "$UN_SANDBOX/.claude/rules/db-migration.md" ]
 [ -f "$UN_SANDBOX/.claude/rules/mine.md" ]
 [ ! -e "$UN_SANDBOX/.claude/workflows/plan-review.review.workflow.js" ]
 [ ! -e "$UN_SANDBOX/.claude/workflows/dd-loop.step8.workflow.js" ]
 [ -f "$UN_SANDBOX/.claude/workflows/mine.js" ]
-echo "✅ uninstall --yes 移除 adhd.md、api-design.md 與部署的 workflow 腳本、保留使用者自己的風格檔、規則與 workflow"
+echo "✅ uninstall --yes 移除 adhd.md、api-design.md、db-migration.md 與部署的 workflow 腳本、保留使用者自己的風格檔、規則與 workflow"
 
 # ---------------------------------------------------------------------------
 # 以下各組：T1–T9 在 2026-11-14 補上（碰設定檔、備份與完成訊息的路徑），T10 在 2026-11-15 補上（環境檢查的自動壓縮視窗那一行），
@@ -568,7 +571,8 @@ commands/dd-stop.md|commands/dd-stop.md|commands/dd-stop.md
 scripts/check-claude-md.sh|scripts/check-claude-md.sh|scripts/check-claude-md.sh
 scripts/dd-stop.sh|scripts/dd-stop.sh|scripts/dd-stop.sh
 output-styles/adhd.md|output-styles/adhd.md|output-styles/adhd.md
-rules/api-design.md|rules/api-design.md|rules/api-design.md"
+rules/api-design.md|rules/api-design.md|rules/api-design.md
+rules/db-migration.md|rules/db-migration.md|rules/db-migration.md"
 echo "$T5_FILES" | while IFS='|' read -r dep src bak; do
     [ -f "$T5_HOME/.claude/$dep" ] || { echo "❌ T5：安裝後找不到 ${dep}"; exit 1; }
     echo "T5 我改過的" >> "$T5_HOME/.claude/$dep"
