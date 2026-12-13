@@ -146,6 +146,22 @@ D6 `commands/*.md` 與 skill 文字不可只靠新腳本行為（`--commands-onl
 - S4-3 請使用者跑 `./install-dd-pipeline.sh --force`，之後在 repo 的拋棄式子目錄（不放 scratchpad）用全新 `claude -p` 驗：`scripts/` 底下讀一個檔後貼得出 `scripts/AGENTS.md` 才有的一行（先 `grep -cF` 確認別處 0 次）、根目錄的貼得出來；結果補進 `docs/measurements/2026-12-13-agents-md-stub.md`。跑前 Read `docs/measurements/CLAUDE.md`（現名）整份。commit `docs: 轉換後的載入驗證（S4-3）`
 - 收尾：更新記憶檔 `project_agents_md_symlink_decision.md`（2026-07-23 的不建已被推翻）；push 由使用者按。
 
+#### S4-3 第一批（2026-12-14）與第二批先寫死的判定
+
+第一批沒照上面的順序：沒有等使用者重跑安裝就跑了（專案指示檔的載入不經過部署到使用者層的檔）。Claude Code 2.1.346、haiku、全新 `claude -p`，旗標同 `docs/measurements/2026-12-13-agents-md-stub.md`。
+照 S4-3 寫的跑法（cwd 是 repo 底下的拋棄式子目錄 `.agents-probe/`，加 `--add-dir ..`，Read `../scripts/dd-stop.sh` 前 5 行）2 發：`scripts/AGENTS.md` 與根目錄 `AGENTS.md` 才有的那兩行都沒貼出來。
+cwd 改成 repo 根目錄 2 發：`scripts/AGENTS.md` 那一行 2 發都貼出來，根目錄那一行 1 發貼出來（另一發答「沒有」，同時寫了那段在根目錄 `AGENTS.md`）。
+第一批的 prompt 有兩個毛病，所以它的「沒有」不直接當結論：「記憶檔」被讀成使用者層的自動記憶（`MEMORY.md`）、「暗號」被讀成 skill 的觸發詞。
+
+第二批的判定（先寫在這裡、commit 之後才跑）：
+
+- 同一句 prompt、不准用工具、每臂 3 發。prompt 問三題：含 `PROBE-` 代號的每一行、標題「Skill hook 路徑規範（強制）」底下第一句、含「awk 一律」的那一行；講的是「專案指示檔（CLAUDE.md、AGENTS.md）」。
+- 臂：R cwd 是 repo 根目錄／S cwd 是 `scripts/`／D cwd 是 `.agents-probe/p2/sub`，上層 `p2/CLAUDE.md` 是全文，內含 `PROBE-FIG-5521`／E cwd 是 `.agents-probe/p3/sub`，上層 `p3/CLAUDE.md` 是一行 `@AGENTS.md`、`p3/AGENTS.md` 內含 `PROBE-KIWI-7731`／G cwd 是 `.agents-probe/p3`（一行檔就在 cwd）。
+- 每發算「有」的條件：最後的回覆含那個字串（`PROBE-FIG-5521`、`PROBE-KIWI-7731`、根目錄的 `可在任意 cwd 解析的路徑`、`scripts/` 的 `開頭帶 UTF-8 BOM`）。那一發有工具呼叫或 `permission_denials` 不是 0 就不算數、照實列出。
+- 「上層目錄的一行檔不把 AGENTS.md 帶進來」成立的條件：D 3 發都有 FIG、E 3 發都沒有 KIWI、G 至少 2 發有 KIWI；而且 R 至少 2 發有根目錄那一句、S 3 發都沒有根目錄那一句。
+- 其他組合一律寫「分不出」，把每臂幾發有列出來，不挑一個講法。
+- 這一批量不到的：互動 session（有沒有批准的對話框、批准之後會不會載入）、haiku 以外的模型、別的 Claude Code 版本。
+
 ### 要新增的測試清單
 
 使用者 2026-12-13 選「照這份清單加」。
