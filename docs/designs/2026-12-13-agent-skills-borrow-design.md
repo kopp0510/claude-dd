@@ -25,7 +25,7 @@
 
 | ID | 段落 | 狀態 | 依賴 | 驗收（步驟 5 要看到什麼） | commits |
 |---|---|---|---|---|---|
-| S1 | 觸發測試改成多發 | IN_PROGRESS | — | 那一節舊句 grep 回 0、新句在、整節前後不矛盾 | 400c41a.. |
+| S1 | 觸發測試改成多發 | DONE | — | 那一節舊句 grep 回 0、新句在、整節前後不矛盾 | 400c41a..c722411 |
 | S2 | 全域模板四條短規則 | TODO | — | `tests/test-install.sh` exit 0；沙盒 HOME 的 CLAUDE.md 含四條新句 | |
 | S3 | code-reviewer 加放低標準檢查 | TODO | S2 | `agents/LICENSE.txt` 的行數與比對指令輸出一致；沙盒安裝後 agent 檔含新項目 | |
 | S4 | API 冪等、資料庫改結構、可觀測性 | TODO | — | `tests/test-install.sh` exit 0；沙盒 `~/.claude/rules/` 與 repo 相同；行為驗收 `check.sh` exit 0 | |
@@ -77,6 +77,7 @@
   - commit：`docs: 測 skill 會不會自己叫改成每向多發、固定 model、記版本（S1-1）`
 - 步驟 5 要看到：那一節讀起來前後不矛盾（補了限定之後整段從頭讀一遍）。
 - 步驟 4：純文件、但有引別處的敘述 → 照 `skills/dd-loop/SKILL.md` 判要不要派；預期建 `S1-SKIP.md` 並逐條自己核對。
+- 步驟 4 跳過：這一段沒有程式碼，改成自己逐條核對，申報在 `docs/reviews/2026-12-13-agent-skills-borrow/S1-SKIP.md`。步驟 8 改了 `docs/measurements/CLAUDE.md` 開頭一句（不是每個量測目錄都有自己的 CLAUDE.md）。
 
 ### S2 全域模板加四條短規則
 
