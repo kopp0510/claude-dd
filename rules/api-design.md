@@ -16,5 +16,5 @@
 - 分頁：預設 `?page=&per_page=`，`meta` 是 `{"page", "per_page", "total"}`；沒有上限的串流或無限捲動才用 `?cursor=&limit=`，`meta` 是 `{"next_cursor", "has_next"}`。
 - 篩選與排序：`?status=active`；範圍用 `price[gte]=10`；多個值用逗號；`sort=-created_at`（`-` 是倒序）。
 - 版本：加欄位、加選填參數不升版；刪欄位、改名、改型別要升版。
-- 冪等：會產生副作用、客戶端可能重試的 POST 收 `Idempotency-Key` header；鍵代表這一次意圖，重試不換鍵。同一把鍵重送：第一次做完了就回第一次的結果；第一次還在處理回 409；請求內容跟第一次不同回 409 `idempotency_key_reused`。
+- 冪等：會產生副作用、客戶端可能重試的 POST 收 `Idempotency-Key` header；鍵代表這一次意圖，重試不換鍵；鍵只在同一個使用者底下比對，別人送同一把鍵當成新的請求。同一把鍵重送：第一次做完了就回第一次的結果；第一次還在處理回 409 `request_in_progress`；請求內容跟第一次不同回 409 `idempotency_key_reused`。
 - 每支 endpoint：輸入用 schema 驗證、檢查擁有權。

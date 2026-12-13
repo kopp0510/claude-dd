@@ -20,14 +20,14 @@
 
 ### Added
 
-- **使用者層規則 `rules/db-migration.md`：資料庫改結構（2026-12-13）**：6 行，不帶 `paths:`，每個專案的每個 session 都會載入。三條：先加後刪讓新舊程式碼每一步都能跑；刪欄位、刪表、改名、加 NOT NULL 單獨一個 migration、單獨一次部署；每個 migration 有跑過的回復做法。專案已有自己的 migration 規範時照專案的。
+- **使用者層規則 `rules/db-migration.md`：資料庫改結構（2026-12-13）**：6 行，不帶 `paths:`，每個專案的每個 session 都會載入。三條：先加後刪讓新舊程式碼每一步都能跑（新欄位先可為空、分批回填）；刪欄位、刪表、改名、加 NOT NULL 單獨一個 migration、單獨一次部署；每個 migration 有跑過的回復做法。專案已有自己的 migration 規範時照專案的。
   放成每個 session 都載入的規則而不是只寫進 `agents/senior-devops.md`，是使用者 2026-12-13 選的：主對話自己寫 migration 時也要看得到。借自 addyosmani/agent-skills（MIT，commit `57d90c8`）`skills/deprecation-and-migration/SKILL.md`，逐條來源與這邊加的部分在 `rules/LICENSE.txt`。
   安裝腳本的 `DD_RULES`、完成訊息、`tests/test-install.sh`、兩份 README、`DD_PIPELINE_ARCHITECTURE.md` 同批改。
 
 ### Changed
 
-- **`rules/api-design.md` 加「冪等」一條（2026-12-13）**：會產生副作用、可能被重試的 POST 收 `Idempotency-Key`；同一把鍵重送回第一次的結果，還在處理回 409，內容不同回 409 `idempotency_key_reused`。借自 agent-skills `skills/api-and-interface-design/SKILL.md`；上游對內容不同回 422，這裡改 409（本檔的 422 是欄位驗證失敗），逐條來源在 `rules/LICENSE.txt`。
-- **`agents/senior-devops.md` 工作原則加第 6 節「可觀測性」（2026-12-13）**：先寫值班的人會問的 2–4 個問題再加遙測、log 結構化並帶 correlation id、metric 的 label 不放沒有上限的值、告警看症狀且只分兩級。借自 agent-skills `skills/observability-and-instrumentation/SKILL.md` L29、L125、L154、L170，correlation id 要跨 queue 與 HTTP header 那句出自 L104，用中文重寫。沒有量過派這個 agent 時會不會照做。
+- **`rules/api-design.md` 加「冪等」一條（2026-12-13）**：會產生副作用、可能被重試的 POST 收 `Idempotency-Key`；鍵只在同一個使用者底下比對；同一把鍵重送回第一次的結果，還在處理回 409 `request_in_progress`，內容不同回 409 `idempotency_key_reused`。借自 agent-skills `skills/api-and-interface-design/SKILL.md`；上游對內容不同回 422，這裡改 409（本檔的 422 是欄位驗證失敗），逐條來源在 `rules/LICENSE.txt`。
+- **`agents/senior-devops.md` 工作原則加第 6 節「可觀測性」（2026-12-13）**：先寫值班的人會問的 2–4 個問題再加遙測、log 結構化並帶 correlation id、metric 的 label 不放沒有上限的值、告警看症狀且只分兩級。借自 agent-skills `skills/observability-and-instrumentation/SKILL.md` L29、L125、L154、L170，log 結構化與 correlation id 出自 L229，correlation id 要跨 queue 與 HTTP header 那句出自 L104，用中文重寫；括號裡三個問題的例子是這邊寫的。逐條出處另記在 `agents/LICENSE.txt` 第 3 點。沒有量過派這個 agent 時會不會照做。
 
 - **全域模板 §3.3 加「寫新程式碼前先找現成的」（2026-12-13）**：照順序找專案裡已有的、標準庫或平台內建功能、已安裝的套件，都沒有才寫新的，不為了幾行程式碼加新套件；用之前照 §2.5 讀過實作。使用者看了 ponytail 之後要這一條，模板原本沒有（§3.3 只管不要過度抽象）。
   借自 [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)（MIT，commit `5cc6136`）`skills/ponytail/SKILL.md`「The smallest complete change」編號清單的第 2、3、4 項，用中文重寫；「用之前先讀實作」與「先 `Grep` 找」是這邊加的。

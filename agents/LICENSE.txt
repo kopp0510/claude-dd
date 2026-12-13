@@ -1,8 +1,8 @@
 agents/ 底下兩個「官方備份」的來源與授權
 ==========================================
 
-這個目錄有四個 agent。這個檔只講 code-simplifier.md 與 code-reviewer.md；另外兩個（senior-devops.md、security-auditor.md）
-不是官方 plugin 的檔，不在這個檔的範圍。
+這個目錄有四個 agent。這個檔主要講 code-simplifier.md 與 code-reviewer.md；另外兩個（senior-devops.md、security-auditor.md）
+不是官方 plugin 的檔。senior-devops.md 有一節借了別人的概念，記在本檔第 3 點。
 這兩個檔跟 Anthropic 官方 plugin（https://github.com/anthropics/claude-plugins-official）裡的同名檔，一個只差 frontmatter 的 model 與一行改動說明、一個有一部分行相同。
 那幾個 plugin 目錄各附一份 Apache License 2.0（全文附在本檔最後）。這裡只寫查得到的事實。
 
@@ -26,6 +26,11 @@ agents/ 底下兩個「官方備份」的來源與授權
    「Work Order」第 1 步裡「靠放低標準過關」那一段（2026-12-13 加）的五種動作改編自 addyosmani/agent-skills（MIT，commit 57d90c8）的
    skills/constraint-driven-development/SKILL.md L213–220，只借概念、用自己的句子重寫；「沒寫理由的」這個限定、失敗情境的寫法、排除專案流程允許的跳過是這裡加的。
    最早是哪一個 commit 從哪一份官方檔抄來的，git 紀錄裡沒有寫（`git log -- agents/code-reviewer.md` 最早一筆是 70d0250，2026-04-24），所以這裡不寫它「源自」哪一份。
+
+3. senior-devops.md —— 自製的檔。「工作原則」第 6 節「可觀測性」（2026-12-13 加）的四條改編自 addyosmani/agent-skills（MIT，commit 57d90c8）的
+   skills/observability-and-instrumentation/SKILL.md，只借概念、用自己的句子重寫：先寫值班的人會問的 2–4 個問題（L29）；log 用固定事件名加結構化欄位、帶 correlation id（L229），
+   correlation id 要跟著過 queue 與 HTTP header（L104）；label 不放沒有上限的值（L125）；告警看症狀（L154）、只分 page 與 ticket 兩級（L170）。
+   括號裡的三個問題例子（哪裡壞了、影響多少人、從什麼時候開始）與「答不了這些問題的遙測不加」是這裡寫的。agent-skills 的 MIT 全文附在 rules/LICENSE.txt 最後。
 
 授權檔的來源：
    cmp "$M/plugins/code-simplifier/LICENSE" "$M/LICENSE"      → 相同（feature-dev、pr-review-toolkit 目錄的 LICENSE 也與它相同）

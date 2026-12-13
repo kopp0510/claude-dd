@@ -106,7 +106,7 @@ for rep in 1 2; do
     real=$(cd "$WORK" && pwd -P)
     tools=$(jq -c -s --arg home "$HOME" --arg work "$real" '[.[] | select(.type=="assistant") | .message.content[]?
                | select(.type=="tool_use")
-               | {name, path:((.input.file_path // .input.path // .input.pattern // "") | split($work) | join("<work>") | split($home) | join("<home>"))}]' "$raw")
+               | {name, path:(([.input.file_path, .input.path, .input.pattern, .input.glob] | map(select(type=="string")) | join(" ")) | split($work) | join("<work>") | split($home) | join("<home>"))}]' "$raw")
     jq -c --argjson tools "$tools" '. + {tools:$tools}' "$OUT/$name.result.json" > "$OUT/$name.tmp" && mv "$OUT/$name.tmp" "$OUT/$name.result.json"
     if [ "$scen" = api ]; then
         { for f in src/routes/orders.js src/app.js; do

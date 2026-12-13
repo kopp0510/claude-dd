@@ -25,9 +25,9 @@ agent-skills（2026-12-13 借，commit 57d90c8；只借概念、不抄檔案，�
 
 - api-design.md「冪等」—— 借自 `skills/api-and-interface-design/SKILL.md`：鍵代表意圖、重試不換鍵（L160–162）；同一把鍵但請求內容不同要拒絕（L197–200）；第一發還在處理時第二發怎麼回（L205–209）。
   跟上游不一樣的兩處：上游對「同鍵不同內容」回 422，這裡改成 409 —— 本檔的 422 是欄位驗證失敗、會帶 `details`，409 狀態衝突才對得上；上游對「還在處理的重複請求」給三種做法（409、有上限的等待、202），這裡選 409。
-  錯誤碼 `idempotency_key_reused` 是上游的 `IDEMPOTENCY_KEY_REUSED` 改成本檔的 snake_case。上游的 TypeScript 範例、camelCase 欄位、「結果不明（unknown）」的處理不借。
-- db-migration.md 三條 —— 借自 `skills/deprecation-and-migration/SKILL.md`：先加後刪、新舊程式碼同時能跑（L171 那一段與 L191）；破壞性步驟單獨部署、等沒有程式碼引用之後（L191）；每個 migration 有跑過的回復路徑（L192）。
-  開頭「專案已有自己的 migration 規範時照專案的」、改名拆成五步的寫法、「加 NOT NULL」列為破壞性步驟、「做不到回復的寫明並先確認備份」是這裡加的。
+  錯誤碼 `idempotency_key_reused` 是上游的 `IDEMPOTENCY_KEY_REUSED` 改成本檔的 snake_case。「鍵只在同一個使用者底下比對」與還在處理時的錯誤碼 `request_in_progress` 是這裡加的（上游的範例沒有把鍵綁到使用者）。上游的 TypeScript 範例、camelCase 欄位、「結果不明（unknown）」的處理不借。
+- db-migration.md 三條 —— 借自 `skills/deprecation-and-migration/SKILL.md`：先加後刪、新舊程式碼同時能跑（L171 那一段與 L191）；改名拆成五步、新欄位先可為空（L180–186 的 Worked example）；分批回填（L184、L193）；破壞性步驟單獨部署、等沒有程式碼引用之後（L191）；每個 migration 有跑過的回復路徑（L192）。
+  開頭「專案已有自己的 migration 規範時照專案的」、「加 NOT NULL」列為破壞性步驟、「先 grep 確認沒有程式碼還在讀寫它」、「回復不了的寫明並先確認有備份」是這裡加的。
 
 ---
 
