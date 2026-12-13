@@ -8,7 +8,7 @@ user-invoked：frontmatter 有 `disable-model-invocation: true`，只在使用�
 
 - `SKILL.md` 兩處插入：frontmatter `name:` 下一行的 `disable-model-invocation: true`；frontmatter 結束後的 `> Vendored from` 那一行
 - 加了 `LICENSE.txt`（上游根目錄 `LICENSE` 原文）與本檔
-- 其餘檔逐字等於上游。驗法：`diff -r <上游 clone>/skills/security-audit skills/security-audit`，只剩上面兩處插入與 `Only in` 的 `LICENSE.txt`、`CLAUDE.md`
+- 其餘檔逐字等於上游。驗法：`diff -r <上游 clone>/skills/security-audit skills/security-audit`，只剩上面兩處插入與 `Only in` 的 `LICENSE.txt`、`CLAUDE.md`、`AGENTS.md`
 
 ⚠️ 下面「乾跑發現」只記上游文字哪裡沒寫清楚，**不寫「本 repo 這樣讀」**：`SKILL.md` 的 vendored 行宣稱「其餘內容未改」，
 在這裡補一句解讀等於靜靜改了行為。要改行為就改上游文字本身，並同批改掉 vendored 行與本節。
@@ -17,9 +17,9 @@ user-invoked：frontmatter 有 `disable-model-invocation: true`，只在使用�
 
 1. `git clone https://github.com/cloudflare/security-audit-skill` 到 scratchpad（不要放進 repo）
 2. `diff -r <clone>/skills/security-audit skills/security-audit` 看上游改了什麼
-3. 刪掉本目錄裡 `LICENSE.txt`、`CLAUDE.md` 以外的檔，再把上游 `skills/security-audit/` 整份複製過來（只覆蓋的話，上游刪掉或改名的檔會留在這裡、跟著部署）；
+3. 刪掉本目錄裡 `LICENSE.txt`、`CLAUDE.md`、`AGENTS.md` 以外的檔，再把上游 `skills/security-audit/` 整份複製過來（只覆蓋的話，上游刪掉或改名的檔會留在這裡、跟著部署）；
    重加 `SKILL.md` 那兩處，vendored 行與本檔開頭的 commit 換成新的
-4. 重跑第 2 步的 `diff -r`，要只剩「本 repo 改了什麼」那節的兩處插入與 `Only in` 的 `LICENSE.txt`、`CLAUDE.md`
+4. 重跑第 2 步的 `diff -r`，要只剩「本 repo 改了什麼」那節的兩處插入與 `Only in` 的 `LICENSE.txt`、`CLAUDE.md`、`AGENTS.md`
 5. `diff <clone>/LICENSE skills/security-audit/LICENSE.txt`，不同就換
 6. `grep -n '\$[0-9]' skills/security-audit/SKILL.md` 要沒有輸出：帶參數叫 `/security-audit <要求>` 時，`SKILL.md` 內文的 `$<數字>` 會被換成參數、不報錯（根目錄 AGENTS.md「新增 Skill 步驟」第 7 步；CI 不擋）
 7. 跑下一節的測試

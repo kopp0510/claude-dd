@@ -58,7 +58,7 @@ vendored skill 裡唯一會實際執行的程式碼：一支 PostToolUse hook，
 ## 與上層的關係
 
 上層有**四句**宣稱散在**三份**檔案裡，**改行為就要四句一起改**：
-`../SKILL.md`（「Token overhead」那行）、`../CLAUDE.md`（Hooks 段）、
+`../SKILL.md`（「Token overhead」那行）、`../AGENTS.md`（Hooks 段）、
 `../README.md` **兩句**（What's Included 表格的 Hooks 列，以及 Design Principles 的
 「Zero capture overhead」）。上游原本四句都寫成「成功時零開銷」，都是錯的；README 有兩句，最容易漏改。
 這是 vendored 內容（MIT, Reza Rezvani，`../LICENSE`），本地修改要留得住理由 —— 所以踩雷寫在這裡，

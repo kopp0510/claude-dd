@@ -6,7 +6,7 @@
 ## 做法
 
 - Claude Code 2.1.346，`--model haiku`，全新 `claude -p`，每種情況 2 發。旗標：`--permission-mode dontAsk --allowedTools "Read" --strict-mcp-config --settings '{"advisorModel":""}' --no-session-persistence`。
-- cwd 是本 repo 底下臨時建的 `.agents-probe/proj/`（不放 scratchpad：那裡 cwd 的記憶檔不載入，見同層 `CLAUDE.md`「已知的坑」），跑完刪掉。所以本 repo 根目錄的 `CLAUDE.md` 也在它的上層。
+- cwd 是本 repo 底下臨時建的 `.agents-probe/proj/`（不放 scratchpad：那裡 cwd 的記憶檔不載入，見同層 `AGENTS.md`「已知的坑」），跑完刪掉。所以本 repo 根目錄的 `CLAUDE.md` 也在它的上層。
 - fixture（四個暗號各只出現在一個檔）：
 
   | 路徑 | 內容 |
@@ -59,7 +59,7 @@
 
 照先寫死的判定，「上層目錄的一行檔不把 `AGENTS.md` 帶進來」成立（D 3／3、E 0／3、G 3／3、R 2／3、S 的根目錄那一句 0／3）。
 
-官方文件（`https://code.claude.com/docs/en/memory.md#import-additional-files`，2026-12-14 由 claude-code-guide subagent 讀回的引句，主對話沒有自己開那一頁核）：
+官方文件（`https://code.claude.com/docs/en/memory.md#import-additional-files`，2026-12-14 由 claude-code-guide 與 web-fetch 兩個 subagent 各讀一次，交回的這兩句逐字相同；主對話沒有自己開那一頁）：
 「An import in a project-level memory file is external when its path resolves outside your working directory」「The first time you start an interactive terminal session in a project with external imports, Claude Code shows an approval dialog listing the files. If you decline, the imports stay disabled and the dialog doesn't appear again.」
 這跟量到的方向一致：從子目錄開時，上層那份 `AGENTS.md` 在工作目錄之外。`claude -p` 遇到這種 import 怎麼處理，那份回報說文件沒寫。
 

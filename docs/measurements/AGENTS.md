@@ -65,7 +65,7 @@ prompt，再花 opus 的錢。**快慢看 `result.duration_api_ms` 不看 wall**
   `run.sh` 把 fixture 複製到拋棄式目錄後跑 `find "$WORK" -mindepth 2 -name CLAUDE.md -delete`。fixture 由 `run.sh` 當場 `printf` 出來、
   不從 repo 複製的（`docs/measurements/2026-10-29-adhd-style/run.sh`）碰不到。
   2026-12-14 起這個 repo 的記憶檔是 `AGENTS.md` 加一行的 `CLAUDE.md`（17 個實驗子目錄也轉了）：新寫的 `run.sh` 複製 fixture 之後兩種檔名都要刪（`\( -name CLAUDE.md -o -name AGENTS.md \)`）。
-  既有實驗的 `run.sh` 只刪 `CLAUDE.md`，是當時的寫法，沒有回頭改；重跑舊實驗時自己留意拋棄式目錄裡有沒有留下子目錄的 `AGENTS.md`（只剩它、沒有同目錄的 `CLAUDE.md` 時會不會被載入，照 `docs/measurements/2026-12-13-agents-md-stub.md` 的實測是不會；每支 `run.sh` 的 fixture 有沒有帶到記憶檔沒有逐支查）。
+  上面那條 `find … -name CLAUDE.md -delete` 是 2026-10-30 在另一台機器的 branch 上的寫法（這個 repo 的 `docs/measurements/` 底下 `git grep -n "mindepth 2"` 只命中本檔），照它寫的 `run.sh` 只刪 `CLAUDE.md`；重跑舊實驗時自己留意拋棄式目錄裡有沒有留下子目錄的 `AGENTS.md`（只剩它、沒有同目錄的 `CLAUDE.md`、而上層有 `CLAUDE.md` 時，`docs/measurements/2026-12-13-agents-md-stub.md` 實測不會載入；拋棄式目錄裡與上層都沒有任何 `CLAUDE.md` 時沒量過，官方的預設值是兩種檔擇一讀。每支 `run.sh` 的 fixture 有沒有帶到記憶檔沒有逐支查）。
 - **`claude -p` 的 cwd 開在這個 repo 的子目錄時，根目錄 `AGENTS.md` 不會進 context**（2026-12-14，2.1.346，`docs/measurements/2026-12-13-agents-md-stub.md`「2026-12-14 補測」）：根目錄的 `CLAUDE.md` 轉換後只有一行 `@AGENTS.md`，
   它在工作目錄的上層時那個 import 不帶進來。轉換之前在子目錄開的實驗吃得到根目錄的規則，之後吃不到；要受測 session 看得到根目錄規則就把 cwd 開在 repo 根目錄，或在判定裡寫明它看不到。
 - **stream-json 看不出巢狀 CLAUDE.md 有沒有被讀進去**：grep jsonl 找那份 CLAUDE.md 獨有的字串，連會載入的對照臂也是 0。

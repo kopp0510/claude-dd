@@ -71,12 +71,12 @@ The `error-capture.sh` hook fires on `PostToolUse` (Bash only). It scans the com
 It matches the output **text**, not the exit status. The `tool_response` Claude Code hands the
 hook carries no numeric exit code at all — `stdout` / `stderr` / `interrupted` / `isImage` /
 `noOutputExpected` on every record, plus occasional extras, none of them an exit status (see
-`hooks/CLAUDE.md` for the measured field list; do not restate it as a closed set here). So a
+`hooks/AGENTS.md` for the measured field list; do not restate it as a closed set here). So a
 command that succeeded while printing `failed` or `error:` will also fire. Matching is per
 line, so one incidental `console.error` no longer silences a real failure beside it.
 
 It is registered automatically by `hooks/hooks.json` — do not add it to `settings.json` by hand
-(see `hooks/CLAUDE.md`).
+(see `hooks/AGENTS.md`).
 
 ## Differences from upstream (this copy lives in the claude-dd repo)
 

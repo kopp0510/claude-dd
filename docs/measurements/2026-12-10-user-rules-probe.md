@@ -46,6 +46,6 @@ B1 第一次 Write 的內容用 `jq -r 'select(.type=="assistant")|.message.cont
 
 ## 結論
 
-- 使用者層 rules 會載入，cwd 在 scratchpad 底下也會（同一個位置的 CLAUDE.md 不會被載入，見 `docs/measurements/CLAUDE.md`「已知的坑」）。
+- 使用者層 rules 會載入，cwd 在 scratchpad 底下也會（同一個位置的 CLAUDE.md 不會被載入，見 `docs/measurements/AGENTS.md`「已知的坑」）。
 - 帶 `paths:` 的規則，在第一次讀或寫到符合的檔之後才進 context：全新檔案的第一次 Write 照不到；B1 是模型在規則載入後自己重寫補上的（n=1，不保證每次都會）。
 - 沒驗證：`**/` 開頭的 glob、user-level `paths:` 以 cwd 為基準的說法（只有官方文件轉述）；`rules/api-design.md` 最後選了不帶 `paths:`，這兩件沒有再測。

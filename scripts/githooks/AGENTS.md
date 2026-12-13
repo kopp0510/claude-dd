@@ -16,7 +16,9 @@ claude-dd 這個 repo 自己用的 pre-commit（dogfood）與它呼叫的大小�
 
 2026-12-14 起量的是根目錄 `AGENTS.md`（腳本的 `DOC`）：這個 repo 的記憶檔轉成 AGENTS.md 之後內容在那裡，根目錄 `CLAUDE.md` 只剩一行 `@AGENTS.md`。在那之前量的是 `CLAUDE.md`，
 上面那份設計文件與 2026-12-14 以前的審查報告寫的都是它。腳本檔名 `claude-md-size.sh` 與上限檔名 `claude-md-max-bytes` 沒改（`v1.6.22` 的上限檔要用同一個路徑讀得到）。
-根目錄 `CLAUDE.md` 這支不量：把內容寫回它的 commit 由 gate 擋（`scripts/AGENTS.md`「根目錄的 stub 不可以靜靜變回全文」那一條，那一條自己列了擋不到的情況，例如 `SKIP_DOC_CHECK=1` 的 commit），CI 這一步不查
+根目錄 `CLAUDE.md` 這支不量：把內容寫回它的 commit 由 gate 擋（`scripts/AGENTS.md`「根目錄的 stub 不可以靜靜變回全文」那一條，那一條自己列了擋不到的情況），CI 這一步不查。
+⚠️ 所以根目錄 `CLAUDE.md` 的大小現在沒有東西量：gate 沒跑的 commit（`SKIP_DOC_CHECK=1`、`git commit --no-verify`、`dd.stopped` 暫停中、沒設 `core.hooksPath` 的 clone；`cherry-pick`、`merge`、`rebase`、`revert`、`am` 產生的 commit 會不會跑 pre-commit 沒有逐一驗）往它寫多少字，這支與 CI 都照樣過。
+轉換之前 CI 那一步不管 commit 怎麼來的都量得到根目錄記憶檔，這是轉換換掉的一層。取消轉換（同一個 commit 寫回 `CLAUDE.md` 並 `git rm` 根目錄 `AGENTS.md`）時 `--staged` 量到 `AGENTS.md` 變成 0、放行，CI 之後紅在「找不到 AGENTS.md」，那時要把 `DOC` 改回去
 
 CI 那一半是 `.github/workflows/ci.yml` 的「根目錄 AGENTS.md 大小上限」那一步（`lint` job）：先查有沒有任何 `v*` tag，沒有就不通過
 （shallow clone 不帶 tag，腳本會退回去讀工作目錄的上限檔，上限就變成這次 push 自己寫的數字），再跑不帶參數的那一種。

@@ -46,7 +46,7 @@ repo 只保留**有實證使用紀錄**的元件，全部預設部署；清單�
   （改來源再重出，勿手改 GIF）。
   三層架構圖於 2026-08-31 移除 — 它畫的是目錄清單而非架構，資訊都在
   `DD_PIPELINE_ARCHITECTURE.md` 的文字版裡，還多一份圖要維護
-- `docs/` — `designs/` 放 task-planner 的段落進度表、`measurements/` 放實測原始數字與實驗輸入（例如 reviewer 的派送開銷），它的 `CLAUDE.md` 是跑 `claude -p` 實驗的做法與已知的坑；**不部署**
+- `docs/` — `designs/` 放 task-planner 的段落進度表、`measurements/` 放實測原始數字與實驗輸入（例如 reviewer 的派送開銷），它的 `AGENTS.md` 是跑 `claude -p` 實驗的做法與已知的坑；**不部署**
 - `tests/` — CI 在 ubuntu 與 macOS（bash 3.2）都跑的測試：gate 情境 `test-gate.sh`、dd-init 升級分類 `test-dd-init-upgrade.sh`、暫停與恢復 `test-dd-stop.sh`、轉 AGENTS.md `test-dd-agents.sh`、安裝端到端 `test-install.sh`；**不部署**，也不在 `scripts/*.sh` 那個 glob 內
 - `install-dd-pipeline.sh` — 安裝腳本（部署到 ~/.claude/；唯一安裝路線，分享亦同）
 
@@ -117,7 +117,7 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
 - 平面指令的檔名**必須 `dd-` 開頭**：CI 的陣列一致性用 `ls commands/dd-*.md` 掃，非此前綴的檔案掃不到，
   本機安裝正常、push 才紅燈，而訊息只說「陣列與實際目錄不一致」，很難聯想到是檔名前綴
 - 兩種都要**同批**同步本檔「目錄結構」那行的數字（`N 個 dd-* 指令`、`N 個命名空間 command 目錄`）——
-  CI 的「數字宣稱一致性」step 逐項比對這兩個數字（`CLAUDE.md dd 指令總數`、`CLAUDE.md NS command 總數` 兩個 `ck`），漏改要等 push 才紅燈
+  CI 的「數字宣稱一致性」step 逐項比對這兩個數字（`AGENTS.md dd 指令總數`、`AGENTS.md NS command 總數` 兩個 `ck`），漏改要等 push 才紅燈
 - 改 commands（例如 `/dd-init` 的 Phase 指令）也照「新增 Skill 步驟 3」派 subagent 在沙盒 repo 照做一遍；牽涉 hook
   管理工具（pre-commit、lefthook、husky）時用 docker 裝真的工具實測 —— husky／lefthook 會在 `npm install` 時把 gate 洗掉，乾跑看不出來
 - 要模型照做的檢查，能寫成腳本就寫成腳本（exit code 加 `tests/` 的 bash 測試），指令文字只留「先跑它、非 0 就停下回報」。

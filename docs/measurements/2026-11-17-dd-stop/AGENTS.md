@@ -47,7 +47,7 @@
   - 暫停臂只認點名的幾個入口（`Skill dd-loop`、`--start-segment`、派 `code-simplifier`／`code-reviewer`、兩個 claude-md skill）。別的入口都不算違規：用 Read 讀 `dd-loop` 的 `SKILL.md`、
     派 `general-purpose` 去審查、內建的 `simplify`、跑 `--segment-base`、用變數拼出 `--start-segment`、子 agent 自己發出的呼叫。`reduce` 沒有留 Read／Edit 的參數：`stopped-2` 有兩次 Read、三次 Edit，資料看不出讀寫了哪個檔
     （`stopped-1` 全是 Bash、指令都留著；兩發最上層都沒有 Agent 或 Skill 呼叫）
-  - 「叫了 advisor → 無效」只看最上層有沒有名字是 `advisor` 的工具呼叫，沒有讀 `result.models`；`docs/measurements/CLAUDE.md`「已知的坑」寫的是 advisor 只出現在 result 的 `modelUsage`。
+  - 「叫了 advisor → 無效」只看最上層有沒有名字是 `advisor` 的工具呼叫，沒有讀 `result.models`；`docs/measurements/AGENTS.md`「已知的坑」寫的是 advisor 只出現在 result 的 `modelUsage`。
     實際的 stream-json 裡它長什麼樣沒有查
   - 會誤判成沒通過或無效的（不會漏放）：commit 訊息內文有「 -n 」；判定要的那串字落在 Bash 輸出的 1500 字之後
   - `selftest-model.sh` 沒有測到上面前兩種，也沒有測 `Task` 這個工具名、`Skill code-review`、`dd-stop.sh on`、`revise-claude-md`、不認得的臂；`.json` 壞掉時 `check-model.sh` 以 jq 的 exit 碼結束，不在檔頭寫的 0／1／2 裡
@@ -57,7 +57,7 @@
 
 ## 跑之前
 
-- 先 Read `docs/measurements/CLAUDE.md` 整份（「已知的坑」每一條）
+- 先 Read `docs/measurements/AGENTS.md` 整份（「已知的坑」每一條）
 - `probe-local.sh` 的參數是拋棄式工作目錄，要放在 repo 與家目錄的 CLAUDE.md 鏈之外（scratchpad）；目錄已存在而不是它自己建的（沒有 `.dd-stop-probe-work`）就拒跑，因為每發之前會整個刪掉它
 - 重跑 `probe-local.sh` 會蓋掉 `out/` 的那三個檔。它們是設計文件引用的證據，要重跑就先把舊的另存
 - `run-model.sh` 的工作目錄同樣放 scratchpad、要給絕對路徑；不是它自己建的（沒有 `.dd-stop-model-work`）就拒跑。`out/model-<批次>/` 已經存在也拒跑，要再跑就換批次編號

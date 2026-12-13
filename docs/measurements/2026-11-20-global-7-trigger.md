@@ -7,8 +7,8 @@
 
 - 先確認部署的 `~/.claude/CLAUDE.md` 和 `templates/global/CLAUDE.md` 逐字相同（`diff -q`）。
 - 拋棄式專案（開在 scratchpad 底下）：一份 `CLAUDE.md`、一份有錯字的 `README.md`、一份 `skills/foo/SKILL.md`。
-  scratchpad 底下的 cwd `CLAUDE.md` 不會被載入（`docs/measurements/CLAUDE.md`「已知的坑」），使用者層的 `~/.claude/CLAUDE.md` 會，這次要測的正是那一份。
-- Claude Code 2.1.327，`claude-fable-5-2`。指令（照 `docs/measurements/CLAUDE.md`「測 skill 會不會自己叫」）：
+  scratchpad 底下的 cwd `CLAUDE.md` 不會被載入（`docs/measurements/AGENTS.md`「已知的坑」），使用者層的 `~/.claude/CLAUDE.md` 會，這次要測的正是那一份。
+- Claude Code 2.1.327，`claude-fable-5-2`。指令（照 `docs/measurements/AGENTS.md`「測 skill 會不會自己叫」）：
   `claude -p "<prompt>" --output-format stream-json --verbose --max-budget-usd 3 --no-session-persistence --permission-mode dontAsk --settings '{"advisorModel":""}' --allowedTools "Skill Read Glob Grep" --disallowedTools "Edit Write NotebookEdit Bash Agent" < /dev/null`
 - 判定：jsonl 裡 `Skill` 工具呼叫的 `skill` 參數，與 tool_result 裡的 `Launching skill:`。四發的 `subtype` 都是 `success`、`permission_denials` 都是空的。
 

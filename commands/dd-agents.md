@@ -54,6 +54,7 @@ argument-hint: "[--exclude <路徑>]..."
 8. **完成訊息**，告訴使用者這幾件事（步驟 5 貼的輸出裡已經有的不用重講）：
    - 現在記憶檔是每個目錄的 `AGENTS.md`；`CLAUDE.md` 只剩一行 `@AGENTS.md`，**不要刪、也不要往裡面寫字**（刪了 Claude Code 就不載入那個目錄的 AGENTS.md，gate 也會擋）
    - 已經開著的 Claude Code 對話（含這一個）要重開，才會照新的檔載入
+   - 之後從專案根目錄開 Claude Code：從子目錄開時，上層的 `AGENTS.md` 可能不會載入（下面「已知限制」最後一條，照那一條講，沒驗證的部分照實說）
    - 檔案內文沒有改：步驟 5 的輸出裡「內文提到 CLAUDE.md 的行數」列的那幾份（那裡列的已經是搬過去的 `AGENTS.md`），裡面指向本專案記憶檔的字樣要自己看要不要改成 AGENTS.md
    - 被 `--exclude` 排除的目錄還是原本的 CLAUDE.md；之後在那裡改程式碼，gate 會要求補 AGENTS.md 與一行的 CLAUDE.md
    - commit 還沒 push
@@ -67,4 +68,4 @@ argument-hint: "[--exclude <路徑>]..."
 - 專案設了 `git config dd.docfile` 時不轉：gate 照那個設定認檔名，要先 `git config --local --unset dd.docfile`
 - 要取消轉換：把每個目錄的 AGENTS.md 內容搬回 CLAUDE.md，而且同一個 commit 要把根目錄的 `AGENTS.md` 也 `git rm` 掉（只把根目錄 CLAUDE.md 改回全文，gate 會擋）
 - 一行的 `CLAUDE.md` 能讓 Claude Code 載入同目錄的 `AGENTS.md`，是 2026-12-13 在 Claude Code 2.1.346 實測的；別的版本沒有測過
-- 一行檔只在它位於 session 的工作目錄或工作目錄底下時有用：從專案的子目錄開 Claude Code，上層那幾份 `AGENTS.md` 不會進 context（2026-12-14 用 `claude -p` 實測，`docs/measurements/2026-12-13-agents-md-stub.md`；官方文件說互動 session 會跳一次批准對話框，批准之後載不載入沒有驗證）
+- 一行檔只在它位於 session 的工作目錄或工作目錄底下時有用：從專案的子目錄用 `claude -p` 開的 session，上層那幾份 `AGENTS.md` 沒有進 context（2026-12-14 實測，haiku、2.1.346，`docs/measurements/2026-12-13-agents-md-stub.md`）。互動 session 沒有量：官方文件寫互動 session 第一次遇到這種 import 會跳批准對話框、按拒絕之後不再問；批准之後載不載入沒有驗證

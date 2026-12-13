@@ -20,4 +20,4 @@ cloudflare/security-audit-skill 的試跑紀錄：用 `--plugin-dir` 載入、�
 
 ## 與上層的關係
 
-`docs/measurements/` 放實測原始數字；這份是 security-audit 收編的實證來源，`DD_PIPELINE_ARCHITECTURE.md` 部署清單那句引用它；`skills/security-audit/CLAUDE.md` 的分支清單把它標成「試跑已實跑」。
+`docs/measurements/` 放實測原始數字；這份是 security-audit 收編的實證來源，`DD_PIPELINE_ARCHITECTURE.md` 部署清單那句引用它；`skills/security-audit/AGENTS.md` 的分支清單把它標成「試跑已實跑」。

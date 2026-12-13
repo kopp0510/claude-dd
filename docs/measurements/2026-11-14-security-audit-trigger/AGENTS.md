@@ -19,4 +19,4 @@ security-audit 收編（S2）步驟 5 的部署後實測：`/security-audit` 叫
 
 ## 與上層的關係
 
-`skills/security-audit/CLAUDE.md` 分支清單的 D5b 那列、設計文件 A12 #3 與 A21 ③ 引用這裡的結果。
+`skills/security-audit/AGENTS.md` 分支清單的 D5b 那列、設計文件 A12 #3 與 A21 ③ 引用這裡的結果。

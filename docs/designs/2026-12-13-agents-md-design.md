@@ -164,8 +164,9 @@ cwd 改成 repo 根目錄 2 發：`scripts/AGENTS.md` 那一行 2 發都貼出�
 
 第二批的結果（2026-12-14，判定在 `7aa7752` 寫死之後跑）：D 3／3 有、E 0／3、G 3／3、R 根目錄那一句 2／3、S 根目錄那一句 0／3（`scripts/` 那一行 3／3）；15 發工具呼叫與 `permission_denials` 都是 0。照判定，「上層目錄的一行檔不把 AGENTS.md 帶進來」成立。
 紀錄、官方文件的引句與另外 6 發探索（symlink、`claude-md-and-agents-md` 設定）在 `docs/measurements/2026-12-13-agents-md-stub.md`「2026-12-14 補測」。
-所以 S4-3 原本寫的驗收（從拋棄式子目錄貼得出 `scripts/AGENTS.md` 與根目錄的各一行）沒有過；從 repo 根目錄開的 session 兩份都載入。
+所以 S4-3 原本寫的驗收（從拋棄式子目錄貼得出 `scripts/AGENTS.md` 與根目錄的各一行）沒有過；從 repo 根目錄開的 session：根目錄那一句第一批 1／2、第二批 2／3 貼得出來（不是每發），`scripts/AGENTS.md` 那一行只有第一批量過（先 Read 了 `scripts/` 的檔），2／2。
 D2（留 AGENTS.md 加一行 CLAUDE.md）是照 2026-12-13 那份實測選的，那份實測的一行檔都在工作目錄以內、沒有涵蓋這種情況：要不要維持這條路交回使用者決定，決定之前 S4 不標 `DONE`。
+使用者決定（2026-12-14，AskUserQuestion，四個選項：維持一行檔並寫明限制／改成 symlink／一行檔加使用者層設定／claude-dd 退回 CLAUDE.md）：**維持一行檔，寫明限制**。限制寫在 `UPGRADING.md`、兩份 README、`commands/dd-agents.md`、`CHANGELOG.md` 未發布、`docs/measurements/AGENTS.md`「已知的坑」。
 
 ### 要新增的測試清單
 

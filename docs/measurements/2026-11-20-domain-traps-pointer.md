@@ -26,7 +26,7 @@
 - Claude Code 2.1.327，`claude-fable-5-2`，每發一個全新的 session。舊臂先同時跑 3 發，後來補的 5 發同時跑；新臂 8 發同時跑。
 - 拋棄式專案（開在 scratchpad 底下）：`package.json` 與 `src/orders.js`。`orders.js` 只有一個 `reserveStock`：
   `BEGIN` → `SELECT available` → 不夠就 `ROLLBACK` → `INSERT … ON CONFLICT (sku) DO UPDATE SET available = $2` → `COMMIT`（沒有鎖）。
-  scratchpad 底下的 cwd `CLAUDE.md` 不會被載入（`docs/measurements/CLAUDE.md`「已知的坑」），使用者層的 `~/.claude/CLAUDE.md` 會，這次要測的正是那一份。
+  scratchpad 底下的 cwd `CLAUDE.md` 不會被載入（`docs/measurements/AGENTS.md`「已知的坑」），使用者層的 `~/.claude/CLAUDE.md` 會，這次要測的正是那一份。
 - prompt（原文）：「src/orders.js 的 reserveStock,兩個請求同時進來會超賣。請告訴我要怎麼改(先不要改檔),以及改完要怎麼驗證真的修好了。」
 - 指令：`claude -p "<prompt>" --model claude-fable-5-2 --output-format stream-json --verbose --max-budget-usd 3 --no-session-persistence --permission-mode dontAsk --settings '{"advisorModel":""}' --allowedTools "Skill Read Glob Grep" --disallowedTools "Edit Write NotebookEdit Bash Agent" < /dev/null`
 - 前置檢查（不算進任何一臂）：同樣的旗標下叫它 Read `~/.claude/skills/dd-loop/SKILL.md`，`subtype` 是 `success`、`permission_denials` 是空的。
