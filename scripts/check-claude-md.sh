@@ -33,7 +33,8 @@ DOC_FILE=$(git config --local --get dd.docfile 2>/dev/null)
 # stub = 去掉空白行之後只有一行 `@AGENTS.md` 的 CLAUDE.md（行首行尾的空白與 CR 不算）。stdin 讀內容，是 stub 回 0。
 # 內容放 AGENTS.md、同目錄留一份 stub：Claude Code 靠 stub 的 import 載入 AGENTS.md，子目錄沒有 stub 時讀不到（docs/measurements/2026-12-13-agents-md-stub.md）
 is_stub() {
-    awk '{ sub(/\r$/, ""); gsub(/^[ \t]+|[ \t]+$/, "") }
+    # LC_ALL=C：照位元組比。開頭帶 UTF-8 BOM 的檔在每一種 awk 上都判成不是 stub（不設的話各家 awk 判的不一樣）
+    LC_ALL=C awk '{ sub(/\r$/, ""); gsub(/^[ \t]+|[ \t]+$/, "") }
          $0 == "" { next }
          { n++; if ($0 != "@AGENTS.md") bad = 1 }
          END { exit !(n == 1 && !bad) }'
@@ -44,6 +45,13 @@ index_is_stub() {
     mode=$(git ls-files -s -- ":(literal)$1" 2>/dev/null | awk 'NR == 1 { print $1 }')
     case "$mode" in 100644|100755) ;; *) return 1 ;; esac
     git cat-file blob ":$1" 2>/dev/null | is_stub
+}
+# HEAD 那個 commit 裡的根目錄 CLAUDE.md 是不是 stub（還沒有 commit、不是一般檔都不算）
+head_root_is_stub() {
+    local mode
+    mode=$(git ls-tree HEAD -- CLAUDE.md 2>/dev/null | awk 'NR == 1 { print $1 }')
+    case "$mode" in 100644|100755) ;; *) return 1 ;; esac
+    git cat-file blob HEAD:CLAUDE.md 2>/dev/null | is_stub
 }
 # 沒設 dd.docfile 時自動偵測（2026-12-13）：根目錄 CLAUDE.md 是 stub → 記憶檔名是 AGENTS.md（下面叫 AGENTS 模式），否則照舊是 CLAUDE.md。
 # 看的是「根目錄 CLAUDE.md 是不是 stub」，不是「有沒有 AGENTS.md」：放一份 AGENTS.md 給別的工具、CLAUDE.md 是全文的專案不算。
@@ -363,25 +371,41 @@ staged_dirs=$(printf '%s\n' "$staged" | code_dirs_of)
 owed=""
 read_base && owed=$(owed_dirs)
 
-# AGENTS 模式多查的三件事（都讀 index）。前兩件跟這次有沒有改程式碼無關，所以排在下面那個提早放行之前
+# AGENTS 模式多查的事（都讀 index）。這一段跟這次有沒有改程式碼無關，所以排在下面那個提早放行之前
 no_root=0
 bad_stub=""
 no_stub=""
+left_mode=0
+# 把 $2 加進清單 $1（no_stub 或 bad_stub）；兩份清單裡已經有的不重複加
+add_stub_issue() {
+    case "$no_stub$bad_stub
+" in *"
+  $2
+"*) return 0 ;; esac
+    if [ "$1" = no_stub ]; then no_stub="$no_stub
+  $2"; else bad_stub="$bad_stub
+  $2"; fi
+}
 if [ "$AGENTS_MODE" = 1 ]; then
     # 根目錄 AGENTS.md 要在 index：只 commit 了 stub、AGENTS.md 留在工作目錄的話，別的 clone 讀不到任何內容
     [ -n "$(git ls-files -- ':(literal)AGENTS.md')" ] || no_root=1
-    # staged 的 CLAUDE.md 旁邊有 AGENTS.md 時只能是 stub：有人把內容寫進 stub 了。
-    # 旁邊沒有 AGENTS.md 的全文 CLAUDE.md 是還沒轉換的目錄，放行（那個目錄改了程式碼時，下面照樣要求 AGENTS.md 與 stub）
+    # 這次 commit 碰到的每一份 CLAUDE.md、AGENTS.md（新增、修改、刪除、換成 symlink 都算）：同目錄的 AGENTS.md 在 index 時，
+    # 同目錄的 CLAUDE.md 要是 stub —— 不在就是少了它（no_stub），在而不是 stub 就是內容寫錯地方或被換成別種檔（bad_stub）。
+    # 同目錄沒有 AGENTS.md 的全文 CLAUDE.md 是還沒轉換的目錄，放行（那個目錄改了程式碼時，下面照樣要求 AGENTS.md 與 stub）
     while IFS= read -r f; do
-        case "$f" in CLAUDE.md|*/CLAUDE.md) ;; *) continue ;; esac
-        [ -n "$(gitq ls-files -- ":(literal)${f%CLAUDE.md}AGENTS.md")" ] || continue
-        index_is_stub "$f" || bad_stub="$bad_stub
-  $f"
+        case "$f" in CLAUDE.md|*/CLAUDE.md) d="${f%CLAUDE.md}" ;; AGENTS.md|*/AGENTS.md) d="${f%AGENTS.md}" ;; *) continue ;; esac
+        [ -n "$(gitq ls-files -- ":(literal)${d}AGENTS.md")" ] || continue
+        index_is_stub "${d}CLAUDE.md" && continue
+        if [ -n "$(gitq ls-files -- ":(literal)${d}CLAUDE.md")" ]; then add_stub_issue bad_stub "${d}CLAUDE.md"; else add_stub_issue no_stub "${d}CLAUDE.md"; fi
     done <<EOF
-$staged
+$(gitq diff --cached --name-only --diff-filter=ACMRTD)
 EOF
+elif [ -z "$(git config --local --get dd.docfile 2>/dev/null)" ] && head_root_is_stub && [ -n "$(git ls-files -- ':(literal)AGENTS.md')" ]; then
+    # 上一個 commit 還是 AGENTS 模式，這次根目錄的 CLAUDE.md 不再是 stub（被寫進內容、刪掉或換成 symlink），而根目錄 AGENTS.md 還在：
+    # 放行的話整個專案靜靜退回認 CLAUDE.md，上面那幾項從此不查。要取消轉換就連根目錄的 AGENTS.md 一起拿掉
+    left_mode=1
 fi
-[ -z "$staged_dirs" ] && [ -z "$owed" ] && [ "$no_root" = 0 ] && [ -z "$bad_stub" ] && exit 0
+[ -z "$staged_dirs" ] && [ -z "$owed" ] && [ "$no_root" = 0 ] && [ -z "$bad_stub" ] && [ -z "$no_stub" ] && [ "$left_mode" = 0 ] && exit 0
 
 missing=""
 stale=""
@@ -393,8 +417,7 @@ while IFS= read -r d; do
     # AGENTS 模式：要求記憶檔的目錄，index 裡要有同目錄的 stub（沒有它 Claude Code 讀不到那份 AGENTS.md）
     if [ "$AGENTS_MODE" = 1 ]; then
         if [ "$d" = "." ]; then stub="CLAUDE.md"; else stub="$d/CLAUDE.md"; fi
-        index_is_stub "$stub" || no_stub="$no_stub
-  $stub"
+        index_is_stub "$stub" || add_stub_issue no_stub "$stub"
     fi
     # 記憶檔存在且這次一起 staged：這個目錄過關
     [ -f "$md" ] && printf '%s\n' "$staged" | grep -qxF "$md" && continue
@@ -417,7 +440,7 @@ done <<EOF
 $(printf '%s\n%s\n' "$staged_dirs" "$owed" | sort -u)
 EOF
 
-[ -z "$missing" ] && [ -z "$stale" ] && [ "$no_root" = 0 ] && [ -z "$bad_stub" ] && [ -z "$no_stub" ] && exit 0
+[ -z "$missing" ] && [ -z "$stale" ] && [ "$no_root" = 0 ] && [ -z "$bad_stub" ] && [ -z "$no_stub" ] && [ "$left_mode" = 0 ] && exit 0
 
 echo "❌ ${DOC_FILE} gate：commit 已擋下"
 if [ -n "$missing" ]; then
@@ -434,6 +457,13 @@ if [ "$no_root" = 1 ]; then
     echo ""
     echo "→ 內容要放在根目錄的 AGENTS.md：建好（或 git add 它）之後重新 commit。"
 fi
+if [ "$left_mode" = 1 ]; then
+    echo ""
+    echo "根目錄的 CLAUDE.md 不再是一行 @AGENTS.md（被寫進別的內容、刪掉或換成別種檔），而根目錄的 AGENTS.md 還在。"
+    echo ""
+    echo "→ 內容要寫在根目錄的 AGENTS.md，CLAUDE.md 改回只有一行 @AGENTS.md，git add 後重新 commit。"
+    echo "  真的要改回只用 CLAUDE.md：把 AGENTS.md 的內容搬回 CLAUDE.md，並在同一個 commit 用 git rm 拿掉根目錄的 AGENTS.md。"
+fi
 if [ -n "$no_stub" ]; then
     echo ""
     echo "缺少一行 @AGENTS.md 的 CLAUDE.md（或它不是一般檔、內容不只那一行）：$no_stub"
@@ -444,9 +474,9 @@ if [ -n "$no_stub" ]; then
 fi
 if [ -n "$bad_stub" ]; then
     echo ""
-    echo "這些 CLAUDE.md 有 stub 以外的內容（同目錄已經有 AGENTS.md）：$bad_stub"
+    echo "這些 CLAUDE.md 有 stub 以外的內容，或不是一般檔（同目錄已經有 AGENTS.md）：$bad_stub"
     echo ""
-    echo "→ 把多寫的內容搬進同目錄的 AGENTS.md，CLAUDE.md 只留一行 @AGENTS.md，git add 後重新 commit。"
+    echo "→ 把多寫的內容搬進同目錄的 AGENTS.md，CLAUDE.md 改回一般檔、只留一行 @AGENTS.md，git add 後重新 commit。"
 fi
 if [ -n "$stale" ]; then
     echo ""

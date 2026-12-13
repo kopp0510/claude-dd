@@ -21,7 +21,8 @@
 ### Added
 
 - **gate 的記憶檔名自動偵測與 `--docfile`（2026-12-13）**：專案沒設 `dd.docfile` 時，根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md` 就改認 `AGENTS.md`，其他情況照舊認 `CLAUDE.md`；有設 `dd.docfile` 的照設定。沒轉換的專案行為不變。
-  認 `AGENTS.md` 時 gate 多查三件事：根目錄 `AGENTS.md` 有進版控、要求記憶檔的目錄有同目錄那份一行的 `CLAUDE.md`、內容沒有被寫進那份一行檔。
+  認 `AGENTS.md` 時 gate 多查：根目錄 `AGENTS.md` 有進版控；這次 commit 碰到的 `CLAUDE.md`、`AGENTS.md` 與改了程式碼的目錄，同目錄那份一行的 `CLAUDE.md` 要在、而且只有那一行（被寫進內容、刪掉、換成 symlink 都擋）；
+  根目錄那份一行檔被改成別的內容或刪掉、而根目錄 `AGENTS.md` 還在時也擋（要取消轉換就同一個 commit 把根目錄 `AGENTS.md` 一起刪）。`SKIP_DOC_CHECK=1` 的 commit 不查這幾項，也不記帳。
   理由是實測（`docs/measurements/2026-12-13-agents-md-stub.md`，haiku、每種 2 發）：上層有 `CLAUDE.md` 時，子目錄只有 `AGENTS.md` 不會被 Claude Code 載入，要靠同目錄那一行 `@AGENTS.md` 帶進來。
   `scripts/check-claude-md.sh --docfile` 印出解析出的檔名。把既有專案轉過去的指令還沒做（設計與進度在 `docs/designs/2026-12-13-agents-md-design.md`）。
 

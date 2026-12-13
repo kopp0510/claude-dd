@@ -15,25 +15,42 @@
     - **判的是「根目錄 CLAUDE.md 是不是 stub」，不是「有沒有 AGENTS.md」**：放一份 AGENTS.md 給別的工具、CLAUDE.md 是全文的專案不可以被改認 AGENTS.md
     - **讀哪一邊**：不帶參數（pre-commit；`dd-stop.sh off` 列欠帳也是不帶參數跑）只讀 index 的根目錄 CLAUDE.md；帶參數的子指令（`--docfile`、`--start-segment`、`--segment-base`）只讀工作目錄的。
       判斷式是 `[ $# -eq 0 ]`，所以打錯的參數也算「帶參數」
-    - **AGENTS 模式多查三件事，都讀 index**（變數 `AGENTS_MODE`；只在自動偵測出來時是 1，自己設 `dd.docfile=AGENTS.md` 的 repo 不查，那是它原本的行為）：
-      ①根目錄 `AGENTS.md` 在 index（`no_root`）②要求記憶檔的目錄有同目錄的 stub（`no_stub`；symlink 與 submodule 不算 stub，`index_is_stub` 看 mode）
-      ③staged 的 `CLAUDE.md` 旁邊在 index 裡有 `AGENTS.md` 時不可以有 stub 以外的內容（`bad_stub`）。旁邊沒有 AGENTS.md 的全文 CLAUDE.md 是還沒轉換的目錄，只改它放行；那個目錄改了程式碼就照 ② 要求 AGENTS.md 與 stub。
-      ①③ 跟這次有沒有改程式碼無關，所以排在「沒有改碼目錄也沒有欠帳就放行」那一行之前
+    - **AGENTS 模式多查的事，都讀 index**（變數 `AGENTS_MODE`；只在自動偵測出來時是 1，自己設 `dd.docfile=AGENTS.md` 的 repo 不查，那是它原本的行為）：
+      ①根目錄 `AGENTS.md` 在 index（`no_root`）
+      ②這次 commit 碰到的每一份 `CLAUDE.md`、`AGENTS.md`（`--diff-filter=ACMRTD`：新增、修改、刪除、換成 symlink 都算），同目錄的 `AGENTS.md` 在 index 時，同目錄的 `CLAUDE.md` 要是 stub：
+      不在 index 列進 `no_stub`，在而不是 stub（有別的內容、是 symlink）列進 `bad_stub`。同目錄沒有 AGENTS.md 的全文 CLAUDE.md 是還沒轉換的目錄，只改它放行
+      ③要求記憶檔的目錄（這次改了程式碼的、有欠帳的）有同目錄的 stub（`no_stub`；還沒轉換的目錄改了程式碼就在這裡被要求 AGENTS.md 與 stub）。
+      symlink 與 submodule 不算 stub（`index_is_stub` 看 mode）；②③ 抓到同一份時只列一次（`add_stub_issue`）。
+      ①② 跟這次有沒有改程式碼無關，所以排在「沒有改碼目錄也沒有欠帳就放行」那一行之前
+    - **根目錄的 stub 不可以靜靜變回全文**（`left_mode`）：沒設 `dd.docfile`、HEAD 的根目錄 CLAUDE.md 是 stub（`head_root_is_stub`）、這次 index 裡的不是 stub（被寫進內容、刪掉、換成 symlink）、而根目錄 `AGENTS.md` 還在 index → 擋。
+      不擋的話那個 commit 自己就把專案判回 CLAUDE.md，上面三項從此不查（2026-12-13 步驟 4 三個審查者裡兩個各自在拋棄式 repo 跑出來）。
+      取消轉換的路：同一個 commit 把根目錄 `AGENTS.md` 也 `git rm` 掉。還沒有 commit 的 repo 不查這一項
+    - **`is_stub` 的 awk 一律 `LC_ALL=C`**：開頭帶 UTF-8 BOM 的檔照位元組比就不是 stub。不設的話 macOS 的 awk 把它判成 stub（實跑），別種 awk 怎麼判沒有驗證
+    - ⚠️ **擋不到的**：①`SKIP_DOC_CHECK=1` 與暫停中的 commit 整段不跑，那種 commit 寫壞或拿掉的 stub 不記帳（`owed_dirs` 只記程式碼目錄欠的記憶檔），要等之後的 commit 再碰到那個目錄的 `CLAUDE.md`、`AGENTS.md` 或程式碼才抓到
+      ②沒被這次 commit 碰到的目錄不查：轉換之前就只有 AGENTS.md、沒有 stub 的純文件目錄，要等有人改它
+      ③HEAD 的根目錄 CLAUDE.md 是 symlink 時 `left_mode` 不查（`head_root_is_stub` 的 mode 那行沒有測試釘住：拿掉它 0 紅）
     - ⚠️ **欠帳是拿「現在」的檔名回頭算整段的**：轉換之前的 commit 更新的是 CLAUDE.md，轉換後 `owed_dirs` 用 AGENTS.md 的樣式看，那些 commit 都像沒補文件。
       轉換的那個 commit 替每個目錄新增 AGENTS.md，所以帳在那裡一次銷掉 —— 真的還沒補的欠帳也會一起被銷（設計文件 S2 讓轉換腳本在有欠帳時拒絕，就是為了這個）；轉換時被排除的目錄沒有 AGENTS.md，銷不掉
-    - 測試是 `tests/test-gate.sh` 的 ⑱（三個乾淨 repo）。變異對照（2026-12-13；每個變異先確認 `grep -c '^✅ ⑱'` 不是 0）：
+    - 測試是 `tests/test-gate.sh` 的 ⑱（三個乾淨 repo）。變異對照（2026-12-13，步驟 4 修正之後整張重跑；每個變異先確認 `grep -c '^✅ ⑱'` 不是 0）：
 
       | 變異 | 應該變紅的情境 |
       |---|---|
       | `no_root=1` 改成 `no_root=0` | ⑱「根目錄是 stub、沒有 AGENTS.md：commit 要擋」與兩則 `said "根目錄的 AGENTS.md"` |
-      | `bad_stub` 那行的 `index_is_stub "$f"` 改成 `true` | ⑱「a/CLAUDE.md 有 stub 以外的內容要擋（只改文件）」與它的兩則 `said` |
-      | `no_stub` 那行的 `index_is_stub "$stub"` 改成 `true` | ⑱「新目錄只有 AGENTS.md、沒有 stub 要擋」與兩則 `said`、「m/CLAUDE.md 是 symlink 不算 stub」與它的 `said` |
+      | ② 那個迴圈的 `index_is_stub "${d}CLAUDE.md" && continue` 改成 `continue` | ⑱「a/CLAUDE.md 有 stub 以外的內容要擋（只改文件）」「只刪 a/CLAUDE.md」「只把 a/CLAUDE.md 換成 symlink」「只有文件的新目錄」四則 expect 與各自的 `said` |
+      | ③ 的 `index_is_stub "$stub" \|\| add_stub_issue …` 整行拿掉 | 只有 ⑱「還沒轉換的目錄改了程式碼要擋」的 `said "old/CLAUDE.md"`。「新目錄只有 AGENTS.md」「m/CLAUDE.md 是 symlink」照樣綠：那兩則同批 staged 了 AGENTS.md，② 也抓得到 |
       | `dd.docfile=AGENTS.md` 時也把 `AGENTS_MODE` 設成 1 | 只有 ⑱「自己設 dd.docfile=AGENTS.md：新目錄沒有 stub 也放行」 |
       | `if [ $# -eq 0 ]` 改成 `if false`（不帶參數也讀工作目錄） | 只有 ⑱「根目錄 CLAUDE.md 只在工作目錄被改成全文」那則的 `said "a/AGENTS.md"`；它的 expect 照樣綠（改認 CLAUDE.md 之後一樣擋，理由變成 a/CLAUDE.md 沒同批 staged） |
-      | `if [ $# -eq 0 ]` 改成 `if true`（子指令也讀 index） | ⑱「多一行字：不算 stub」「根目錄是 stub、沒有 AGENTS.md：記憶檔名仍是 AGENTS.md」 |
-      | 改成「有 AGENTS.md 就算 AGENTS 模式」 | ⑱「沒轉換」的三則、「多一行字」、ag3 的「記憶檔名仍是 AGENTS.md」「commit 要擋」與兩則 `said` |
-      | `index_is_stub` 拿掉 mode 那行 `case` | 只有 ⑱「m/CLAUDE.md 是 symlink 不算 stub」與它的 `said`。這則的連結目標刻意寫成 `@AGENTS.md`：指向 `AGENTS.md` 的 symlink 在 index 裡的內容是 `AGENTS.md`，不看 mode 也不會被當成 stub，那樣寫 0 紅 |
-      | `bad_stub` 迴圈拿掉「旁邊要有 AGENTS.md」那行 | 只有 ⑱「還沒轉換的目錄…只改文件放行」 |
+      | `if [ $# -eq 0 ]` 改成 `if true`（子指令也讀 index） | ⑱「多一行字：不算 stub」「開頭帶 BOM：不算 stub」「根目錄是 stub、沒有 AGENTS.md：記憶檔名仍是 AGENTS.md」 |
+      | 改成「有 AGENTS.md 就算 AGENTS 模式」 | ⑱「沒轉換」的三則、「多一行字」、「開頭帶 BOM」、兩則 `said "根目錄的 CLAUDE.md 不再是一行 @AGENTS.md"`、ag3 的「記憶檔名仍是 AGENTS.md」「commit 要擋」與兩則 `said` |
+      | `index_is_stub` 拿掉 mode 那行 `case` | ⑱「m/CLAUDE.md 是 symlink 不算 stub」「只把 a/CLAUDE.md 換成 symlink」兩則 expect 與各自的 `said`。這兩則的連結目標刻意寫成 `@AGENTS.md`：指向 `AGENTS.md` 的 symlink 在 index 裡的內容是 `AGENTS.md`，不看 mode 也不會被當成 stub，那樣寫 0 紅 |
+      | ② 那個迴圈拿掉「同目錄的 AGENTS.md 要在 index」那行 | 只有 ⑱「還沒轉換的目錄…只改文件放行」 |
+      | ② 的 `--diff-filter=ACMRTD` 改回 `ACMR` | ⑱「只刪 a/CLAUDE.md」「只把 a/CLAUDE.md 換成 symlink」兩則 expect 與各自的 `said` |
+      | ② 的 `case` 拿掉 `AGENTS.md` 那一支（只看 CLAUDE.md） | 只有 ⑱「只有文件的新目錄，AGENTS.md 沒有 stub 要擋」與它的 `said` |
+      | `left_mode=1` 改成 `:` | ⑱「根目錄 stub 被寫進內容」「根目錄 stub 被刪掉」兩則 expect 與各自的 `said` |
+      | `left_mode` 的條件拿掉「根目錄 AGENTS.md 還在 index」 | 只有 ⑱「取消轉換…放行」 |
+      | `left_mode` 的條件裡 `head_root_is_stub` 改成 `true` | ⑱「沒轉換：第一個 commit」「沒轉換：補 a/CLAUDE.md 就放行」與中間那則 `said "a/CLAUDE.md"` |
+      | `is_stub` 拿掉 `LC_ALL=C` | 只有 ⑱「開頭帶 BOM：不算 stub」（macOS `/bin/bash` 加內建 awk 跑的；別種 awk 沒跑） |
+      | `add_stub_issue` 不去重（`return 0` 改成 `:`） | 只有 ⑱「同一份 CLAUDE.md 只列一次」 |
       | `is_stub` 的 `END` 改成恆真 | 從檔頭第一組情境起一路紅（每個 repo 都被當成 AGENTS 模式），不是只有 ⑱ |
   - **記憶檔名可設**：`git config dd.docfile GEMINI.md`
     指定檔名（寫在 `.git/config`，不進版控；有設就以它為準，不走上面的自動偵測）。用途是**只准放某個固定檔名的 repo**
@@ -82,7 +99,7 @@
         要跟著檔名走改那裡就好、不必跳 rev；已蓋 rev 12 以前的專案區塊裡仍是舊指令
       ⚠️ **已知限制(不是「使用者看不到」)**：Phase 3 產生的訊息字串寫死 `CLAUDE.md`
       （hook 的註解、gate 不在時的 fallback 警告、pre-commit／lefthook 的設定名 ——
-      `grep -n 'CLAUDE.md gate' commands/dd-init.md`）。設了 `dd.docfile` 的 repo 裡，
+      `grep -n 'CLAUDE.md gate' commands/dd-init.md`）。設了 `dd.docfile` 的 repo 裡（2026-12-13 起自動偵測成 AGENTS.md 的 repo 也是），
       協作者打開 `.git/hooks/pre-commit` 看到的仍是「需有 CLAUDE.md」，**而 gate 實際認的是
       `dd.docfile`**。要修就改 Phase 3 的措辭（不必跳 rev），但依專案 CLAUDE.md 動 commands
       要另外在沙盒 repo 乾跑一遍，所以沒跟這批一起做

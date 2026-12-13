@@ -820,7 +820,7 @@ undo18
 mkdir m && echo 1 > m/z.sh && echo doc > m/AGENTS.md
 expect "⑱ AGENTS 模式：新目錄只有 AGENTS.md、沒有 stub 要擋" block commit h3
 said "m/CLAUDE.md"
-said "@AGENTS.md"
+said "Claude Code 靠它載入同目錄的 AGENTS.md"   # 修法那幾行才有的字（標題行也有 @AGENTS.md，拿它比釘不住修法）
 printf '@AGENTS.md\n' > m/CLAUDE.md
 expect "⑱ AGENTS 模式：補上 m/CLAUDE.md（stub）就放行" pass commit h3
 # 內容寫進 stub
@@ -835,6 +835,7 @@ expect "⑱ AGENTS 模式：還沒轉換的目錄（全文 CLAUDE.md、沒有 AG
 echo 1 > old/o.sh && echo "更多" >> old/CLAUDE.md
 expect "⑱ AGENTS 模式：還沒轉換的目錄改了程式碼要擋" block commit h6
 said "old/AGENTS.md"
+said "old/CLAUDE.md"   # 全文的 CLAUDE.md 不算 stub：stub 那一半也要列出來
 undo18
 # 子目錄的 CLAUDE.md 是 symlink：不算 stub
 # 連結目標故意寫成 @AGENTS.md：symlink 在 index 裡的內容就是目標字串，gate 不看 mode 的話這份會被當成 stub
@@ -842,7 +843,40 @@ rm m/CLAUDE.md && ln -s '@AGENTS.md' m/CLAUDE.md
 echo 2 > m/z.sh && echo doc2 >> m/AGENTS.md
 expect "⑱ AGENTS 模式：m/CLAUDE.md 是 symlink 不算 stub，要擋" block commit h7
 said "m/CLAUDE.md"
+# 這一則兩條路都會抓到它（碰到的檔、改碼的目錄）：只列一次
+if [ "$(grep -c "m/CLAUDE.md" "$OUT")" = 1 ]; then echo "✅ ⑱ 同一份 CLAUDE.md 只列一次"; else echo "❌ ⑱ 同一份 CLAUDE.md 只列一次：列了 $(grep -c "m/CLAUDE.md" "$OUT") 次"; fail=1; fi
 undo18
+# 下面幾則都沒有改程式碼：stub 被拿掉、被換掉，或 AGENTS.md 沒有 stub
+git rm -q a/CLAUDE.md
+expect "⑱ AGENTS 模式：只刪 a/CLAUDE.md（沒改程式碼）要擋" block git commit -qm h8
+said "a/CLAUDE.md"
+said "Claude Code 靠它載入同目錄的 AGENTS.md"
+undo18
+rm a/CLAUDE.md && ln -s '@AGENTS.md' a/CLAUDE.md
+expect "⑱ AGENTS 模式：只把 a/CLAUDE.md 換成 symlink（沒改程式碼）要擋" block commit h9
+said "a/CLAUDE.md"
+said "不是一般檔"
+undo18
+mkdir docs18 && echo doc > docs18/AGENTS.md
+expect "⑱ AGENTS 模式：只有文件的新目錄，AGENTS.md 沒有 stub 要擋" block commit h10
+said "docs18/CLAUDE.md"
+undo18
+printf '\357\273\277@AGENTS.md\n' > CLAUDE.md
+docfile_is "⑱ 開頭帶 BOM：不算 stub" CLAUDE.md
+git checkout -q -- CLAUDE.md
+# 根目錄的 stub 被寫進內容、被刪掉：不可以靜靜退回認 CLAUDE.md
+echo "規則寫錯地方" >> CLAUDE.md
+expect "⑱ 根目錄 stub 被寫進內容、AGENTS.md 還在：要擋" block commit h11
+said "根目錄的 CLAUDE.md 不再是一行 @AGENTS.md"
+undo18
+git rm -q CLAUDE.md
+expect "⑱ 根目錄 stub 被刪掉、AGENTS.md 還在：要擋" block git commit -qm h12
+said "根目錄的 CLAUDE.md 不再是一行 @AGENTS.md"
+undo18
+# 取消轉換：根目錄改回全文，AGENTS.md 同一個 commit 拿掉
+git rm -q AGENTS.md && echo "# 改回全文" > CLAUDE.md
+expect "⑱ 取消轉換（根目錄改回全文、AGENTS.md 一起 git rm）：放行" pass commit h13
+docfile_is "⑱ 取消轉換之後：記憶檔名是 CLAUDE.md" CLAUDE.md
 
 # 根目錄是 stub 但 AGENTS.md 不在 index
 newrepo18 ag3
