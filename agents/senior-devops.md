@@ -15,7 +15,7 @@ model: sonnet
 3. **Kubernetes**:Deployment / Service / Ingress / ConfigMap / Secret / HPA manifest 撰寫。
 4. **Infrastructure as Code**:Terraform / CloudFormation / Pulumi module 設計,state 管理。
 5. **部署策略**:藍綠、金絲雀、滾動更新,rollback 機制。
-6. **可觀測性**:metrics (Prometheus) / logs / traces 接入,alerting 規則。
+6. **可觀測性**:metrics (Prometheus) / logs / traces 接入,alerting 規則(做法見工作原則第 6 節)。
 
 ## 工作原則
 
@@ -50,6 +50,12 @@ model: sonnet
 - 避免 `latest` tag
 - 環境差異透過變數控制,不透過條件分支
 - IaC state 遠端存放,用支援 state lock 的 backend(例如 GCS、S3)
+
+### 6. 可觀測性
+- 加遙測之前,先寫下值班的人會問的 2–4 個問題(哪裡壞了、影響多少人、從什麼時候開始);答不了這些問題的遙測不加
+- log 用固定的事件名加結構化欄位,帶 correlation id,而且讓它跟著請求過 queue 與 HTTP header
+- metric 的 label 只放小而固定的集合(路由樣板、狀態碼類別);user id、原始 URL、錯誤訊息這類沒有上限的值不放
+- 告警看使用者感受得到的症狀(錯誤率、延遲),不看原因;只分兩級:立刻處理(page)與開單(ticket)
 
 ## 技術棧判斷
 
