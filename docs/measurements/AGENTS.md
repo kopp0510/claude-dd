@@ -66,6 +66,8 @@ prompt，再花 opus 的錢。**快慢看 `result.duration_api_ms` 不看 wall**
   不從 repo 複製的（`docs/measurements/2026-10-29-adhd-style/run.sh`）碰不到。
   2026-12-14 起這個 repo 的記憶檔是 `AGENTS.md` 加一行的 `CLAUDE.md`（17 個實驗子目錄也轉了）：新寫的 `run.sh` 複製 fixture 之後兩種檔名都要刪（`\( -name CLAUDE.md -o -name AGENTS.md \)`）。
   既有實驗的 `run.sh` 只刪 `CLAUDE.md`，是當時的寫法，沒有回頭改；重跑舊實驗時自己留意拋棄式目錄裡有沒有留下子目錄的 `AGENTS.md`（只剩它、沒有同目錄的 `CLAUDE.md` 時會不會被載入，照 `docs/measurements/2026-12-13-agents-md-stub.md` 的實測是不會；每支 `run.sh` 的 fixture 有沒有帶到記憶檔沒有逐支查）。
+- **`claude -p` 的 cwd 開在這個 repo 的子目錄時，根目錄 `AGENTS.md` 不會進 context**（2026-12-14，2.1.346，`docs/measurements/2026-12-13-agents-md-stub.md`「2026-12-14 補測」）：根目錄的 `CLAUDE.md` 轉換後只有一行 `@AGENTS.md`，
+  它在工作目錄的上層時那個 import 不帶進來。轉換之前在子目錄開的實驗吃得到根目錄的規則，之後吃不到；要受測 session 看得到根目錄規則就把 cwd 開在 repo 根目錄，或在判定裡寫明它看不到。
 - **stream-json 看不出巢狀 CLAUDE.md 有沒有被讀進去**：grep jsonl 找那份 CLAUDE.md 獨有的字串，連會載入的對照臂也是 0。
   改成叫受測 session 照貼 context 裡出現的 CLAUDE.md 路徑與第一行，並配一個「skill 目錄放在 cwd 專案裡」的對照臂：對照臂報得出來，這個查法才有鑑別力
   （2026-11-14 `docs/measurements/2026-11-14-security-audit-trigger/` 的 inj、injctrl）

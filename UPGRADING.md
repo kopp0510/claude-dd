@@ -99,6 +99,7 @@ CLAUDE.md（原因見 [CHANGELOG.md](CHANGELOG.md)「1.2.0」）。
 5. 再跑一次 `/dd-init`，把 `AGENTS.md` 裡的蓋章區塊升到 rev 14（它問過才改）。這一步要做：rev 13 以前的區塊寫的是「步驟 7 用 `revise-claude-md` 寫進 CLAUDE.md」，照做會把內容寫進那一行的 `CLAUDE.md`，下一個 commit 被 gate 擋
 
 轉完之後每個有記憶檔的目錄是兩個檔：`AGENTS.md` 放內容，`CLAUDE.md` 只有一行 `@AGENTS.md`。那一行的檔不要改、不要刪，Claude Code 靠它載入同目錄的 `AGENTS.md`，gate 也會查。
+⚠️ 一行檔只在它位於 session 的工作目錄或工作目錄底下時有用：從專案的子目錄開 Claude Code，上層那幾份 `AGENTS.md` 不會進 context（2026-12-14 用 `claude -p` 實測，`docs/measurements/2026-12-13-agents-md-stub.md`；官方文件說互動 session 會跳一次批准對話框，批准之後載不載入沒有驗證）。
 其他協作者的機器也要更新到有 `--docfile` 的 gate，不然他們的 gate 會照舊要求改碼的目錄同批更新 `CLAUDE.md`（那一行的檔）。
 設了 `dd.docfile` 的專案 `/dd-agents` 不轉（gate 照設定走）。要取消轉換：每個轉過的目錄都把 `AGENTS.md` 的內容搬回 `CLAUDE.md`、`git rm` 那份 `AGENTS.md`，根目錄那一份的這兩件事要在同一個 commit（只改回根目錄的 `CLAUDE.md` 而 `AGENTS.md` 還在，gate 會擋）。沒有指令代做。
 

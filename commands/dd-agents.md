@@ -67,3 +67,4 @@ argument-hint: "[--exclude <路徑>]..."
 - 專案設了 `git config dd.docfile` 時不轉：gate 照那個設定認檔名，要先 `git config --local --unset dd.docfile`
 - 要取消轉換：把每個目錄的 AGENTS.md 內容搬回 CLAUDE.md，而且同一個 commit 要把根目錄的 `AGENTS.md` 也 `git rm` 掉（只把根目錄 CLAUDE.md 改回全文，gate 會擋）
 - 一行的 `CLAUDE.md` 能讓 Claude Code 載入同目錄的 `AGENTS.md`，是 2026-12-13 在 Claude Code 2.1.346 實測的；別的版本沒有測過
+- 一行檔只在它位於 session 的工作目錄或工作目錄底下時有用：從專案的子目錄開 Claude Code，上層那幾份 `AGENTS.md` 不會進 context（2026-12-14 用 `claude -p` 實測，`docs/measurements/2026-12-13-agents-md-stub.md`；官方文件說互動 session 會跳一次批准對話框，批准之後載不載入沒有驗證）
