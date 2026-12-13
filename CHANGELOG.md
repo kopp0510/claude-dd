@@ -33,18 +33,21 @@
   已經開著的對話要重開才會照新的檔載入。
 - **`/dd-init` 認 AGENTS.md，蓋章區塊跳到 rev 14（2026-12-13）**：新專案（根目錄沒有 `CLAUDE.md` 也沒有 `AGENTS.md`）建 `AGENTS.md` 加一份只寫 `@AGENTS.md` 的 `CLAUDE.md`，8 步迴圈蓋在 `AGENTS.md`；
   已經轉換的專案（根目錄 `CLAUDE.md` 只有那一行）蓋章、判 rev、用升級腳本升級都對 `AGENTS.md` 做，那一行的 `CLAUDE.md` 不動；只有 `AGENTS.md`、沒有 `CLAUDE.md` 的專案蓋在 `AGENTS.md` 並補上那一行檔。
-  有全文 `CLAUDE.md` 的專案、`CLAUDE.md` 是 symlink 的專案、設了 `dd.docfile` 的專案照舊蓋在 `CLAUDE.md`；完成訊息多講一句可以用 `/dd-agents` 轉。
+  有全文 `CLAUDE.md` 的專案、`CLAUDE.md` 是 symlink 的專案、設了 `dd.docfile` 而 `CLAUDE.md` 不是那一行的專案照舊蓋在 `CLAUDE.md`；完成訊息多講一句可以用 `/dd-agents` 轉。
+  `CLAUDE.md` 只有那一行而 `AGENTS.md` 不在時整支停下、不掛 gate。
   部署的 gate 還沒有 `--docfile`（用 `--commands-only` 更新的人）時，新專案照舊建全文的 `CLAUDE.md`：舊 gate 會要求改碼的目錄同批更新 `CLAUDE.md`，而那會是一行檔。
   Phase 5 的 commit 在蓋 `AGENTS.md` 時 `AGENTS.md` 與 `CLAUDE.md` 兩個都帶。Phase 3 寫進 hook 的註解與警告不再寫死 `CLAUDE.md`。
   蓋章區塊多一段（rev 14）：根目錄 CLAUDE.md 只有一行 `@AGENTS.md` 的專案，區塊裡寫 CLAUDE.md 的地方都指同目錄的 `AGENTS.md`，步驟 7、8 照 `dd-loop`。標題沒改，`scripts/dd-init-upgrade.sh` 的清單加了新的行。
-  已蓋 rev 13 的專案重跑 `/dd-init` 會被問要不要升級。指令文字在拋棄式 repo 由 subagent 照做過七種情況，結果記在 `docs/reviews/2026-12-13-agents-md/S3-judge.md`。
+  已蓋 rev 13 的專案重跑 `/dd-init` 會被問要不要升級；已經轉換的專案要升（rev 13 的區塊叫步驟 7 寫進 CLAUDE.md）。指令文字在拋棄式 repo 由 subagent 照做過，結果記在 `docs/reviews/2026-12-13-agents-md/S3-judge.md`。
 - **`dd-loop` 步驟 7、8 認 AGENTS.md（2026-12-13）**：步驟 8 算範圍時的記憶檔名改跑 gate 的 `--docfile`（gate 還沒有這個參數時照舊只讀 `dd.docfile`、不呼叫它）；
   記憶檔不是 `CLAUDE.md` 的專案（已經轉換的，或設了 `dd.docfile`）步驟 7 不叫 `revise-claude-md`、步驟 8 不叫 `claude-md-improver`（兩個都只找名叫 CLAUDE.md 的檔，在已經轉換的專案找到的是那幾份一行檔），改成照 `skills/dd-loop/writing.md` 自己做。
-  算出來是 `CLAUDE.md` 而根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md`（已經轉換的專案配舊版 gate）時停下請使用者更新。全域模板 §3.9 步驟 7、8、§4.1、§4.4、§7.2 各補一句指到這裡。
+  算出來是 `CLAUDE.md` 而根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md`（已經轉換的專案配舊版 gate）時，那段指令自己印一句、exit 非 0，停下請使用者更新。全域模板 §3.9 步驟 7、8、§4.1、§4.4、§7.2 各補一句指到這裡。
 - **`task-planner`、`/dd-stop` 與兩個 skill 認 AGENTS.md（2026-12-13）**：`task-planner` 的指路句在已經轉換的專案寫進根目錄 `AGENTS.md`，進度表規則區塊多一條講這件事（已經照抄進各專案設計文件的舊規則區塊不會跟著變）。
   `scripts/dd-stop.sh` 的「恢復後要補 …」「照專案 … 與全域 §3.9」兩句印 gate `--docfile` 解析出的檔名（gate 沒有這個參數時照舊讀 `dd.docfile`，不呼叫它）；寫進 `CLAUDE.local.md` 的暫停聲明沒改字。`tests/test-dd-stop.sh` 加 O 節。
-  `commands/dd-stop.md` 補「列的是哪個檔就補哪個檔」；`skills/code-simplifier/SKILL.md` 找指路句、`skills/self-improving-agent/skills/promote/SKILL.md` 寫規則的目標各補一句。
-  `UPGRADING.md` 加「既有專案把記憶檔轉成 AGENTS.md」一節。沒有乾跑：`promote` 那一句與 `commands/dd-stop.md` 新加的那幾句。
+  `commands/dd-stop.md` 補「列的是哪個檔就補哪個檔」；`skills/code-simplifier/SKILL.md` 找指路句、`skills/self-improving-agent/skills/promote/SKILL.md` 寫規則的目標各補一句；同一個 skill 的 `skills/review/SKILL.md` 與 `agents/memory-analyst.md` 讀 CLAUDE.md 的地方也各補一句（只有那一行時改讀同目錄的 `AGENTS.md`）。
+  `UPGRADING.md` 加「既有專案把記憶檔轉成 AGENTS.md」一節。沒有乾跑：`self-improving-agent` 那三句與 `commands/dd-stop.md` 新加的那幾句。
+  已知沒改的：`skills/plan-review/SKILL.md` 叫審查者「在各層 CLAUDE.md 搜」同步規則、`skills/design-brainstorm/SKILL.md` 讀 CLAUDE.md，在已經轉換的專案讀到的是那一行（審查者看得到 `@AGENTS.md` 這幾個字，會不會跟過去讀沒有驗證）；
+  `self-improving-agent` 的 `status` 數的是 `./CLAUDE.md` 的行數。
 
 - **使用者層規則 `rules/db-migration.md`：資料庫改結構（2026-12-13）**：6 行，不帶 `paths:`，每個專案的每個 session 都會載入。三條：先加後刪讓新舊程式碼每一步都能跑（新欄位先可為空、分批回填）；刪欄位、刪表、改名、加 NOT NULL 單獨一個 migration、單獨一次部署；每個 migration 有跑過的回復做法。專案已有自己的 migration 規範時照專案的。
   放成每個 session 都載入的規則而不是只寫進 `agents/senior-devops.md`，是使用者 2026-12-13 選的：主對話自己寫 migration 時也要看得到。借自 addyosmani/agent-skills（MIT，commit `57d90c8`）`skills/deprecation-and-migration/SKILL.md`，逐條來源與這邊加的部分在 `rules/LICENSE.txt`。

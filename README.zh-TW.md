@@ -137,7 +137,7 @@ git pull && ./install-dd-pipeline.sh --force
 
 | 指令 | 說明 |
 |------|------|
-| `/dd-init` | 初始化專案：蓋章 8 步迴圈到專案記憶檔（新專案建 `AGENTS.md` 加一份只寫 `@AGENTS.md` 的 `CLAUDE.md`；已經有 `CLAUDE.md` 的專案照舊蓋在它上面）、掛 pre-commit gate、建 `.screenshots/`（僅在專案有前端時；純後端/CLI 跳過）、檢查 plugin 依賴 |
+| `/dd-init` | 初始化專案：蓋章 8 步迴圈到專案記憶檔（新專案建 `AGENTS.md` 加一份只寫 `@AGENTS.md` 的 `CLAUDE.md`；已經有全文 `CLAUDE.md` 的專案照舊蓋在它上面，`CLAUDE.md` 只有那一行的專案蓋在 `AGENTS.md`）、掛 pre-commit gate、建 `.screenshots/`（僅在專案有前端時；純後端/CLI 跳過）、檢查 plugin 依賴 |
 | `/dd-stop on`／`off`／`status` | 暫停、恢復這個專案的 8 步迴圈（步驟 3–8）與 pre-commit gate，或看現況。暫停期間只做實作、測試與 commit；欠下的 `CLAUDE.md` 恢復後要補 |
 | `/dd-agents`（可加 `--exclude <路徑>`） | 把這個專案的記憶檔從 `CLAUDE.md` 轉成 `AGENTS.md`：內容搬到同目錄的 `AGENTS.md`，原地留一行 `@AGENTS.md` 的 `CLAUDE.md`。先列清單、問過才轉，轉完開一個 commit、不 push；檔案內文不改；開著的對話要重開 |
 | `/output-style ADHD` | 開啟 ADHD 回覆風格（先求短、預設一則最多 10 行，第一句是動作、步驟編號、每輪講進度、清單短、無開場收尾、繁中白話）；`/output-style default` 關閉。Claude Code 啟動時才讀風格檔，裝好要重開。只對目前專案生效（寫進 `.claude/settings.local.json`）；要全專案預設，在 `~/.claude/settings.json` 設 `"outputStyle": "ADHD"` —— 但專案層 `.claude/settings*.json` 的 `outputStyle` 會蓋過它 |

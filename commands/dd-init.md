@@ -27,9 +27,9 @@ description: 初始化專案的 8 步開發迴圈 — 蓋章專案記憶檔（AG
 3. **決定蓋章檔**（下文的 `<蓋章檔>`：8 步迴圈蓋在專案根目錄的哪一個檔）。判斷之前先照下面「寫檔前：先看目標是不是 symlink」那節檢查 `CLAUDE.md`；
    懸空的 symlink 也要問、不能當成不存在；使用者答「不要」就跳過 Phase 1，答「要」就拿連結目標判斷存不存在，`<蓋章檔>` 是 `CLAUDE.md`、不往下看。
    `CLAUDE.md` 不是 symlink 時依序看，用第一個符合的：
-   1. 在 git repo 裡而且 `git config --local --get dd.docfile` 有印出東西（專案自己指定了記憶檔名）→ `<蓋章檔>` 是 `CLAUDE.md`，照舊：存在就補充模式，不存在就建立模式；不建 `AGENTS.md`
-   2. `CLAUDE.md` 是 stub（去掉空白行後只有一行 `@AGENTS.md`；用下面那條指令判，不要用看的）→ 已經轉成 AGENTS.md 的專案：`<蓋章檔>` 是 `AGENTS.md`，補充模式，`CLAUDE.md` 那一行不動。
-      `AGENTS.md` 不存在 → 告知使用者「CLAUDE.md 指向的 AGENTS.md 不在」，跳過 Phase 1
+   1. `CLAUDE.md` 是 stub（去掉空白行後只有一行 `@AGENTS.md`；用下面那條指令判，不要用看的）→ 內容在 `AGENTS.md` 的專案（用 `/dd-agents` 轉過的，或自己這樣放的；設沒設 `dd.docfile` 都一樣）：`<蓋章檔>` 是 `AGENTS.md`，補充模式，`CLAUDE.md` 那一行不動。
+      `AGENTS.md` 不存在 → 告知使用者「CLAUDE.md 指向的 AGENTS.md 不在：先把它放回來（或把 CLAUDE.md 改回全文）再重跑 `/dd-init`」，然後結束，Phase 1–6 都不做（gate 掛上去之後每個 commit 都會被擋）
+   2. 在 git repo 裡而且 `git config --local --get dd.docfile` 有印出東西（專案自己指定了記憶檔名）→ `<蓋章檔>` 是 `CLAUDE.md`，照舊：存在就補充模式，不存在就建立模式；不建 `AGENTS.md`
    3. `CLAUDE.md` 存在、不是 stub → 還沒轉換的專案：`<蓋章檔>` 是 `CLAUDE.md`，補充模式；Phase 6 多講一句可以用 `/dd-agents` 轉成 AGENTS.md
    4. `CLAUDE.md` 不存在、`AGENTS.md` 存在 → `<蓋章檔>` 是 `AGENTS.md`，補充模式；Phase 1 另外建 stub
    5. 兩個都不存在 → 建立模式：`<蓋章檔>` 是 `AGENTS.md`；Phase 1 另外建 stub
@@ -37,8 +37,11 @@ description: 初始化專案的 8 步開發迴圈 — 蓋章專案記憶檔（AG
    **stub** 是一份內容只有一行 `@AGENTS.md` 的 `CLAUDE.md`：Claude Code 靠它把同目錄的 `AGENTS.md` 載入，gate 靠根目錄那一份認出這個專案的記憶檔是 `AGENTS.md`。判法：
 
    ```bash
-   [ "$(grep -c '[^[:space:]]' CLAUDE.md)" = 1 ] && grep -qxE '[[:space:]]*@AGENTS\.md[[:space:]]*' CLAUDE.md && echo 是 stub || echo 不是 stub
+   LC_ALL=C awk '{ sub(/\r$/, ""); gsub(/^[ \t]+|[ \t]+$/, "") } $(0) == "" { next } { n++; if ($(0) != "@AGENTS.md") bad = 1 } END { exit !(n == 1 && !bad) }' CLAUDE.md && echo 是 stub || echo 不是 stub
    ```
+
+   這條 awk 跟 gate（`check-claude-md.sh` 的 `is_stub`）是同一條，兩邊要判得一樣：開頭帶 BOM 的檔不算 stub，行尾的 CR 與空白不算內容。
+   （`$(0)` 就是 awk 的整行：這份指令檔裡不能出現錢字號接數字的寫法，會被換成指令的參數。）
 
    **舊版 gate 的例外**（第 4、5 條才看）：`~/.claude/scripts/check-claude-md.sh` 存在、而 `grep -q -- '--docfile' ~/.claude/scripts/check-claude-md.sh` 找不到 → 部署的 gate 不認 AGENTS.md
    （它會要求改碼的目錄同批更新 `CLAUDE.md`，而那會是只有一行的 stub）。這時第 4、5 條都改成照舊：`<蓋章檔>` 是 `CLAUDE.md`、建立模式、不建 stub，
@@ -409,7 +412,7 @@ fi
 已設定：
 ├── <蓋章檔> — 8 步開發迴圈（驗證方式：<偵測結果>）
 ├── .screenshots/ + .gitignore（有前端時）
-├── pre-commit gate — 改碼目錄缺記憶檔（<蓋章檔> 那個檔名）或未同步更新會擋 commit
+├── pre-commit gate — 改碼目錄缺記憶檔（Phase 3 第 5 步講的那個檔名）或未同步更新會擋 commit
 │   （用 pre-commit 套件管理 hook 的專案：要把 Phase 3 給的設定加進 .pre-commit-config.yaml 才生效）
 └── claude-md-management plugin 檢查
 
@@ -421,7 +424,7 @@ fi
 ```
 
 `<蓋章檔>` 是 `AGENTS.md` 而且這次新建了 stub 時，「已設定」多列一行 `CLAUDE.md — 只有一行 @AGENTS.md（Claude Code 靠它載入 AGENTS.md，不要改、不要刪）`。
-`<蓋章檔>` 是 `CLAUDE.md`、專案沒設 `dd.docfile`、也不是 symlink 時，結尾多講一句：想把記憶檔改成 AGENTS.md 可以跑 `/dd-agents`（舊版 gate 的例外那種情況，先更新再跑）。
+`<蓋章檔>` 是 `CLAUDE.md`、專案沒設 `dd.docfile`、也不是 symlink 時，結尾多講一句：想把記憶檔改成 AGENTS.md 可以跑 `/dd-agents`（舊版 gate 的例外那種情況，先更新再跑；根目錄已經有一份內容不同的 `AGENTS.md` 時它會拒絕，要先自己併成一份）。
 
 「已設定」只列實際做了的：「寫檔前」那節答「不要」跳過的、Phase 3 使用者選擇不裝的，那一行改寫成沒設定與原因
 （例如 `CLAUDE.md — 沒蓋章：它是指到專案外的 symlink`），不要照抄成已設定。

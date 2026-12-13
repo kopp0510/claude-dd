@@ -100,7 +100,13 @@ D6 `commands/*.md` 與 skill 文字不可只靠新腳本行為（`--commands-onl
   - 蓋章區塊不分兩種：加一句「根目錄 CLAUDE.md 只有一行 `@AGENTS.md` 的專案，下文的 CLAUDE.md 指同目錄的 AGENTS.md，步驟 7、8 照 `dd-loop`」，標題不改，跳 rev 14。
   - `/dd-init` 遇到「有 `AGENTS.md`、沒有 `CLAUDE.md`」：當成已經拿 AGENTS.md 當記憶檔的專案，蓋章蓋在 `AGENTS.md`、補一行 stub（我的判斷，使用者沒有指定）。
   - `/dd-init` 的蓋章檔只看檔案（根目錄 `CLAUDE.md` 是不是 stub、兩個檔在不在）；設了 `dd.docfile` 的專案照舊蓋 `CLAUDE.md`，不建 `AGENTS.md`。
+    步驟 4 審查後改了順序（`docs/reviews/2026-12-13-agents-md/S3-judge.md`）：先看 `CLAUDE.md` 是不是 stub，是就蓋在 `AGENTS.md`（設沒設 `dd.docfile` 都一樣），不是 stub 才看 `dd.docfile`。原本的順序會把整個區塊寫進 `dd.docfile=AGENTS.md` 專案的那一行檔。
+    stub 在而 `AGENTS.md` 不在時整支停下（原本只跳過 Phase 1，Phase 5 的 `git add` 會失敗、Phase 6 照樣印完成）。
   - gate 在而沒有 `--docfile`（舊版）時，新專案照舊建全文的 `CLAUDE.md`：舊 gate 會要求改碼目錄同批更新 `CLAUDE.md`，而那會是一行的 stub。
+- 步驟 4 之後記下的（2026-12-13）：
+  - `install-dd-pipeline.sh` 環境檢查「AGENTS.md 載入」那一行核過、不改：它講的是 Claude Code 的設定值，轉換過的專案靠那一行的 `CLAUDE.md` 載入、不需要改設定，那一行本來就標「可選」；改字要連 `tests/test-install.sh` 的 T12 一起改。
+  - 已知沒改的（分類表判「不改」，審查者 C 指出後果）：`skills/plan-review/SKILL.md` 審查者範本「在各層 CLAUDE.md 搜…」與 `review.workflow.js` 同一句、`skills/design-brainstorm/SKILL.md` 讀 CLAUDE.md 認模式。在已經轉換的專案，照字面只搜 `CLAUDE.md` 會搜到那一行。
+    沒改的理由：那幾句會原樣進 subagent prompt，改了字之前的實測就不算它的（根目錄 CLAUDE.md「範本裡要換掉一條指示時」那條）。要不要改、要不要補跑，留給使用者決定；S4 把 claude-dd 自己轉換之前要有答案。
 
 `git grep -n 'CLAUDE\.md' -- commands skills scripts templates agents output-styles rules` 的分類（逐檔；引用前先重跑，這是 2026-12-13 的快照）：
 

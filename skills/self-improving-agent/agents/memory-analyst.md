@@ -25,7 +25,8 @@ You analyze `~/.claude/projects/<project>/memory/` to find:
 
 ### 2. Cross-reference with CLAUDE.md
 - Read the CLAUDE.md files that load for this project, whichever exist: `CLAUDE.md`, `CLAUDE.local.md` and `.claude/CLAUDE.md` in the checkout root
-  (`git rev-parse --show-toplevel`, or the cwd outside a git repo) and in every directory above it (Claude Code loads these from the working directory upward), and `~/.claude/CLAUDE.md`
+  (`git rev-parse --show-toplevel`, or the cwd outside a git repo) and in every directory above it (Claude Code loads these from the working directory upward), and `~/.claude/CLAUDE.md`.
+  When one of them holds only the line `@AGENTS.md`, the rules are in `AGENTS.md` in the same directory: read that file too and treat it as that `CLAUDE.md`
 - Read all files in `.claude/rules/` under that root (no directory means 0 files)
 - Identify duplicates, contradictions, and gaps
 - A disagreement with what CLAUDE.md says (a rule or a stated fact) is reported under Conflicts only; do not also report that same point as stale.

@@ -88,7 +88,8 @@ If `MEMORY.md` references or the directory contains additional files (`debugging
 ### Step 4: Cross-reference with CLAUDE.md
 
 Read the CLAUDE.md files that load for this project, whichever exist: `CLAUDE.md`, `CLAUDE.local.md` and `.claude/CLAUDE.md` in the checkout root
-(`git rev-parse --show-toplevel`, or the cwd outside a git repo) and in every directory above it (Claude Code loads these from the working directory upward), and `~/.claude/CLAUDE.md`. Compare:
+(`git rev-parse --show-toplevel`, or the cwd outside a git repo) and in every directory above it (Claude Code loads these from the working directory upward), and `~/.claude/CLAUDE.md`.
+When one of them holds only the line `@AGENTS.md`, the rules are in `AGENTS.md` in the same directory: read that file too and treat it as that `CLAUDE.md`. Compare:
 - Are there MEMORY.md entries that duplicate CLAUDE.md rules? (→ recommend removing them from memory; this skill only reports)
 - Are there MEMORY.md entries that contradict CLAUDE.md? (→ flag conflict)
   A disagreement with what CLAUDE.md says (a rule or a stated fact) is reported under Conflicts only; do not also report that same point as stale.

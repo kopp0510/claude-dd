@@ -128,7 +128,8 @@ description: 8 步開發迴圈（全域 CLAUDE.md §3.9）各步的做法細則�
 
 ```bash
 g=~/.claude/scripts/check-claude-md.sh
-if grep -q -- '--docfile' "$g" 2>/dev/null; then f=$("$g" --docfile) || f=; else f=$(git config --local --get dd.docfile); [ -n "$f" ] || f=CLAUDE.md; fi
+if grep -q -- '--docfile' "$g" 2>/dev/null; then f=$("$g" --docfile) || { printf '%s\n' "$f" >&2; f=; }; else f=$(git config --local --get dd.docfile); [ -n "$f" ] || f=CLAUDE.md; fi
+if [ "$f" = CLAUDE.md ] && [ -z "$(git config --local --get dd.docfile)" ] && r=$(git rev-parse --show-toplevel) && [ -f "$r/CLAUDE.md" ] && LC_ALL=C awk '{ sub(/\r$/, ""); gsub(/^[ \t]+|[ \t]+$/, "") } $(0) == "" { next } { n++; if ($(0) != "@AGENTS.md") bad = 1 } END { exit !(n == 1 && !bad) }' "$r/CLAUDE.md"; then echo "已經轉換的專案配舊版 gate：先更新 gate，步驟 7、8 之後再做" >&2; f=; fi
 [ -n "$f" ] && base=$("$g" --segment-base) && [ -n "$base" ] &&
 { git -c core.quotePath=false diff --name-only "$base" HEAD
   git -c core.quotePath=false diff --name-only HEAD
@@ -136,10 +137,10 @@ if grep -q -- '--docfile' "$g" 2>/dev/null; then f=$("$g" --docfile) || f=; else
   | while IFS= read -r p; do [ "${p##*/}" = "$f" ] && printf '%s\n' "$p"; done | sort -u
 ```
 
-前兩行取記憶檔名（下文的 `$f`），照 gate 自己的解析：專案設了 `git config --local dd.docfile` 就是它；沒設而根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md`（已經轉成 AGENTS.md 的專案）是 `AGENTS.md`；其餘是 `CLAUDE.md`。
+前三行取記憶檔名（下文的 `$f`），照 gate 自己的解析：專案設了 `git config --local dd.docfile` 就是它；沒設而根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md`（已經轉成 AGENTS.md 的專案）是 `AGENTS.md`；其餘是 `CLAUDE.md`。
 要單獨看檔名就跑 `~/.claude/scripts/check-claude-md.sh --docfile`。gate 還沒有 `--docfile`（舊版）時，第二行不呼叫它、照舊只讀 `dd.docfile`：舊版把不認得的參數當成一次 pre-commit 檢查來跑，暫停中或設了 `SKIP_DOC_CHECK=1` 時會順手記下段落起點。
-`--docfile` exit 非 0（`dd.docfile` 設了不合法的值）時 `$f` 是空的，整段不印東西、exit 非 0：照 gate 印的先修好再重跑。
-⚠️ **算出來是 `CLAUDE.md`、而根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md` 時不要往下做**：那是已經轉換的專案配上舊版 gate，範圍裡列的會是那幾份一行的 CLAUDE.md。
+`--docfile` exit 非 0（`dd.docfile` 設了不合法的值）時，gate 那句錯誤轉印到 stderr、`$f` 是空的，整段 exit 非 0、stdout 不印東西：照那句先修好再重跑（這不是「範圍沒算出來」，換 `base=` 重跑沒有用）。
+⚠️ **第三行印「已經轉換的專案配舊版 gate」時不要往下做**（一樣 exit 非 0、stdout 不印東西）：沒設 `dd.docfile`、算出來是 `CLAUDE.md`、而根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md`，舊版 gate 不認 AGENTS.md。少了這一行，範圍會是空的、exit 0，看起來就像「沒有要審的」。
 停下請使用者到 claude-dd repo 跑 `git pull && ./install-dd-pipeline.sh --force`，步驟 7、8 等更新之後再做。
 比對的是路徑最後一段**整個等於**那個檔名，不把檔名放進正規式（`.` 會變成萬用字元）。記憶檔名是 `AGENTS.md` 時，範圍裡不會有那幾份一行的 `CLAUDE.md`，它們也不用審。
 
@@ -151,7 +152,7 @@ if grep -q -- '--docfile' "$g" 2>/dev/null; then f=$("$g" --docfile) || f=; else
 1. **先存快照**:把每一份複製到 scratchpad(保留相對路徑)。範圍常有步驟 7 剛寫、還沒 commit 的檔,`git diff` 對未追蹤的檔回空、對已改未 commit 的檔會混進步驟 7 的改動,核對只能跟快照比。同時把 `git diff HEAD` 與 `git ls-files --others --exclude-standard` 的輸出各存一份到 scratchpad(只拿來前後比,不拆欄位),第 3 點用來抓範圍外的檔有沒有被動到
 2. **主路線:Workflow**。呼叫 **Workflow 工具**,只給 `name: "dd-loop-step8"` 與 `args`,不給 `script`、`scriptPath`,不必載入 `workflow-authoring`。
    全域 CLAUDE.md §7.4 那句「使用者同意步驟 4、8 與 plan-review 用 Workflow 工具派 agent」就是 Workflow 工具要的「使用者明確同意」;呼叫之前先確認那句真的在你載入的全域 CLAUDE.md 裡(本檔引用它不算數)。
-   `args`:`root` 專案根目錄絕對路徑、`files` 算出來的那幾份(相對路徑陣列)、`docfile` 上面前兩行取到的 `$f`（在同一段指令最後加一行 `echo "docfile=$f"` 就看得到）。腳本每份派一個 agent,只准改自己那一份,只回傳每份的報告(欄位說明在本目錄的 `CLAUDE.md`)。
+   `args`:`root` 專案根目錄絕對路徑、`files` 算出來的那幾份(相對路徑陣列)、`docfile` 上面前三行取到的 `$f`（在同一段指令最後加一行 `echo "docfile=$f"` 就看得到）。腳本每份派一個 agent,只准改自己那一份,只回傳每份的報告(欄位說明在本目錄的 `CLAUDE.md`)。
    等完成通知回來,不要自己先審、也不要先往下做
 3. **逐份核對**:`git diff --no-index <快照> <檔>`(agent 自述不算)。每處改動都要在那一份檔裡,而且主對話重跑報告附的驗證指令對得上;對不上的那處改回快照的內容。
    再重跑那兩條指令跟派工前存的比:差異落在範圍外的檔,就是 agent 改到別的檔(快照裡沒有它)—— 已追蹤的檔對照派工前的 `git diff HEAD` 把 agent 加的那幾處改回,新冒出的未追蹤檔不自己刪,列給使用者。
@@ -165,7 +166,7 @@ if grep -q -- '--docfile' "$g" 2>/dev/null; then f=$("$g" --docfile) || f=; else
 
 ## 步驟 7、8 的關係
 
-- **步驟 7 寫進哪個檔**:先照「步驟 8:先算範圍」那段的前兩行取記憶檔名(那個 ⚠️ 也適用:已經轉換的專案配舊版 gate 就停下)。
+- **步驟 7 寫進哪個檔**:先跑「步驟 8:先算範圍」那段的前三行、最後加一行 `echo "docfile=$f"` 取記憶檔名(印出「已經轉換的專案配舊版 gate」或 `docfile=` 後面是空的就停下,照那一節講的處理)。
   是 `CLAUDE.md` → 照全域 §3.9 用 `claude-md-management:revise-claude-md`。
   不是 `CLAUDE.md`(已經轉成 AGENTS.md 的專案,或設了 `dd.docfile`)→ 不要叫它:它只 `find` 名叫 `CLAUDE.md`、`.claude.local.md` 的檔,在已經轉換的專案會把建議寫進那一行的 CLAUDE.md。
   改成自己做同一件事:先用 Read 讀 `~/.claude/skills/dd-loop/writing.md` 整份,把本輪要留的(踩雷、指令、慣例)對到該寫的那一層的記憶檔,

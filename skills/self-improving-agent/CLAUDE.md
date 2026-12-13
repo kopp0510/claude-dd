@@ -203,5 +203,7 @@ For those, read `git log -- skills/self-improving-agent`; the earliest commit of
   layout, its README (the tree lists it, skill-extractor says only SKILL.md is required), and what fills Option 2 and Edge Cases when the source has one solution.
 - 2026-12-13: `skills/promote/SKILL.md` Step 3 gained one sentence: when the root `CLAUDE.md` is only the line `@AGENTS.md`
   (a project converted by claude-dd's `/dd-agents`), the rule is written to `./AGENTS.md` and the one-line `CLAUDE.md` is left alone.
-  Not dry-run. `skills/remember`, `skills/review`, `skills/status` and the agents only read `CLAUDE.md` through that import and were not changed.
+  `skills/review/SKILL.md` Step 4 and `agents/memory-analyst.md` step 2, which Read the `CLAUDE.md` files directly, gained one sentence each:
+  a `CLAUDE.md` holding only `@AGENTS.md` means the rules are in `AGENTS.md` next to it (the Read tool does not follow the import). None of the three sentences was dry-run.
+  `skills/remember` and `skills/status` were not changed (`status` counts the lines of `./CLAUDE.md`, so it reports 1 line in a converted project).
 

@@ -96,11 +96,11 @@ CLAUDE.md（原因見 [CHANGELOG.md](CHANGELOG.md)「1.2.0」）。
 2. 到那個專案，把沒 commit 的改動先 commit，`SKIP_DOC_CHECK=1` 欠下的記憶檔先補完；暫停中（`/dd-stop on`）先 `/dd-stop off`
 3. 跑 `/dd-agents`：它先列清單、問過才轉，轉完開一個 commit、不 push。不想轉的子目錄用 `--exclude <路徑>`（根目錄那一份一定要轉）
 4. 重開這個專案開著的 Claude Code 對話
-5. 想把蓋章區塊升到現行版就再跑一次 `/dd-init`（它會對 `AGENTS.md` 做，問過才改）
+5. 再跑一次 `/dd-init`，把 `AGENTS.md` 裡的蓋章區塊升到 rev 14（它問過才改）。這一步要做：rev 13 以前的區塊寫的是「步驟 7 用 `revise-claude-md` 寫進 CLAUDE.md」，照做會把內容寫進那一行的 `CLAUDE.md`，下一個 commit 被 gate 擋
 
 轉完之後每個有記憶檔的目錄是兩個檔：`AGENTS.md` 放內容，`CLAUDE.md` 只有一行 `@AGENTS.md`。那一行的檔不要改、不要刪，Claude Code 靠它載入同目錄的 `AGENTS.md`，gate 也會查。
 其他協作者的機器也要更新到有 `--docfile` 的 gate，不然他們的 gate 會照舊要求改碼的目錄同批更新 `CLAUDE.md`（那一行的檔）。
-設了 `dd.docfile` 的專案 `/dd-agents` 不轉（gate 照設定走）。要取消轉換：同一個 commit 把根目錄 `AGENTS.md` 的內容搬回 `CLAUDE.md` 並 `git rm` 根目錄 `AGENTS.md`。
+設了 `dd.docfile` 的專案 `/dd-agents` 不轉（gate 照設定走）。要取消轉換：每個轉過的目錄都把 `AGENTS.md` 的內容搬回 `CLAUDE.md`、`git rm` 那份 `AGENTS.md`，根目錄那一份的這兩件事要在同一個 commit（只改回根目錄的 `CLAUDE.md` 而 `AGENTS.md` 還在，gate 會擋）。沒有指令代做。
 
 ## 已退場的元件：`review` skill 與 `workflow-review` 命名空間指令（2026-11-15）
 

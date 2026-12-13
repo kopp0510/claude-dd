@@ -44,7 +44,8 @@ CLAUDE.md 的目錄，恢復之後 gate 照樣會要求補上。
      使用者說要補時：用那一段印的 `git diff <起點> -- <目錄>` 看暫停期間那個目錄改了什麼，把受影響的段落更新進它的 CLAUDE.md
      （沒有這個檔就讀完該目錄再新建），只 `git add` 補的那幾份、另開一個 commit，不加 `SKIP_DOC_CHECK=1`。這個 commit 只補文件、不算功能段落，不必為它跑步驟 3–8；
      commit 沒被擋就是補齊了（還有沒補的，gate 會擋下並列出來）。
-     已經轉成 AGENTS.md 的專案（或設了 `dd.docfile`），那一段列的檔名、兩組的標題、每行的開頭都是那個檔名：補的是它列的那個檔，不是 CLAUDE.md。
+     已經轉成 AGENTS.md 的專案（或設了 `dd.docfile`），「缺少 … 的目錄」那一組的標題與兩組每行的開頭都是那個檔名：補的是它列的那個檔，不是 CLAUDE.md。
+     已經轉成 AGENTS.md 的專案可能多一組「缺少一行 @AGENTS.md 的 CLAUDE.md」：照它列的路徑各補一份只寫 `@AGENTS.md` 的 `CLAUDE.md`。
      記憶檔是 `AGENTS.md` 而那個目錄還沒有時，新建 `AGENTS.md` 之外同目錄再放一份只寫 `@AGENTS.md` 的 `CLAUDE.md`，兩個一起 `git add`（gate 兩個都要）；既有的那幾份一行的 CLAUDE.md 不改
    - 那一段印的是「起點檔壞了，暫停期間的欠帳算不出來」→ 照樣轉述，不要講成沒有欠帳
    - 輸出裡有 review 報告那一行（專案有 `docs/reviews/` 時才有）→ 照樣轉述

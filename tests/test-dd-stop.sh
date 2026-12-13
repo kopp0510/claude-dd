@@ -428,6 +428,10 @@ said "恢復後要補 CLAUDE.md"
 ck "O gate 沒有 --docfile：on 沒有讓 gate 記下起點" absent "$OBASE"
 run "O gate 沒有 --docfile：off" 0 "$WORK/nodocbin/dd-stop.sh" off
 said "照專案 CLAUDE.md 與全域"
+git config --local dd.docfile GEMINI.md
+run "O gate 沒有 --docfile、設了 dd.docfile：on" 0 "$WORK/nodocbin/dd-stop.sh" on
+said "恢復後要補 GEMINI.md"
+run "O gate 沒有 --docfile、設了 dd.docfile：off" 0 "$WORK/nodocbin/dd-stop.sh" off
 
 # N 用法與不在 git repo
 newrepo n
