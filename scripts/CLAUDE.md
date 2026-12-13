@@ -201,7 +201,7 @@
     | `--segment-base` | base sha | **硬失敗** | **硬失敗** |
 
     ⚠️ **`--segment-base` 有一個例外沒寫在表上**:
-    **起點是空樹時它印出空樹 sha 並 exit 0**(`[ "$base" = "$EMPTY_TREE" ] ||` 那一段)——
+    **起點是空樹時它印出空樹 sha 並 exit 0**(`if read_base && [ "$base" = "$EMPTY_TREE" ]; then` 那一段)——
     因為「段落從第一個 commit 之前開始」是合法狀態,步驟 3、4、8 拿空樹 sha 去 `git diff` 是對的。
     實跑確認:全新 repo `--start-segment` → `--segment-base` 印 `4b825dc…`、exit 0。
     ⚠️ **而「空樹起點 + `--segment-base`」目前沒有任何測試覆蓋**(既有的 `--segment-base` 斷言,base 都是真 commit 或不存在)。
