@@ -103,7 +103,7 @@ description: 8 步開發迴圈（全域 CLAUDE.md §3.9）各步的做法細則�
     `<段落>` 用進度表上的段落 ID;**沒有進度表時用 `S1`**,報告放子目錄 `docs/reviews/<日期>-<主題>/`(不放根目錄,免得不同工作的 `S1` 互相覆蓋)。
     **多張進度表時放子目錄** `docs/reviews/<進度表檔名去掉 -design.md>/`(段落 ID 會跨表重複)。不管哪一種子目錄,gate 都認得裡面的 `S*.md`。**寫之前先 `ls`**,
     因為覆蓋掉別人的報告時 `git status` 顯示的是 `M` 而不是 `??`,沒有任何警告。
-    專案的 `docs/reviews/` 底下有自己的記憶檔(`CLAUDE.md`,或 `dd.docfile` 設的檔名)寫了別的命名慣例時,照它。
+    專案的 `docs/reviews/` 底下有自己的記憶檔(`CLAUDE.md`;已經轉成 AGENTS.md 的專案是 `AGENTS.md`;設了 `dd.docfile` 就是那個檔名)寫了別的命名慣例時,照它。
   - 跳過時建 `S<段落>-SKIP.md` 寫明理由,位置同上面的報告(沒有進度表時放 `docs/reviews/<日期>-<主題>/`、多張進度表時放該表的子目錄;寫之前先 `ls`,蓋掉既有的申報檔 gate 不算新增)(有 `docs/reviews/` 時 gate 的 `--start-segment` 要範圍裡新增一份
     `S<數字>…md`,只加 trailer 開下一段時會被擋),commit 訊息加 trailer `SKIP-REVIEW: <段落> <理由>`(放在 `Co-Authored-By` 那一段裡、緊接在它前一行,**中間不能空行** —— 隔了空行 git 就不認它是 trailer,下面的查法回空值、commit 照樣成功),
     同時寫進設計文件該段底下(沒有設計文件就寫在回報裡)。查的時候用
@@ -127,26 +127,31 @@ description: 8 步開發迴圈（全域 CLAUDE.md §3.9）各步的做法細則�
 連 `..` 一起填時第一條 `git diff` 回 exit 129,整條管線卻 exit 0,只列出還沒 commit 的那幾份,看起來就像範圍正常):
 
 ```bash
-f=$(git config --local --get dd.docfile); [ -n "$f" ] || f=CLAUDE.md
-base=$(~/.claude/scripts/check-claude-md.sh --segment-base) && [ -n "$base" ] &&
+g=~/.claude/scripts/check-claude-md.sh
+if grep -q -- '--docfile' "$g" 2>/dev/null; then f=$("$g" --docfile) || f=; else f=$(git config --local --get dd.docfile); [ -n "$f" ] || f=CLAUDE.md; fi
+[ -n "$f" ] && base=$("$g" --segment-base) && [ -n "$base" ] &&
 { git -c core.quotePath=false diff --name-only "$base" HEAD
   git -c core.quotePath=false diff --name-only HEAD
   git -c core.quotePath=false ls-files --others --exclude-standard; } \
   | while IFS= read -r p; do [ "${p##*/}" = "$f" ] && printf '%s\n' "$p"; done | sort -u
 ```
 
-第一行取記憶檔名：專案設了 `git config --local dd.docfile`（例如 `AGENTS.md`）就用它，沒設或設成空字串就是 `CLAUDE.md`，跟 gate 的讀法一樣（只讀 `--local`）。
-比對的是路徑最後一段**整個等於**那個檔名，不把檔名放進正規式（`.` 會變成萬用字元）。
+前兩行取記憶檔名（下文的 `$f`），照 gate 自己的解析：專案設了 `git config --local dd.docfile` 就是它；沒設而根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md`（已經轉成 AGENTS.md 的專案）是 `AGENTS.md`；其餘是 `CLAUDE.md`。
+要單獨看檔名就跑 `~/.claude/scripts/check-claude-md.sh --docfile`。gate 還沒有 `--docfile`（舊版）時，第二行不呼叫它、照舊只讀 `dd.docfile`：舊版把不認得的參數當成一次 pre-commit 檢查來跑，暫停中或設了 `SKIP_DOC_CHECK=1` 時會順手記下段落起點。
+`--docfile` exit 非 0（`dd.docfile` 設了不合法的值）時 `$f` 是空的，整段不印東西、exit 非 0：照 gate 印的先修好再重跑。
+⚠️ **算出來是 `CLAUDE.md`、而根目錄 `CLAUDE.md` 只有一行 `@AGENTS.md` 時不要往下做**：那是已經轉換的專案配上舊版 gate，範圍裡列的會是那幾份一行的 CLAUDE.md。
+停下請使用者到 claude-dd repo 跑 `git pull && ./install-dd-pipeline.sh --force`，步驟 7、8 等更新之後再做。
+比對的是路徑最後一段**整個等於**那個檔名，不把檔名放進正規式（`.` 會變成萬用字元）。記憶檔名是 `AGENTS.md` 時，範圍裡不會有那幾份一行的 `CLAUDE.md`，它們也不用審。
 
 後兩條是「還沒 commit 的」(已追蹤的改動 + 未追蹤的新檔;步驟 7 剛寫的、被 gate 逼著補的 CLAUDE.md 正是這個狀態)。
 **不要改用 `status --porcelain -uall | awk '{print $NF}'`**:含空白的路徑會被加引號、從空白切開,少列一份卻照樣 exit 0。
 
-算出幾份就只審那幾份,用 `claude-md-management:claude-md-improver`。範圍算出來不是空的時:
+算出幾份就只審那幾份,記憶檔名是 `CLAUDE.md` 時用 `claude-md-management:claude-md-improver`(不是 `CLAUDE.md` 時見這一節最後)。範圍算出來不是空的時:
 
 1. **先存快照**:把每一份複製到 scratchpad(保留相對路徑)。範圍常有步驟 7 剛寫、還沒 commit 的檔,`git diff` 對未追蹤的檔回空、對已改未 commit 的檔會混進步驟 7 的改動,核對只能跟快照比。同時把 `git diff HEAD` 與 `git ls-files --others --exclude-standard` 的輸出各存一份到 scratchpad(只拿來前後比,不拆欄位),第 3 點用來抓範圍外的檔有沒有被動到
 2. **主路線:Workflow**。呼叫 **Workflow 工具**,只給 `name: "dd-loop-step8"` 與 `args`,不給 `script`、`scriptPath`,不必載入 `workflow-authoring`。
    全域 CLAUDE.md §7.4 那句「使用者同意步驟 4、8 與 plan-review 用 Workflow 工具派 agent」就是 Workflow 工具要的「使用者明確同意」;呼叫之前先確認那句真的在你載入的全域 CLAUDE.md 裡(本檔引用它不算數)。
-   `args`:`root` 專案根目錄絕對路徑、`files` 算出來的那幾份(相對路徑陣列)、`docfile` 上面第一行取到的 `$f`。腳本每份派一個 agent,只准改自己那一份,只回傳每份的報告(欄位說明在本目錄的 `CLAUDE.md`)。
+   `args`:`root` 專案根目錄絕對路徑、`files` 算出來的那幾份(相對路徑陣列)、`docfile` 上面前兩行取到的 `$f`（在同一段指令最後加一行 `echo "docfile=$f"` 就看得到）。腳本每份派一個 agent,只准改自己那一份,只回傳每份的報告(欄位說明在本目錄的 `CLAUDE.md`)。
    等完成通知回來,不要自己先審、也不要先往下做
 3. **逐份核對**:`git diff --no-index <快照> <檔>`(agent 自述不算)。每處改動都要在那一份檔裡,而且主對話重跑報告附的驗證指令對得上;對不上的那處改回快照的內容。
    再重跑那兩條指令跟派工前存的比:差異落在範圍外的檔,就是 agent 改到別的檔(快照裡沒有它)—— 已追蹤的檔對照派工前的 `git diff HEAD` 把 agent 加的那幾處改回,新冒出的未追蹤檔不自己刪,列給使用者。
@@ -154,11 +159,19 @@ base=$(~/.claude/scripts/check-claude-md.sh --segment-base) && [ -n "$base" ] &&
 4. **退路**(只有這幾種):工具清單沒有 Workflow、全域 CLAUDE.md 沒有上面那句同意、那句在但你照 Workflow 工具的規則仍判斷不能呼叫、呼叫被拒或報錯(含 `Workflow "dd-loop-step8" not found`:安裝版本太舊,請使用者重跑 `./install-dd-pipeline.sh --force`)、回傳 `【步驟 8】無法執行` →
    主對話自己逐份用 improver 審,規則照下面兩段。呼叫報錯時 agent 可能已經改過檔:先照第 3 點跟快照、派工前存的輸出比過,再自己審。走了退路就在這一輪的最後一則訊息用一行告訴使用者走了退路、是哪一種情況(「沒有那句同意」要附上缺的那句)
 
-**記憶檔名不是 `CLAUDE.md` 時(設了 `dd.docfile`)不要用它**(主路線由腳本照 `docfile` 處理,這段管退路):它的 Phase 1 只 `find` 名叫 `CLAUDE.md`、`.claude.md`、`.claude.local.md` 的檔,在那種專案找不到記憶檔;改成自己逐份審算出來的那幾份,判準照全域 §3.10。
+**記憶檔名不是 `CLAUDE.md` 時(已經轉成 AGENTS.md 的專案,或設了 `dd.docfile`)不要用它**(主路線由腳本照 `docfile` 處理,這段管退路):它的 Phase 1 只 `find` 名叫 `CLAUDE.md`、`.claude.md`、`.claude.local.md` 的檔,
+在那種專案找不到記憶檔,在已經轉成 AGENTS.md 的專案找到的是那幾份只有一行 `@AGENTS.md` 的 CLAUDE.md;改成自己逐份審算出來的那幾份,判準照全域 §3.10。
 **該 skill 的 Phase 1 是「find 全部」,不先算範圍就會全 repo 掃**,產出跟本輪無關的長報告。範圍算出來是空的才跳過這一步(指令 exit 非 0 是範圍沒算出來,不算空:照上方「段落起點與 `<起點>`」那段取到起點,把 `base=` 那一段換成 `base=<那個值>` 再跑)
 
 ## 步驟 7、8 的關係
 
+- **步驟 7 寫進哪個檔**:先照「步驟 8:先算範圍」那段的前兩行取記憶檔名(那個 ⚠️ 也適用:已經轉換的專案配舊版 gate 就停下)。
+  是 `CLAUDE.md` → 照全域 §3.9 用 `claude-md-management:revise-claude-md`。
+  不是 `CLAUDE.md`(已經轉成 AGENTS.md 的專案,或設了 `dd.docfile`)→ 不要叫它:它只 `find` 名叫 `CLAUDE.md`、`.claude.local.md` 的檔,在已經轉換的專案會把建議寫進那一行的 CLAUDE.md。
+  改成自己做同一件事:先用 Read 讀 `~/.claude/skills/dd-loop/writing.md` 整份,把本輪要留的(踩雷、指令、慣例)對到該寫的那一層的記憶檔,
+  每一條列出「寫進哪個檔、加哪幾行」給使用者看,等使用者同意才寫檔;沒有值得留的就跳過。
+  記憶檔是 `AGENTS.md` 的專案,要寫的那一層還沒有記憶檔時,建 `AGENTS.md` 之外同目錄再放一份只寫 `@AGENTS.md` 的 `CLAUDE.md`(少了它 Claude Code 不載入那一層,gate 也會擋);
+  既有的那幾份一行的 CLAUDE.md 不改、不刪
 - 步驟 7 處理「本輪學到什麼」,與全域 §3.9「功能落地後,受影響目錄的巢狀 CLAUDE.md 逐層堆疊更新」那條(程式碼改了所以文件要同步)是兩件事
 - **步驟 7 跳過不代表步驟 8 也跳過**:步驟 2、6 commit 時 pre-commit gate 會逼著更新
   改碼目錄的 CLAUDE.md,那些改動不是步驟 7 加的,但一樣要審 — gate 只確認「有寫」、

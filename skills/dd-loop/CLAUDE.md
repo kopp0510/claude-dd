@@ -12,7 +12,7 @@ args 欄位（主對話照 `SKILL.md` 步驟 8 填）：
 
 - `root`：專案根目錄的絕對路徑
 - `files`：步驟 8 算出來的範圍，相對於 `root` 的路徑陣列
-- `docfile`：記憶檔名（`git config --local dd.docfile`，沒設就是 `CLAUDE.md`）。是 `CLAUDE.md` 時 agent 叫 improver；不是時改讀 `writing.md` 照判準審
+- `docfile`：記憶檔名（gate 的 `--docfile` 印的那個：設了 `dd.docfile` 就是它，已經轉成 AGENTS.md 的專案是 `AGENTS.md`，其餘是 `CLAUDE.md`；取法在 `SKILL.md`「步驟 8：先算範圍」）。是 `CLAUDE.md` 時 agent 叫 improver；不是時改讀 `writing.md` 照判準審
 
 缺欄位、`files` 不是非空陣列 → 不派 agent，回 `【步驟 8】無法執行（args 不合法：…）`。每份一個 sonnet agent，只准改自己那一份；某份回 `null` 時那一段寫「沒交回」。
 

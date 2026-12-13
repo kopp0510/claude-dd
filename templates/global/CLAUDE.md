@@ -270,9 +270,9 @@
 6. **再 commit**(最終版本)
 7. **沉澱本輪所學**(有才做) — 本輪若留下踩雷、指令或慣例,呼叫
    `claude-md-management:revise-claude-md` 寫進 CLAUDE.md。它會先列出建議、
-   等使用者同意才寫檔;沒有值得留的就跳過,不硬湊
+   等使用者同意才寫檔;沒有值得留的就跳過,不硬湊。記憶檔不是 `CLAUDE.md` 的專案(根目錄 CLAUDE.md 只有一行 `@AGENTS.md`,或設了 `dd.docfile`)不叫它,照 `dd-loop`「步驟 7、8 的關係」第一條自己寫
 8. **評分 & 修正本輪動過的 CLAUDE.md** — **第一個動作是算範圍,不是開始審**(指令見 `dd-loop`)。
-   算出幾份就只審那幾份,用 `claude-md-management:claude-md-improver`。範圍算出來是空的才跳過這一步(指令 exit 非 0 是範圍沒算出來,不算空)
+   算出幾份就只審那幾份,用 `claude-md-management:claude-md-improver`(記憶檔不是 `CLAUDE.md` 的專案照 `dd-loop`)。範圍算出來是空的才跳過這一步(指令 exit 非 0 是範圍沒算出來,不算空)
 
 > 步驟 1 的測試證明「做出來是對的」,步驟 5 證明「簡化與修 review 沒把對的改壞」— 目的不同,缺一不可。
 
@@ -334,7 +334,7 @@
 照功能數算,同一個功能的資料、API、畫面算一段;產生帳款、改帳款狀態、金額計算、改權限規則、
 批次或排程刪除這類高風險工作,不跟其他功能算同一段。
 N ≥ 2 就呼叫 `task-planner`,由它拆段落、出草稿交 `plan-review` 審 —— 使用者沒提「拆任務」也一樣。
-根目錄 CLAUDE.md 有「進度以…為準」那句時照表接手、不再叫;N 只算表上沒有的新工作。
+根目錄 CLAUDE.md(只有一行 `@AGENTS.md` 的專案看根目錄 `AGENTS.md`)有「進度以…為準」那句時照表接手、不再叫;N 只算表上沒有的新工作。
 
 **計畫交出去前先跑 `plan-review`**:N = 1 的複雜任務直接把計畫交 `plan-review`;N ≥ 2 由 `task-planner`
 出草稿後叫它。審查通過就動手,不再等使用者批准;開工前貼出最終計畫與駁回清單,使用者隨時可喊停。
@@ -400,7 +400,7 @@ plan mode 裡的 `ExitPlanMode` 是 harness 層的批准,拿不掉,照樣要使�
 > 有自己的 commit 且改了人工邏輯 → **算新段落,要走步驟 3–8**。** 只是把前一段漏掉的檔案
 > 補進同一個 commit、或純文件/資料改動,才算前一段的小任務(只走 1、2)。
 >
-> **開表的同時,在專案根目錄 CLAUDE.md 第一個 `##` 之前加一段指路**(前後各空一行,照 task-planner 步驟 5 的做法):
+> **開表的同時,在專案根目錄 CLAUDE.md 第一個 `##` 之前加一段指路**(前後各空一行,照 task-planner 步驟 5 的做法;根目錄 CLAUDE.md 只有一行 `@AGENTS.md` 的專案加在根目錄 `AGENTS.md`,那一行的 CLAUDE.md 不動):
 > `進度以 docs/designs/<檔名>.md 的「進度表」為準:開工先讀表,照表下方的規則做。`
 > 那一節照抄過來的規則裡只有「全部 DONE 時刪掉指路」,沒有「建立指路」—— 它預設是 task-planner 寫的。
 > 少了這句,下一個 session 走 §4.1 那條判斷會看不到這張表,於是重估段落數、另開第二張,先前的進度與 commit 範圍就這樣靜靜遺失。
@@ -635,6 +635,8 @@ C) 先停下討論
 | `做網站` / `做網頁` / `切版` / `頁面設計` / `版面` / `樣式` / `UI 介面` / `視覺設計` | `frontend-design` |
 | `CI/CD` / `Dockerfile` / `Kubernetes` / `K8s` / `部署 pipeline` / `IaC` | `senior-devops`(agent,用 Agent 工具派) |
 | `Claude API` / `Anthropic SDK` / `Agent SDK` / `prompt caching` | `claude-api`(Claude Code 內建 skill,非本 repo 部署) |
+
+前兩列在記憶檔不是 `CLAUDE.md` 的專案(根目錄 CLAUDE.md 只有一行 `@AGENTS.md`,或設了 `dd.docfile`)不呼叫那兩個 skill:它們只找名叫 CLAUDE.md 的檔。照 `dd-loop` 的「步驟 8:先算範圍」最後一段與「步驟 7、8 的關係」第一條自己做(讀 `~/.claude/skills/dd-loop/SKILL.md`,不算呼叫 `dd-loop`)。
 
 ### 7.3 不該觸發的場景
 
