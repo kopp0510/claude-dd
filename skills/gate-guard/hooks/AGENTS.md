@@ -15,7 +15,7 @@ git 的 `--no-verify` 會跳過 pre-commit hook，gate（`scripts/check-claude-m
 ## 此層約束
 
 - **只擋 `git commit`**。`git config core.hooksPath scripts/githooks` 是開發本 repo 的標準設定、
-  `git config --get core.hooksPath` 是 `/dd-init` Phase 3 會跑的指令，兩者都必須放行；
+  `git config --show-scope --get core.hooksPath` 是 `/dd-init` Phase 3 第 2 步會跑的指令，兩者都必須放行；
   `git log -n 5`、`grep -n` 這類 `-n` 也一樣。新增規則前先在測試裡補「要放行」的案例
 - **commit 訊息內文不能誤擋**。Claude 慣用 `git commit -m "$(cat <<'EOF' … EOF)"`，也可能用
   `git commit -F - <<'EOF'`，訊息裡常出現 `-n`、`--no-verify` 字樣。斷詞尊重單雙引號；heredoc 內文

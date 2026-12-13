@@ -66,4 +66,4 @@ vendored skill 裡唯一會實際執行的程式碼：一支 PostToolUse hook，
 
 **啟用方式不寫手動設定**：`../.claude-plugin/plugin.json` + 本目錄 `hooks.json` 讓 Claude Code 把它當 skills-dir plugin
   自動掛上（與 gate-guard 同一套機制，實測見 `skills/gate-guard/hooks/AGENTS.md`「與上層的關係」）。上游的
-  「加進 `settings.json`」範例已從 `../CLAUDE.md` 拿掉；`error-capture.sh` 檔頭的 `Install:` 註解仍是上游原文，還沒改
+  「加進 `settings.json`」範例已從 `../AGENTS.md` 拿掉（`../CLAUDE.md` 現在只有 `@AGENTS.md` 一行）；`error-capture.sh` 檔頭的 `Install:` 註解仍是上游原文，還沒改

@@ -168,6 +168,10 @@ cwd 改成 repo 根目錄 2 發：`scripts/AGENTS.md` 那一行 2 發都貼出�
 D2（留 AGENTS.md 加一行 CLAUDE.md）是照 2026-12-13 那份實測選的，那份實測的一行檔都在工作目錄以內、沒有涵蓋這種情況：要不要維持這條路交回使用者決定，決定之前 S4 不標 `DONE`。
 使用者決定（2026-12-14，AskUserQuestion，四個選項：維持一行檔並寫明限制／改成 symlink／一行檔加使用者層設定／claude-dd 退回 CLAUDE.md）：**維持一行檔，寫明限制**。限制寫在 `UPGRADING.md`、兩份 README、`commands/dd-agents.md`、`CHANGELOG.md` 未發布、`docs/measurements/AGENTS.md`「已知的坑」。
 
+S4 步驟 3–8（2026-12-14）：步驟 3 code-simplifier 回報沒改。步驟 4 三個審查者（1 個 opus），沒有 Critical，採納的都是文件，報告在 `docs/reviews/2026-12-13-agents-md/S4-a.md`、`S4-b.md`、`S4-c.md`、`S4-judge.md`。步驟 7 沒寫檔：這一段學到的（轉換後要從子目錄也驗一次載入）已經在 `docs/measurements/AGENTS.md`「已知的坑」。
+步驟 8 沒照算出來的範圍全送：照起點 `c6dd152` 算是 31 份 `AGENTS.md`（整段都是新檔），只送了內容與 `c6dd152` 的 `CLAUDE.md` 不同、而且不只換一個路徑的 13 份；其餘 18 份是原樣搬動（13 份）或只把指到 `docs/measurements/CLAUDE.md`、`skills/security-audit/CLAUDE.md` 的路徑換成 `AGENTS.md`（5 份實驗目錄），沒有審。
+13 份裡 10 份回報沒改，3 份各改 1 處（`docs/reviews/AGENTS.md`、`skills/gate-guard/hooks/AGENTS.md`、`skills/self-improving-agent/hooks/AGENTS.md`），主對話跟快照比過、各自的依據重跑過。另照報告指出的兩件可驗證的事改了：`tests/AGENTS.md` 表格裡 `test-dd-stop.sh` 那一列中間斷行（接回一行）、`skills/self-improving-agent/hooks/error-capture.sh` 註解指到同目錄一行的 `CLAUDE.md`（改成 `AGENTS.md`）。主觀建議沒動。
+
 ### 要新增的測試清單
 
 使用者 2026-12-13 選「照這份清單加」。

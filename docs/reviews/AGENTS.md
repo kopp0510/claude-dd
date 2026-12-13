@@ -37,7 +37,7 @@ gate 的樣式是 `(^|/)S[0-9][^/]*\.md$`(`check-claude-md.sh` 的 `reviews_miss
   **改了就不再是當時 agent 看到的東西,整份證據作廢**。行號一樣凍結在被審的那個 commit。
   要對得上現況的是 CLAUDE.md 與程式註解那幾份活文件,不是這裡。
   **更正寫在後來那一段的報告裡**(判例:根目錄 `docs/reviews/S6-a.md` 的 A2 說「新增測試情境 ⑦ 釘住它」,後來查出 ⑦ 本來就釘不到;
-  `S6-a.md` 沒動,更正寫在 `2026-10-07-review-followups/S4-a.md` 的處置與 `tests/test-gate.sh` ⑦ 的註解)。
+  `S6-a.md` 沒動,更正寫在 `2026-10-07-review-followups/S4-a.md` 的處置)。
 - **第 3 節「處置」必須保持正確**(它描述的是現況),也是唯一只有自己寫得出來的一節。
 - 真的不需要跑步驟 4 時,建 `S<段落>-SKIP.md` 寫明理由,並在 commit 訊息加
   `SKIP-REVIEW: <段落> <理由>` 這行 trailer。
