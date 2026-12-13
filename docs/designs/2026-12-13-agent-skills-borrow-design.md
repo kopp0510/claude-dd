@@ -26,7 +26,7 @@
 | ID | 段落 | 狀態 | 依賴 | 驗收（步驟 5 要看到什麼） | commits |
 |---|---|---|---|---|---|
 | S1 | 觸發測試改成多發 | DONE | — | 那一節舊句 grep 回 0、新句在、整節前後不矛盾 | 400c41a..c722411 |
-| S2 | 全域模板四條短規則 | IN_PROGRESS | — | `tests/test-install.sh` exit 0；沙盒 HOME 的 CLAUDE.md 含四條新句 | 4f30e97.. |
+| S2 | 全域模板四條短規則 | DONE | — | `tests/test-install.sh` exit 0；沙盒 HOME 的 CLAUDE.md 含四條新句 | 4f30e97..d0a2913 |
 | S3 | code-reviewer 加放低標準檢查 | TODO | S2 | `agents/LICENSE.txt` 的行數與比對指令輸出一致；沙盒安裝後 agent 檔含新項目 | |
 | S4 | API 冪等、資料庫改結構、可觀測性 | TODO | — | `tests/test-install.sh` exit 0；沙盒 `~/.claude/rules/` 與 repo 相同；行為驗收 `check.sh` exit 0 | |
 
@@ -94,6 +94,7 @@
 - 不跑對照實驗（跟今天 §3.3 那條一樣），CHANGELOG 寫明沒量過。
 - commit 每個小任務一個，訊息結尾帶 `（S2-n）`。
 - 步驟 5 要看到：沙盒安裝後 `~/.claude/CLAUDE.md`（沙盒 HOME）含四條新句。
+- 步驟 4 跳過：這一段沒有程式碼，改成自己逐條核對，申報在 `docs/reviews/2026-12-13-agent-skills-borrow/S2-SKIP.md`。步驟 8 改了根目錄 CLAUDE.md 一句引錯的測試註解（「沒有子目錄」→「不該有子目錄」）。
 
 ### S3 code-reviewer 加「放低標準」檢查
 

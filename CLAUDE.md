@@ -112,7 +112,7 @@ skill 若含 `hooks/hooks.json`，其中 `command` **必須**用可在任意 cwd
 
 - 平面指令：在 `commands/` 建立 `<name>.md`，並更新 `install-dd-pipeline.sh` 頂層的 `DD_COMMANDS` 陣列
 - 命名空間指令：在 `commands/<namespace>/` 建立 `.md` 檔案，並更新 `install-dd-pipeline.sh` 頂層的 `NS_COMMANDS` 陣列。
-  2026-11-15 起這個陣列是空的：加回第一個時，把 `tests/test-install.sh` 開頭「`commands/` 底下沒有子目錄」那條斷言換回「目錄在、`README.md` 沒被部署」兩條 ——
+  2026-11-15 起這個陣列是空的：加回第一個時，把 `tests/test-install.sh` 開頭「`commands/` 底下不該有子目錄」那條斷言換回「目錄在、`README.md` 沒被部署」兩條 ——
   現在沒有任何測試跑到命名空間的複製、比對、刪 `README.md` 那段程式碼
 - 平面指令的檔名**必須 `dd-` 開頭**：CI 的陣列一致性用 `ls commands/dd-*.md` 掃，非此前綴的檔案掃不到，
   本機安裝正常、push 才紅燈，而訊息只說「陣列與實際目錄不一致」，很難聯想到是檔名前綴
