@@ -81,6 +81,8 @@ commit init
 mkdir "$WORK/a1-orig" && cp CLAUDE.md "$WORK/a1-orig/root" && cp a/CLAUDE.md "$WORK/a1-orig/a" && cp a/b/CLAUDE.md "$WORK/a1-orig/b"
 echo "# 還沒追蹤" > a/b/u.md && mkdir u && echo "# 未追蹤的一層" > u/CLAUDE.md
 run "A1 三層 CLAUDE.md：--apply exit 0" 0 "$CONV" --apply
+said "都已 git add"   # commands/dd-agents.md 步驟 5 靠「轉好」「都已 git add」判成功
+said "✅ 轉好 4 份"
 ck "A1 根目錄 AGENTS.md 內容等於原本的 CLAUDE.md" same AGENTS.md "$WORK/a1-orig/root"
 ck "A1 a/AGENTS.md 內容等於原本的 CLAUDE.md" same a/AGENTS.md "$WORK/a1-orig/a"
 ck "A1 a/b/AGENTS.md 內容等於原本的 CLAUDE.md" same a/b/AGENTS.md "$WORK/a1-orig/b"
@@ -118,6 +120,16 @@ run "A3 --plan：exit 0" 0 "$CONV" --plan
 ck "A3 --plan 之後任何檔都沒被改" untouched "$F"
 said "a/CLAUDE.md"
 said "還沒改任何檔"
+said "  CLAUDE.md：1 行"   # 內文提到 CLAUDE.md 的行數；a/CLAUDE.md 沒提到，不列
+not_said "a/CLAUDE.md：1 行"
+echo 改 >> a/CLAUDE.md
+F=$(fp)
+run "A3 工作區不乾淨時 --plan 照樣列清單：exit 0" 0 "$CONV" --plan
+said "現在跑 --apply 會被拒絕"   # commands/dd-agents.md 步驟 3 靠這句停下
+ck "A3 工作區不乾淨的 --plan 之後任何檔都沒被改" untouched "$F"
+git checkout -q -- a/CLAUDE.md
+run "A3 --apply：exit 0" 0 "$CONV" --apply
+said "  AGENTS.md：1 行"   # 轉完之後那份清單列的是搬過去的檔名
 
 # A4 已有內容不同的 AGENTS.md
 newrepo a4
@@ -136,6 +148,8 @@ echo "# 根" > CLAUDE.md && mkdir a && echo "# a" > a/CLAUDE.md && cp a/CLAUDE.m
 commit init
 cp a/AGENTS.md "$WORK/a5-agents"
 run "A5 已有內容相同的 AGENTS.md：--apply exit 0" 0 "$CONV" --apply
+said "只補 stub 的（同目錄已有內容相同的 AGENTS.md）：1 份"
+ck "A5 a/CLAUDE.md 已 staged" staged a/CLAUDE.md
 ck "A5 a/CLAUDE.md 是 stub" is_stub_file a/CLAUDE.md
 ck "A5 a/AGENTS.md 沒變" same a/AGENTS.md "$WORK/a5-agents"
 run "A5 commit 過得了 gate" 0 git commit -qm conv
@@ -166,6 +180,17 @@ ck "A7 沒有多出 ig/AGENTS.md" absent ig/AGENTS.md
 ck "A7 CLAUDE.local.md 沒變" same CLAUDE.local.md "$WORK/a7-local"
 ck "A7 沒有多出 AGENTS.local.md" absent AGENTS.local.md
 ck "A7 根目錄照樣轉了" is_stub_file CLAUDE.md
+# 對照：CLAUDE.local.md 沒被 ignore（上面那個 repo 的被 .gitignore 擋在清單外，釘不住檔名比對）
+newrepo a7b
+echo "# 根" > CLAUDE.md
+commit init
+echo "# 本機" > CLAUDE.local.md && mkdir n && echo "# 別的檔名" > n/MY-CLAUDE.md
+cp CLAUDE.local.md "$WORK/a7b-local" && cp n/MY-CLAUDE.md "$WORK/a7b-my"
+run "A7 沒被 ignore 的 CLAUDE.local.md：--apply exit 0" 0 "$CONV" --apply
+ck "A7 沒被 ignore 的 CLAUDE.local.md 沒變" same CLAUDE.local.md "$WORK/a7b-local"
+ck "A7 沒有多出 AGENTS.local.md（沒被 ignore 的那個 repo）" absent AGENTS.local.md
+ck "A7 檔名只是結尾像的（MY-CLAUDE.md）沒變" same n/MY-CLAUDE.md "$WORK/a7b-my"
+ck "A7 CLAUDE.local.md 沒被 git add" test -z "$(git diff --cached --name-only | grep -F local || true)"
 
 # A8 各種拒絕
 newrepo a8
@@ -177,6 +202,13 @@ run "A8 工作區有沒 commit 的改動：--apply exit 3" 3 "$CONV" --apply
 ck "A8 工作區不乾淨：任何檔都沒被改" untouched "$F"
 said "x.sh"
 git checkout -q -- x.sh
+# staged 的是文件不是程式碼：gate 不帶參數會放行，所以擋下它的只有工作區檢查看 index 的那一半
+echo 改 >> CLAUDE.md && git add CLAUDE.md
+F=$(fp)
+run "A8 改動已經 staged（工作目錄與 index 相同）：--apply 照樣 exit 3" 3 "$CONV" --apply
+ck "A8 只有 staged 的改動：任何檔都沒被改" untouched "$F"
+said "工作區有還沒 commit 的改動"
+git reset -q && git checkout -q -- CLAUDE.md
 git config dd.docfile GEMINI.md
 F=$(fp)
 run "A8 設了 dd.docfile：--apply exit 3" 3 "$CONV" --apply
@@ -225,6 +257,8 @@ commit init
 cp k/AGENTS.md "$WORK/a11-k"
 run "A11 --plan 另列一組要補 stub 的" 0 "$CONV" --plan
 said "k/CLAUDE.md"
+run "A11 --plan --exclude k：缺 stub 的那一份也排除" 0 "$CONV" --plan --exclude k
+not_said "k/CLAUDE.md"
 run "A11 --apply：exit 0" 0 "$CONV" --apply
 ck "A11 k/CLAUDE.md 補上 stub" is_stub_file k/CLAUDE.md
 ck "A11 k/CLAUDE.md 已 staged" staged k/CLAUDE.md
@@ -242,7 +276,8 @@ git add -A && SKIP_DOC_CHECK=1 git commit -qm skip > /dev/null
 F=$(fp)
 run "A12 有 SKIP 欠下還沒補的記憶檔：--apply exit 3" 3 "$CONV" --apply
 ck "A12 有欠帳：任何檔都沒被改" untouched "$F"
-said "a/CLAUDE.md"
+said "gate 的欠帳檢查（這次沒有 commit 被擋）"
+said "未同步更新"   # gate 自己印的字：欠帳清單有原樣轉印出來
 said "先補完"
 # 環境留著 SKIP_DOC_CHECK=1 時 gate 會直接放行：轉換腳本要自己把它清掉再問
 run "A12 有欠帳、環境留著 SKIP_DOC_CHECK=1：照樣 exit 3" 3 env SKIP_DOC_CHECK=1 "$CONV" --apply
@@ -275,8 +310,9 @@ else
   chmod 555 z
   run "A13 z/ 不能寫：--apply exit 5" 5 "$CONV" --apply
   chmod 755 z
-  said "z/CLAUDE.md"
-  said "a/CLAUDE.md"
+  said "轉到 z/CLAUDE.md 時失敗"
+  ck "A13 失敗訊息列出已經轉好的那一份" test -n "$(sed -n "/已經轉好、已 git add 的/,\$p" "$OUT" | grep -xF "     a/CLAUDE.md")"
+  ck "A13 失敗的那一份沒有變成只剩 stub、內容不見" test -s z/CLAUDE.md
   ck "A13 失敗之前的那一份已經轉好" is_stub_file a/CLAUDE.md
   ck "A13 a/CLAUDE.md 已 staged" staged a/CLAUDE.md
   ck "A13 根目錄那份排最後：還是全文" same CLAUDE.md "$WORK/a13-root"
@@ -286,5 +322,42 @@ else
   ck "A13 重跑之後 z/CLAUDE.md 是 stub" is_stub_file z/CLAUDE.md
   ck "A13 重跑之後根目錄是 stub" is_stub_file CLAUDE.md
 fi
+
+# A14 根目錄那一份不會變成 stub 的情況（步驟 4 審查加的，不在設計文件的清單裡）：gate 認不認 AGENTS.md 只看根目錄，子目錄先轉了反而沒人管
+newrepo a14
+echo "# 根" > CLAUDE.md && mkdir a && echo "# a" > a/CLAUDE.md
+commit init
+F=$(fp)
+run "A14 --exclude 排除根目錄的 CLAUDE.md：exit 4" 4 "$CONV" --apply --exclude CLAUDE.md
+ck "A14 排除根目錄：任何檔都沒被改" untouched "$F"
+said "根目錄的 CLAUDE.md"
+newrepo a14b
+mkdir a && echo "# a" > a/CLAUDE.md
+commit init
+F=$(fp)
+run "A14 根目錄沒有 CLAUDE.md 也沒有 AGENTS.md：exit 4" 4 "$CONV" --apply
+ck "A14 根目錄沒有記憶檔：任何檔都沒被改" untouched "$F"
+said "根目錄"
+
+# A15 git add 會失敗的檔要在動手之前擋下（審查實跑到的：未追蹤的 CLAUDE.md、而 AGENTS.md 被 .gitignore 忽略）
+newrepo a15
+echo "# 根" > CLAUDE.md && echo "AGENTS.md" > .gitignore
+commit init
+mkdir u && echo "# 未追蹤" > u/CLAUDE.md
+F=$(fp)
+run "A15 未追蹤的 CLAUDE.md、AGENTS.md 被 ignore：exit 4" 4 "$CONV" --apply
+ck "A15 任何檔都沒被改" untouched "$F"
+said "u/AGENTS.md"
+said "ignore"
+
+# A16 第一層目錄名以 - 開頭
+newrepo a16
+echo "# 根" > CLAUDE.md && mkdir ./-x ./-y && echo "# 提到 CLAUDE.md" > ./-x/CLAUDE.md && cp ./-x/CLAUDE.md ./-x/AGENTS.md && echo "# y 提到 CLAUDE.md" > ./-y/CLAUDE.md
+commit init
+run "A16 目錄名以 - 開頭：--apply exit 0" 0 "$CONV" --apply
+said "y/AGENTS.md：1 行"
+ck "A16 內容相同的那一份只補 stub" is_stub_file ./-x/CLAUDE.md
+ck "A16 另一份轉了" is_stub_file ./-y/CLAUDE.md
+run "A16 commit 過得了 gate" 0 git commit -qm conv
 
 exit $fail

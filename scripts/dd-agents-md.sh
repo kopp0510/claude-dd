@@ -17,7 +17,8 @@
 # exit：0 正常（含沒有東西要轉）；1 不在 git repo；2 用法錯；
 #       3 現在不能轉，任何檔都沒改：設了 dd.docfile、迴圈暫停中（dd.stopped）、工作區有沒 commit 的改動、
 #         同目錄的 gate 不在或不能執行、還有 SKIP 欠下沒補的記憶檔。--plan 遇到 dd.docfile 一樣 exit 3，其餘只印提醒、照樣列清單；
-#       4 有擋住轉換的檔，任何檔都沒改：某份 CLAUDE.md 是 symlink 或不是一般檔、同目錄已有內容不同的 AGENTS.md（--plan 也回 4）；
+#       4 有擋住轉換的檔，任何檔都沒改（--plan 也回 4）：某份 CLAUDE.md 是 symlink 或不是一般檔、同目錄已有內容不同的 AGENTS.md、
+#         要 git add 的新路徑被 .gitignore 忽略、根目錄的 CLAUDE.md 轉完不會是 stub（被 --exclude 排除，或根目錄沒有記憶檔）；
 #       5 --apply 做到一半失敗：印出已經轉好的與失敗的那一份，已經轉好的留著（已 git add）
 # 根目錄那一份排在最後轉：做到一半失敗時根目錄還是全文，gate 仍認 CLAUDE.md。
 set -e
@@ -104,11 +105,15 @@ while IFS= read -r p; do
     if [ ! -f "$p" ]; then add blockers "${p}：不是一般檔"; continue; fi
     if is_stub < "$p"; then add already "$p"; continue; fi
     if [ -e "${d}AGENTS.md" ] || [ -L "${d}AGENTS.md" ]; then
-        if [ -f "${d}AGENTS.md" ] && [ ! -L "${d}AGENTS.md" ] && cmp -s "$p" "${d}AGENTS.md"; then
+        if [ -f "${d}AGENTS.md" ] && [ ! -L "${d}AGENTS.md" ] && cmp -s -- "$p" "${d}AGENTS.md"; then
             add to_stub_only "$p"
         else
             add blockers "${d}AGENTS.md：已經存在，而且內容跟 ${p} 不一樣（或不是一般檔）；先自己把兩份併成一份"
         fi
+        continue
+    fi
+    if [ -z "$(gitq ls-files -- ":(literal)$p")" ] && git check-ignore -q -- "${d}AGENTS.md"; then
+        add blockers "${d}AGENTS.md：${p} 還沒進版控，而 ${d}AGENTS.md 這個路徑被 .gitignore 忽略（ignore），搬過去之後 git add 不進去；先調整 ignore 規則，或用 --exclude 排除"
         continue
     fi
     add to_convert "$p"
@@ -121,10 +126,30 @@ while IFS= read -r p; do
     [ -e "${d}CLAUDE.md" ] || [ -L "${d}CLAUDE.md" ] && continue
     [ -f "$p" ] && [ ! -L "$p" ] || continue
     excluded "${d}CLAUDE.md" && continue
+    if git check-ignore -q -- "${d}CLAUDE.md"; then
+        add blockers "${d}CLAUDE.md：這裡要補一份一行的 CLAUDE.md，但這個路徑被 .gitignore 忽略（ignore），git add 不進去；先調整 ignore 規則，或用 --exclude 排除"
+        continue
+    fi
     add to_add_stub "${d}CLAUDE.md"
 done <<EOF
 $all
 EOF
+
+# gate 認不認 AGENTS.md 只看根目錄的 CLAUDE.md 是不是 stub。根目錄那一份轉完不會是 stub 的話，
+# 子目錄轉了也沒有用：gate 仍認 CLAUDE.md，而子目錄的 CLAUDE.md 只剩一行，改 AGENTS.md 它看不到
+case "
+$to_convert$to_stub_only$to_add_stub$already" in
+    *"
+CLAUDE.md
+"*) ;;
+    *)
+        if excluded CLAUDE.md; then
+            add blockers "根目錄的 CLAUDE.md：被 --exclude 排除了。gate 認不認 AGENTS.md 只看它，它不轉的話其他目錄也不能轉；拿掉這個 --exclude"
+        elif [ ! -e CLAUDE.md ] && [ ! -L CLAUDE.md ]; then
+            add blockers "根目錄的 CLAUDE.md：根目錄沒有 CLAUDE.md 也沒有 AGENTS.md。gate 認不認 AGENTS.md 只看根目錄那一份；先在根目錄建一份 CLAUDE.md（內容寫專案的說明）再轉"
+        fi
+        ;;
+esac
 
 count() { printf '%s' "$1" | grep -c . || true; }
 list() { printf '%s' "$1" | sed 's/^/  /'; }
@@ -132,7 +157,7 @@ mentions() {  # $1=清單。每份印「路徑：N 行提到 CLAUDE.md」，0 �
     local p n
     while IFS= read -r p; do
         [ -n "$p" ] || continue
-        n=$(grep -c 'CLAUDE\.md' "$p" || true)
+        n=$(grep -c -e 'CLAUDE\.md' -- "$p" || true)
         [ "$n" -gt 0 ] && echo "  ${p}：${n} 行"
     done <<EOF
 $1
@@ -231,8 +256,12 @@ fi
 # --apply：一份做完才做下一份；根目錄那份最後做
 done_list=""
 fail_at() {
+    local fdir="${1%CLAUDE.md}"
+    [ -n "$fdir" ] || fdir=./
     echo ""
     echo "❌ 轉到 $1 時失敗，停在這裡。"
+    echo "   這一份可能停在一半（內容已經搬到同目錄的 AGENTS.md、CLAUDE.md 已經改寫，但還沒 git add 完）："
+    echo "   用 git status --short --ignored -- \"${fdir}\" 看它現在的樣子；內容不會不見，不在 CLAUDE.md 就在同目錄的 AGENTS.md。"
     if [ -n "$done_list" ]; then
         echo "   已經轉好、已 git add 的："
         printf '%s' "$done_list" | sed 's/^/     /'

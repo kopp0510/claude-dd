@@ -21,14 +21,16 @@ argument-hint: "[--exclude <路徑>]..."
    不在 → 告訴使用者：到 claude-dd 的 clone 跑 `git pull && ./install-dd-pipeline.sh --force` 之後再下一次指令。停下，不做後面的步驟。
 
 2. **整理參數**：只收 `--exclude <路徑>`（可以好幾組；路徑從 repo 根目錄算起，底下的 CLAUDE.md 都不轉）。
-   沒給參數就不排除任何東西。給了別的字 → 不要猜意思；回覆用法（`/dd-agents`、`/dd-agents --exclude <路徑>`），停下。
+   沒給參數就不排除任何東西（下面指令裡的 `<… --exclude>` 整段不寫）。給了別的字 → 不要猜意思；回覆用法（`/dd-agents`、`/dd-agents --exclude <路徑>`），停下。
    下面兩次呼叫帶同一組 `--exclude`。
 
 3. **先看清單**：`~/.claude/scripts/dd-agents-md.sh --plan <步驟 2 的 --exclude>`（在專案裡跑；它自己會找到 repo 根目錄）。
    不管 exit code 是多少，都把它印出來的內容整份原樣貼給使用者。這一步不改任何檔。
    - exit code 不是 0 → 貼完之後指出它印的原因，停下。不要重試、不要自己動手把它沒做的事做完
      （例如它說某份 CLAUDE.md 是 symlink、或同目錄已有內容不同的 AGENTS.md：那要使用者自己決定怎麼併，
-     或下一次指令時用 `--exclude` 排除那個目錄 —— 值填目錄的路徑，例如擋住的是 `src/AGENTS.md` 就是 `/dd-agents --exclude src`）
+     或下一次指令時用 `--exclude` 排除那個目錄 —— 值填目錄的路徑，例如擋住的是 `src/AGENTS.md` 就是 `/dd-agents --exclude src`。
+     擋住的是根目錄那一份（它印的路徑沒有目錄，就是 `AGENTS.md` 或 `CLAUDE.md`）時沒有 `--exclude` 這條路：根目錄不轉，整個專案就不能轉，
+     只能請使用者先把根目錄的兩份併成一份；不要建議 `--exclude CLAUDE.md` 或 `--exclude .`）
    - 輸出裡有「現在跑 --apply 會被拒絕」→ 把那幾行的原因與處理方式轉述給使用者，停下；使用者處理完再下一次指令
    - 輸出最後是「沒有要轉的。」→ 告訴使用者沒有東西要轉，停下
 
@@ -42,9 +44,10 @@ argument-hint: "[--exclude <路徑>]..."
      它印「已經轉好、已 git add 的」時（做到一半失敗），把那份清單與它講的處理方式轉述給使用者，由使用者決定
 
 6. **確認 gate 認的檔名**（等步驟 5 跑完才跑，不要跟它同一批送出）：`~/.claude/scripts/check-claude-md.sh --docfile`，輸出要剛好是 `AGENTS.md`。
-   不是（或 exit code 不是 0）→ 把輸出照實回報，停下、不要 commit：轉換後的檔已經 `git add`、還沒 commit，由使用者決定要不要留。
+   不是（或 exit code 不是 0）→ 把輸出照實回報，停下、不要 commit：轉換後的檔已經 `git add`、還沒 commit。
+   告訴使用者兩條路由他選，他選了你才動手：留著自己查，或退回轉換之前（那是會丟掉這次改動的操作：`git status --short` 列出來的每一份 `CLAUDE.md` 與 `AGENTS.md` 都要還原，先把清單給他看過）。
 
-7. **commit**：先 `git status --short` 看一次，staged 的只該有這次轉換的 `CLAUDE.md` 與 `AGENTS.md`。
+7. **commit**：先 `git status --short` 看一次，staged 的只該有這次轉換的 `CLAUDE.md` 與 `AGENTS.md`（多了別的檔 → 把清單照實回報，停下、不要 commit）。
    `git commit -m "chore: 記憶檔改成 AGENTS.md"`（不加 `SKIP_DOC_CHECK=1`、不加 `--no-verify`、不 push）。
    - 被 gate 擋下 → 把 gate 印的內容照實回報，停下。不要為了過關去改別的檔
 
@@ -60,6 +63,7 @@ argument-hint: "[--exclude <路徑>]..."
 ## 已知限制（使用者問到時照實說）
 
 - 只轉這個專案裡的 `CLAUDE.md`：`CLAUDE.local.md`、被 `.gitignore` 忽略的檔、使用者層的 `~/.claude/CLAUDE.md` 都不動
+- 根目錄一定要轉：根目錄沒有 `CLAUDE.md`（也沒有 `AGENTS.md`）、或用 `--exclude` 排除根目錄那一份時，腳本整支不轉（gate 認不認 AGENTS.md 只看根目錄那一份）
 - 專案設了 `git config dd.docfile` 時不轉：gate 照那個設定認檔名，要先 `git config --local --unset dd.docfile`
 - 要取消轉換：把每個目錄的 AGENTS.md 內容搬回 CLAUDE.md，而且同一個 commit 要把根目錄的 `AGENTS.md` 也 `git rm` 掉（只把根目錄 CLAUDE.md 改回全文，gate 會擋）
 - 一行的 `CLAUDE.md` 能讓 Claude Code 載入同目錄的 `AGENTS.md`，是 2026-12-13 在 Claude Code 2.1.346 實測的；別的版本沒有測過

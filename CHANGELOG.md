@@ -27,7 +27,8 @@
   `scripts/check-claude-md.sh --docfile` 印出解析出的檔名。把既有專案轉過去用下一條的 `/dd-agents`（設計與進度在 `docs/designs/2026-12-13-agents-md-design.md`）。
 - **`/dd-agents` 指令與 `scripts/dd-agents-md.sh`：把專案的 CLAUDE.md 轉成 AGENTS.md（2026-12-13）**：每一份 `CLAUDE.md`（已追蹤的，與未追蹤、沒被 ignore 的）內容搬到同目錄的 `AGENTS.md`，原地留一行 `@AGENTS.md`；`CLAUDE.local.md`、被 ignore 的檔、檔案內文都不動。
   指令先跑 `--plan` 列清單、問過才 `--apply`，轉完確認 gate 改認 `AGENTS.md` 再開一個 commit（`chore: 記憶檔改成 AGENTS.md`），不 push。`--exclude <路徑>` 可以排除不想轉的目錄。
-  這幾種情況整支不改：某份 `CLAUDE.md` 是 symlink、同目錄已有內容不同的 `AGENTS.md`（內容相同只補那一行檔）、工作區有沒 commit 的改動、設了 `dd.docfile`、`/dd-stop on` 暫停中、還有 `SKIP_DOC_CHECK=1` 欠下沒補的記憶檔（不先補完，轉換的 commit 會讓 gate 把那些帳當成補過了）。
+  這幾種情況整支不改：某份 `CLAUDE.md` 是 symlink、同目錄已有內容不同的 `AGENTS.md`（內容相同只補那一行檔）、根目錄那一份不會被轉（被 `--exclude` 排除，或根目錄沒有記憶檔；gate 認不認 `AGENTS.md` 只看根目錄）、
+  未追蹤的 `CLAUDE.md` 而同目錄的 `AGENTS.md` 被 `.gitignore` 忽略、工作區有沒 commit 的已追蹤改動、設了 `dd.docfile`、`/dd-stop on` 暫停中、還有 `SKIP_DOC_CHECK=1` 欠下沒補的記憶檔（不先補完，轉換的 commit 會讓 gate 把那些帳當成補過了）。
   做到一半失敗時已經轉好的留著，根目錄那一份排最後轉，所以 gate 在那之前仍認 `CLAUDE.md`。情境測試 `tests/test-dd-agents.sh`（兩個 CI job 都跑），變異對照在 `scripts/CLAUDE.md`。
   已經開著的對話要重開才會照新的檔載入。`dd-init`、`dd-loop`、`task-planner` 這些會讀寫記憶檔的元件還沒改認新檔名（進度表的 S3），在那之前轉換過的專案跑它們會寫到那份一行的 `CLAUDE.md`。
 

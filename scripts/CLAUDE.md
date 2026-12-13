@@ -347,7 +347,12 @@
 - `dd-agents-md.sh` — `/dd-agents` 的本體（2026-12-13；設計在 `docs/designs/2026-12-13-agents-md-design.md` 的 S2）：把專案每一份 `CLAUDE.md` 的內容搬到同目錄的 `AGENTS.md`，原地留一份 stub（一行 `@AGENTS.md`）。
   `--plan` 只列、`--apply` 轉換並 `git add`（不 commit），`--exclude <路徑前綴>` 可以給好幾次。用法、分類、exit 碼寫在檔頭。在專案的哪一層跑都可以，一律到 `git rev-parse --show-toplevel` 那一層做事。
   - **對象**：`git ls-files --cached --others --exclude-standard` 裡檔名剛好是 `CLAUDE.md` 的（已追蹤的，與未追蹤、沒被 ignore 的）。`CLAUDE.local.md`、被 ignore 的不碰；內文不改寫，只印各檔有幾行提到 `CLAUDE.md`
-  - **先分類完才動手，有一份擋住就整支不改**（exit 4，`--plan` 也回 4）：`CLAUDE.md` 是 symlink 或不是一般檔、同目錄已有內容不同的 `AGENTS.md`。內容相同的只把 `CLAUDE.md` 改寫成 stub
+  - **先分類完才動手，有一份擋住就整支不改**（exit 4，`--plan` 也回 4）：`CLAUDE.md` 是 symlink 或不是一般檔、同目錄已有內容不同的 `AGENTS.md`（內容相同的只把 `CLAUDE.md` 改寫成 stub）、
+    未追蹤的 `CLAUDE.md` 而同目錄的 `AGENTS.md` 路徑被 ignore（搬過去之後 `git add` 不進去；已追蹤的用 `git mv`，不受影響）、要補 stub 的 `CLAUDE.md` 路徑被 ignore、
+    根目錄的 `CLAUDE.md` 轉完不會是 stub（被 `--exclude` 排除，或根目錄沒有 `CLAUDE.md` 也沒有 `AGENTS.md`）。最後一項的理由：gate 認不認 AGENTS.md 只看根目錄那一份，
+    它不轉而子目錄轉了，gate 仍認 `CLAUDE.md`、子目錄的卻只剩一行（步驟 4 審查實跑：`--apply --exclude CLAUDE.md` 印「轉好 1 份」而 `--docfile` 仍印 `CLAUDE.md`）。
+    所以根目錄已有內容不同的 `AGENTS.md` 時沒有 `--exclude` 這條路，只能先自己併成一份
+  - **路徑一律接在 `--` 後面**（`cmp`、`grep`、`git mv`、`mv`、`git check-ignore`）：第一層目錄名以 `-` 開頭時會被當成選項
   - **`is_stub` 是從 `check-claude-md.sh` 複製來的**，兩邊的判定要一樣：改一邊就改另一邊。這邊判成 stub 而 gate 不認的話，那一份會被當成「已是 stub」跳過，gate 卻照樣擋
   - **`--apply` 的前置檢查**（exit 3，任何檔都沒改）：設了 `dd.docfile`（`--plan` 也回 3：轉了 gate 也不會改認）、`dd.stopped` 是 `true`、工作區有沒 commit 的已追蹤改動（未追蹤的檔不算）、同目錄的 gate 不在或不能執行、有 SKIP 欠下沒補的記憶檔。
     `--plan` 遇到後面四項只印「現在跑 --apply 會被拒絕」，清單照列、exit 0
@@ -355,7 +360,8 @@
     暫停中、工作區不乾淨、gate 不在時不跑這一步（`can_check_owed=0`）：暫停中的 gate 一律放行而且會記起點；有 staged 的改動時 gate 回非 0 不一定是欠帳。
     要先擋欠帳的理由在上面 `check-claude-md.sh`「欠帳是拿『現在』的檔名回頭算整段的」那一條
   - **根目錄那一份排最後轉**（`for pass in sub root`）：做到一半失敗（exit 5）時根目錄還是全文，gate 仍認 `CLAUDE.md`、已經轉好的子目錄在它眼裡是「CLAUDE.md 只有一行」的普通目錄。
-    已經轉好的留著（已 `git add`），訊息叫人先 commit 再重跑；重跑時它們算「已是 stub」，接著轉剩下的
+    已經轉好的留著（已 `git add`），訊息叫人先 commit 再重跑；重跑時它們算「已是 stub」，接著轉剩下的。
+    失敗的那一份不在「已經轉好」的清單裡，可能停在一半（內容已經搬到 `AGENTS.md`、`CLAUDE.md` 已經改寫、還沒 `git add` 完），訊息另外講明並給 `git status --short --ignored` 的指令
   - **它找的是跟自己同目錄的 gate**，不是專案 pre-commit 實際掛的那一份（同 `dd-stop.sh`）
   - **已知限制**：①被 `--exclude` 的目錄沒有 AGENTS.md，轉換之後那裡改了程式碼，gate 會要求 AGENTS.md 與 stub（AGENTS 模式的檢查 ③）
     ②工作區乾淨只看已追蹤的檔：未追蹤的 `CLAUDE.md` 會被轉換並 `git add`，其他未追蹤的檔不動
@@ -370,24 +376,36 @@
     | AGENTS.md 內容不同也當相同 | A4 的五則 |
     | `excluded` 只比字串前綴（`"$ex"*`） | 只有 A10「前綴不會誤中 docs/m2」 |
     | 不查暫停 | A12「迴圈暫停中」的四則（含「起點檔沒被建立」：沒擋下來就會去跑 gate） |
-    | 不查工作區 | A8「工作區有沒 commit 的改動」三則 |
+    | 不查工作區 | A8「工作區有沒 commit 的改動」三則、「改動已經 staged」的 exit 碼與 `said`、A3 的 `said "現在跑 --apply 會被拒絕"` |
+    | 工作區只看沒 staged 的（拿掉 `diff --cached` 那一半） | 只有 A8「改動已經 staged」三則。那一則 staged 的是文件：staged 程式碼的話 gate 會擋在欠帳那一關，照樣 exit 3，這個變異 0 紅（第一版就是這樣） |
     | 不查 gate 在不在 | 只有 A12「gate 不在同目錄」（判成輸出裡有 shell 錯誤） |
-    | 不查欠帳 | A12「有 SKIP 欠下還沒補」三則；同一個 repo 後面的四則是連鎖（已經轉掉了） |
+    | 不查欠帳 | A12「有 SKIP 欠下還沒補」的 exit 碼、「任何檔都沒被改」與三則 `said`；同一個 repo 後面的四則是連鎖（已經轉掉了） |
     | 欠帳檢查不清 `SKIP_DOC_CHECK` | A12「環境留著 SKIP_DOC_CHECK=1」兩則；同一個 repo 後面的三則是連鎖 |
-    | `is_stub` 的 `END` 改成恆假 | A2「重跑 --apply」兩則、A13「重跑 --apply 接著轉完」三則（重跑時把 stub 當成全文、撞上已有的 AGENTS.md） |
+    | 不印 gate 的欠帳清單 | 只有 A12 的 `said "未同步更新"` |
     | 不補缺的 stub | A11 的 `said "k/CLAUDE.md"`、「補上 stub」「已 staged」 |
-    | `--plan` 也照轉 | A3「任何檔都沒被改」與 `said "還沒改任何檔"`；A10、A11 的 `--apply` 是連鎖（`--plan` 留下 staged 的改動） |
-    | 不 `git add` | A1、A9、A11 的「已 staged」（已追蹤那幾份的 AGENTS.md 照樣綠：`git mv` 自己會 stage） |
-    | 未追蹤的也用 `git mv` | A1 的 exit 碼（變成 5）與根目錄、`u/` 那幾則 |
+    | `--exclude` 不管「缺 stub」那一組 | 只有 A11「--plan --exclude k」的 `not_said` |
+    | `--plan` 也照轉 | A3「任何檔都沒被改」、`said "還沒改任何檔"` 與 `said "  CLAUDE.md：1 行"`；A3 後面四則、A10 與 A11 的三則是連鎖（`--plan` 已經轉掉或留下 staged 的改動） |
+    | `--plan` 的提醒不印「現在跑 --apply 會被拒絕」 | 只有 A3 那則 `said` |
+    | 不印提到 CLAUDE.md 的行數 | A3 的兩則 `said`（`CLAUDE.md：1 行`、`AGENTS.md：1 行`）與 A16 的 `said` |
+    | 不 `git add` | A1、A5、A9、A11、A13 的「已 staged」（已追蹤那幾份的 AGENTS.md 照樣綠：`git mv` 自己會 stage） |
+    | 未追蹤的也用 `git mv` | A1 的 exit 碼（變成 5）、`said "都已 git add"`、`said "✅ 轉好 4 份"` 與根目錄、`u/` 那幾則；A1 後半與 A2 是連鎖 |
     | 列檔不加 `core.quotePath=false` | A9 的三則 |
-    | 連被 ignore 的也列 | A7 四則 |
-    | 轉完自己 commit | A1 的「已 staged」與「沒有自己 commit」 |
-    | 有擋住的檔照樣轉其他的 | A4、A6 |
+    | 連被 ignore 的也列 | A7 的 exit 碼（變成 4：被下面「路徑被 ignore」那一項擋下）與「根目錄照樣轉了」 |
+    | 檔名比對放寬（`*CLAUDE*.md`） | A7「沒被 ignore 的 CLAUDE.local.md 沒變」「MY-CLAUDE.md 沒變」「CLAUDE.local.md 沒被 git add」 |
+    | 轉完自己 commit | A1、A5、A9、A11 的「已 staged」、A1「沒有自己 commit」，以及 A1、A5、A9、A10、A11、A16 的「commit 過得了 gate」（已經沒有東西可以 commit） |
+    | 有擋住的檔照樣轉其他的 | A4、A6、A14、A15 |
+    | 不擋「未追蹤的 CLAUDE.md、AGENTS.md 被 ignore」 | A15 的 exit 碼（變成 5）與「任何檔都沒被改」 |
+    | 不查「根目錄被 `--exclude`」／不查「根目錄沒有記憶檔」 | A14 前三則／A14 後三則 |
+    | `cmp` 不加 `--` | A16 五則（`-x/` 那一份被判成內容不同，整支 exit 4） |
+    | `grep` 不加 `--` | A16 的 exit 碼（判成輸出裡有 shell 錯誤）與 `said` |
     | 根目錄先轉（`for pass in root sub`） | A13「根目錄那份排最後：還是全文」「gate 仍認 CLAUDE.md」 |
-    | 一份失敗照樣往下（`\|\| fail_at` 改成 `\|\| true`） | A13 的 exit 碼與上面那兩則 |
+    | 一份失敗照樣往下（`\|\| fail_at` 改成 `\|\| true`） | A13 的 exit 碼、`said "轉到 z/CLAUDE.md 時失敗"`、「失敗訊息列出已經轉好的那一份」與上面那兩則 |
+    | 失敗時不印已經轉好的清單 | 只有 A13「失敗訊息列出已經轉好的那一份」 |
+    | `is_stub` 的 `END` 改成恆假 | A2「重跑 --apply」兩則、A13「重跑 --apply 接著轉完」三則（重跑時把 stub 當成全文、撞上已有的 AGENTS.md） |
 
-    ⚠️ 沒有測試的：`CLAUDE.md` 存在而不是一般檔也不是 symlink（目錄）、同目錄的 `AGENTS.md` 是 symlink、`git add` 那一步失敗、`--exclude ./a` 的 `./` 前綴、`is_stub` 與 gate 那份有沒有漂移、`--plan` 的「現在跑 --apply 會被拒絕」提醒。
-    沒跑的：ubuntu 容器（bash 5、mawk）上的這張變異表。
+    ⚠️ `said` 的字串要挑只有那一段會印的：`--apply` 一開始就把分類清單整份印出來，清單裡有的路徑（`a/CLAUDE.md`）拿來斷言「失敗訊息有列」「欠帳清單有印」是恆真的（第一版 A12、A13 各有一則，2026-12-13 步驟 4 審查抓到）。
+    ⚠️ 沒有測試的：`CLAUDE.md` 存在而不是一般檔也不是 symlink（目錄）、同目錄的 `AGENTS.md` 是 symlink、要補 stub 的 `CLAUDE.md` 路徑被 ignore、已追蹤的檔在 `git add` 那一步失敗（失敗訊息裡「這一份可能停在一半」那兩行沒有斷言）、`--exclude ./a` 的 `./` 前綴、`is_stub` 與 gate 那份有沒有漂移。
+    沒跑的：ubuntu 容器（bash 5、mawk）上的這張變異表（測試本身在 ubuntu:24.04 跑過，root 與一般帳號各一次，都 exit 0）。
 - `githooks/pre-commit` — 本 repo 自用（dogfood）：先跑 `githooks/claude-md-size.sh --staged`（根目錄 CLAUDE.md 的大小上限，2026-11-16 加的；
   `SKIP_DOC_CHECK=1` 不跳過它），非 0 就擋下，再轉呼叫上面的 gate。那一層三個檔（hook、大小檢查、上限檔）的說明在 `githooks/CLAUDE.md`。
   **不部署**到 `~/.claude/`；啟用方式：`git config core.hooksPath scripts/githooks`。

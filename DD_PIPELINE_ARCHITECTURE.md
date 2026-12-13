@@ -171,6 +171,8 @@ claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp@latest
 實證來源為 `docs/measurements/2026-11-14-security-audit-trial/` 的試跑；2026-11-15 `review` skill 與它包的 `workflow-review` 命名空間指令退場 ——
 後者沒有隨附 LICENSE、查不出上游，前者只是包它的一層，取回與清理見 `UPGRADING.md`「已退場的元件」；2026-11-17 新增 `/dd-stop` 指令與它呼叫的 `scripts/dd-stop.sh`（暫停與恢復迴圈與 gate），
 起因是使用者要一個開關，腳本那一半的依據是 `tests/test-dd-stop.sh`，模型那一半的實測在 `docs/measurements/2026-11-17-dd-stop/`；
+2026-12-13 新增 `/dd-agents` 指令與它呼叫的 `scripts/dd-agents-md.sh`（把專案的 CLAUDE.md 轉成 AGENTS.md 加一行 CLAUDE.md），起因是使用者要把記憶檔改成 AGENTS.md、並要一個指令給既有專案轉，
+設計在 `docs/designs/2026-12-13-agents-md-design.md`，腳本的依據是 `tests/test-dd-agents.sh`，一行 CLAUDE.md 會不會帶入 AGENTS.md 的實測在 `docs/measurements/2026-12-13-agents-md-stub.md`，指令文字在拋棄式 repo 照做的結果記在 `docs/reviews/2026-12-13-agents-md/S2-judge.md`；
 2026-12-10 新增使用者層規則 `rules/api-design.md`，來源是使用者要求（借 ECC api-design 的概念），實證來源為 `docs/measurements/2026-12-10-api-rule/` 的行為驗收實跑；2026-12-13 新增 `rules/db-migration.md`、`api-design.md` 加冪等那一條，來源是使用者交代把 agent-skills 看出來的調整做進來，行為驗收在 `docs/measurements/2026-12-13-idempotency-rule/`）。
 零使用的 misc 桶與 deprecated 桶已於 2026-08-04 刪除，git 歷史可回溯。
 
