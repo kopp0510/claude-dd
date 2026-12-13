@@ -9,6 +9,7 @@
 | S1 | gate 自動偵測檔名、AGENTS 模式查 stub | DONE | — | `bash tests/test-gate.sh` exit 0；拋棄式 repo：沒轉換的照舊認 CLAUDE.md、根目錄是 stub 的認 AGENTS.md、缺 stub 的 commit 被擋 | ea9464a..66d7805 |
 | S2 | 轉換腳本與 `/dd-agents` 指令 | DONE | S1 | `bash tests/test-dd-agents.sh` exit 0；拋棄式 repo 跑 `--apply` 後每份 CLAUDE.md 變 stub、內容在 AGENTS.md、重跑無變化；`tests/test-install.sh` exit 0 | `2fbfc2a..cc7a2f0` |
 | S3 | 會讀寫記憶檔的元件改認解析結果（dd-init、dd-loop、task-planner、dd-stop、全域模板措辭） | DONE | S1、S2 | 拋棄式 repo 由沙盒 agent 照 repo 的 `commands/dd-init.md` 文字實跑：新專案建出 AGENTS.md＋stub、蓋章在 AGENTS.md；步驟 8 範圍指令在 AGENTS 模式列出 AGENTS.md；五支測試（含 `test-dd-agents.sh`）exit 0 | `b227170..dda1062` |
+| S3.5 | plan-review、design-brainstorm 讀規則的句子點名 AGENTS.md | IN_PROGRESS | S3 | 已轉換的拋棄式 repo：照新字派的 haiku 審查者 3 發都指出只寫在巢狀 `AGENTS.md` 的同步規則（判定先寫死在 `docs/measurements/2026-12-14-plan-review-agents-md.md`）；`review.workflow.js` 語法檢查過 | `acff637..` |
 | S4 | claude-dd 自己轉換，同步 CI、大小上限、README、架構文件 | TODO | S1、S2、S3 | 要轉的 31 份都是 stub、內容在 AGENTS.md，`templates/global/CLAUDE.md` 沒變；本機逐 step 跑 ci.yml lint job `fail=0`；五支測試（含 `test-dd-agents.sh`）exit 0；使用者部署後全新 `claude -p` 貼得出子目錄 AGENTS.md 才有的一行 | |
 
 - 狀態只有 `TODO`、`IN_PROGRESS`、`BLOCKED`、`DONE`；同一時間最多一段 `IN_PROGRESS`
@@ -128,6 +129,12 @@ D6 `commands/*.md` 與 skill 文字不可只靠新腳本行為（`--commands-onl
 | `scripts/check-claude-md.sh`、`scripts/dd-agents-md.sh`、`commands/dd-agents.md` | 不改 | S1、S2 做完 |
 | `scripts/githooks/*`、各層 `CLAUDE.md`、`skills/dd-loop/writing.md`、`lessons.md` | 不改 | S4（本 repo 自己轉換）或散文 |
 | `output-styles/*`、`rules/*`、`skills/security-audit/`、`skills/tech-diagram-gif/`、`skills/gate-guard/` | 不改 | 散文，或指全域 CLAUDE.md |
+
+### S3.5 plan-review、design-brainstorm 讀規則的句子點名 AGENTS.md
+2026-12-14 加的：S3 步驟 4 審查者 C 的 Important 4 當時留給使用者決定，使用者同意改字並補跑實測。S4 把 claude-dd 自己轉換之前要做完。
+- S3.5-1 判定先寫死：新增 `docs/measurements/2026-12-14-plan-review-agents-md.md`（做法、fixture、兩格判定、結論怎麼下），在跑任何一發之前 commit。驗證：`git log` 看得到這個 commit 早於結果。commit `docs: plan-review 審查者實測的判定（S3.5-1）`
+- S3.5-2 跑兩臂（舊字、新字各 3 發 haiku 審查者）並改字：`skills/plan-review/SKILL.md` 三句（裁決者範本一句、審查者範本兩句）、`skills/plan-review/review.workflow.js` 給裁決者的同一句、`skills/plan-review/CLAUDE.md`、`skills/design-brainstorm/SKILL.md` 第 1 步那一句；結果補進那份量測紀錄；CHANGELOG 未發布與本檔 S3「已知沒改的」改成實際結果。
+  驗證：用其他方式驗（改的是給模型讀的句子，沒有測試框架測得到）：兩格判定用指令從紀錄檔與報告判；`review.workflow.js` 照 `skills/plan-review/CLAUDE.md` 的寫法包成 async 函式跑 `node --check`；`design-brainstorm` 那句派一個 subagent 在已轉換的拋棄式 repo 乾跑第 1 步。commit `feat: plan-review、design-brainstorm 讀規則時認 AGENTS.md（S3.5-2）`
 
 ### S4 claude-dd 自己轉換
 - S4-1 順序：在乾淨的工作區先跑轉換（它不 commit），再改讀檔名的地方，最後一起 commit（轉換腳本在工作區不乾淨時拒絕；也不拆兩個 commit，中間那一版 CI 會紅）。要改的讀檔名處：`scripts/githooks/claude-md-size.sh` 的 `DOC` 與它印的訊息裡寫死的檔名、`tests/test-gate.sh` ⑯ 區段每一處寫死的檔名（`mk()`、`git rm -q --cached CLAUDE.md` 那行 fixture、`said` 比對字串、情境描述；用 `grep -n 'CLAUDE.md'` 在 ⑯ 區段逐筆看）、`scripts/githooks/CLAUDE.md`、`.github/workflows/ci.yml` 裡讀根目錄 `CLAUDE.md` 內容的 step（數字宣稱四個 `ck`、大小上限）改讀 `AGENTS.md`。轉換：跑 `bash scripts/dd-agents-md.sh --plan`、`--apply`，只帶 `--exclude templates/global/`（全域模板，D3）。使用者決定（2026-12-13）：`docs/measurements/` 底下 17 個實驗子目錄也一起轉，所以要轉的是 31 份、排除 1 份。動手前先 `--plan` 核對三組數字是 31／1／0（以當時 `git ls-files` 為準，對不上先查原因）。實驗子目錄只動記憶檔（rename＋建 stub），其他檔（`run.sh`、`out/`、輸入）一個位元組都不改。驗證：要轉的每份 `cmp` 等於 stub、同目錄 AGENTS.md 等於轉換前的內容（轉換前的內容用 `git show <S4 起點>:<路徑>` 取）；`git diff --quiet <S4 起點> -- templates/global/CLAUDE.md`；`git diff --stat <轉換前> -- docs/measurements` 列出的檔名只有 `CLAUDE.md` 與 `AGENTS.md`；ci.yml 改過的 step 各做一次負面測試（把被查的數字改壞一行要紅）；本機逐 step 跑 lint job、五支測試（含 ubuntu 容器 root 與一般帳號）。commit `chore: claude-dd 的記憶檔改成 AGENTS.md（S4-1）`
