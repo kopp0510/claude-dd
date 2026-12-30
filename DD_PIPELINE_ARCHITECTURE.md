@@ -162,7 +162,7 @@ claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp@latest
 ## 部署清單（使用率盤點制）
 
 依全 transcript 使用率盤點，repo 只保留有實證使用紀錄的元件並全數預設部署
-（清單 = 腳本頂部的部署陣列：`PROMOTED_*` 的 13 個 promoted Skills、4 個 promoted Agents，加上 dd-init、dd-stop、dd-agents 三個指令，以及 `DD_OUTPUT_STYLES` 的 `adhd.md`、`DD_RULES` 的 `api-design.md`、`db-migration.md`；
+（清單 = 腳本頂部的部署陣列：`PROMOTED_*` 的 14 個 promoted Skills、4 個 promoted Agents，加上 dd-init、dd-stop、dd-agents 三個指令，以及 `DD_OUTPUT_STYLES` 的 `adhd.md`、`DD_RULES` 的 `api-design.md`、`db-migration.md`；
 2026-08-04 盤點留存 9 skills，2026-08-10 新增自製 tech-diagram-gif（實證來源為當次對話的完整管線驗證），2026-09-30 新增只有 hook 的 gate-guard ——
 它不是「用過才收」的 skill，是補 gate 被 `--no-verify` 繞過的洞；2026-10-23 新增自製 plan-review，
 實證來源為 `docs/designs/2026-10-23-裁決審查-design.md` S1 驗收的實跑；2026-10-29 新增 ADHD output style，
@@ -173,7 +173,8 @@ claude mcp add --scope user context7 -- npx -y @upstash/context7-mcp@latest
 起因是使用者要一個開關，腳本那一半的依據是 `tests/test-dd-stop.sh`，模型那一半的實測在 `docs/measurements/2026-11-17-dd-stop/`；
 2026-12-13 新增 `/dd-agents` 指令與它呼叫的 `scripts/dd-agents-md.sh`（把專案的 CLAUDE.md 轉成 AGENTS.md 加一行 CLAUDE.md），起因是使用者要把記憶檔改成 AGENTS.md、並要一個指令給既有專案轉，
 設計在 `docs/designs/2026-12-13-agents-md-design.md`，腳本的依據是 `tests/test-dd-agents.sh`，一行 CLAUDE.md 會不會帶入 AGENTS.md 的實測在 `docs/measurements/2026-12-13-agents-md-stub.md`，指令文字在拋棄式 repo 照做的結果記在 `docs/reviews/2026-12-13-agents-md/S2-judge.md`；
-2026-12-10 新增使用者層規則 `rules/api-design.md`，來源是使用者要求（借 ECC api-design 的概念），實證來源為 `docs/measurements/2026-12-10-api-rule/` 的行為驗收實跑；2026-12-13 新增 `rules/db-migration.md`、`api-design.md` 加冪等那一條，來源是使用者交代把 agent-skills 看出來的調整做進來，行為驗收在 `docs/measurements/2026-12-13-idempotency-rule/`）。
+2026-12-10 新增使用者層規則 `rules/api-design.md`，來源是使用者要求（借 ECC api-design 的概念），實證來源為 `docs/measurements/2026-12-10-api-rule/` 的行為驗收實跑；2026-12-13 新增 `rules/db-migration.md`、`api-design.md` 加冪等那一條，來源是使用者交代把 agent-skills 看出來的調整做進來，行為驗收在 `docs/measurements/2026-12-13-idempotency-rule/`；
+2026-12-30 新增自製 client-quote（user-invoked），來源是使用者直接要求，依據為 `skills/client-quote/scripts/test_client_quote.py` 與 `docs/measurements/2026-12-30-client-quote-dryrun.md` 的乾跑）。
 零使用的 misc 桶與 deprecated 桶已於 2026-08-04 刪除，git 歷史可回溯。
 
 目的：控制每個 session 的 context 稅（skill 清單載入 system prompt 有
@@ -284,6 +285,7 @@ gate 要求的是「每個含程式碼的目錄一份 `CLAUDE.md`」，而不是
 | `--help` smoke test | 腳本連起碼的執行都掛掉 |
 | Skill hook 路徑驗證（`validate_skill_hooks`） | vendored skill 帶相對路徑 hook 混進部署 |
 | tech-diagram-gif 幾何閘門自我測試（`test-verify-geometry.py`） | 檢查腳本自己壞掉而不自知 —— 全判通過（漏檢）與全判失敗（假陽性）外觀上都像正常結果 |
+| client-quote 計算與洩漏檢查測試（`test_client_quote.py`） | 金額、稅、毛利率或時程算錯；必填欄位缺了卻照算；內部成本出現在業者版而 `check` 沒抓到；估工時之前就印出業者出價。只在 ubuntu 跑，沒有涵蓋 Python 3.9 |
 | error-capture hook 行為測試（`test-error-capture.sh`） | 逐行比對的語意迴歸（exclusion 一票否決、只讀 stderr、回報最後一行、Context 空白或截斷、jq/python3 單分支）—— 這類失效都是零輸出 exit 0，shellcheck 驗不出來。另守大輸出效能：每個案例限時 5 秒，bash 3.2 的超線性字串替換會被砍掉（只在 `bash32` job 有牙）。pattern／exclusion 清單只有情境用到的那幾項受保護，非系統性涵蓋 |
 | gate-guard hook 行為測試（`test-guard-no-verify.sh`） | 該擋的 `git commit --no-verify`／`-n`／`core.hooksPath` 沒擋（零輸出 exit 0，跟「沒人繞過」長得一樣），或誤擋 `git config core.hooksPath`、`git log -n`、訊息內文的 `-n`；jq 與 python3 兩條分支都跑 |
 | 陣列 ↔ 目錄一致性（`ALL_*` 四組 + `DD_SCRIPTS ↔ scripts/*.sh` + `DD_OUTPUT_STYLES ↔ output-styles/*.md` + `DD_RULES ↔ rules/*.md`） | 陣列漏列 / 目錄改名未同步 / 新腳本、新風格或新規則沒進部署清單 |
@@ -345,6 +347,7 @@ ls -d ~/.claude/skills/{communication,development,documentation,git,security} 2>
 Root MIT（LICENSE）。vendored 內容各自附上游授權
 （`skills/writing-great-skills/LICENSE.txt`、`skills/frontend-design/LICENSE.txt`（Apache-2.0，有歸屬要求）、
 `skills/tech-diagram-gif/LICENSE.txt`、`skills/self-improving-agent/LICENSE`、`skills/security-audit/LICENSE.txt`（cloudflare/security-audit-skill，MIT）、`output-styles/LICENSE.txt`（i-have-adhd，MIT，只借規則，逐節去向見該檔）、`rules/LICENSE.txt`（affaan-m/ECC 與 addyosmani/agent-skills，都是 MIT，只借概念，逐條來源見該檔）、
+`skills/client-quote/LICENSE.txt`（自製；只借 Leanware-io/software-estimation-skills（MIT）與 ecappa/web-dev-estimation（宣告 Apache-2.0、沒附全文）的概念，逐項見該檔）、
 `agents/LICENSE.txt`（anthropics/claude-plugins-official，Apache-2.0：`code-simplifier.md` 與官方檔只差 model 與一行改動說明、`code-reviewer.md` 是改過的檔，比對結果見該檔；另記 `code-reviewer.md` 與 `senior-devops.md` 各有一段改編自 addyosmani/agent-skills（MIT）的概念）），
 收編規則見根目錄 AGENTS.md「第三方 Skill / Agent 收編檢查清單」。
 原本有一個例外 `commands/workflow-review/`（第三方，`e5137e4` 收編，未隨附 LICENSE、上游 repo 從未記錄，不符收編檢查清單第 1 項）：

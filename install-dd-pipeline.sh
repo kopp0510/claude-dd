@@ -38,6 +38,7 @@ WORKFLOWS_DIR="$CLAUDE_DIR/workflows"       # skill 附帶的 Workflow 腳本（
 # 註：原 misc 桶（11 skills / 5 NS commands）與 deprecated 桶（34 skills /
 # 17 agents / 6 dd 指令 / 13 NS commands）均已於 2026-08-04 刪除。
 PROMOTED_SKILLS=(
+    "client-quote"           # user-invoked（disable-model-invocation）：業者需求估價，附 Python 標準庫腳本
     "code-simplifier"
     "dd-loop"                # 8 步迴圈的做法細則：全域 §3.9 明寫呼叫
     "design-brainstorm"

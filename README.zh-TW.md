@@ -45,7 +45,7 @@ cd claude-dd
 沒有執行權限就先 `chmod +x install-dd-pipeline.sh`。進度顯示為 7 步（`1/7` … `7/7`）：
 
 1. 檢查基礎環境（缺硬性需求就中止；可選項只提示）
-2. 安裝 13 個 promoted Skills 到 `~/.claude/skills/`
+2. 安裝 14 個 promoted Skills 到 `~/.claude/skills/`
 3. 安裝 4 個 promoted Agents 到 `~/.claude/agents/`
 4. 檢查 MCP（唯讀，不安裝）
 5. 登記官方 Plugin（claude-md-management、skill-creator）；不在磁碟上時跳過；讀不到版本時跳過，並印出該跑的 `claude plugin install` 指令
@@ -142,12 +142,13 @@ git pull && ./install-dd-pipeline.sh --force
 | `/dd-agents`（可加 `--exclude <路徑>`） | 把這個專案的記憶檔從 `CLAUDE.md` 轉成 `AGENTS.md`：內容搬到同目錄的 `AGENTS.md`，原地留一行 `@AGENTS.md` 的 `CLAUDE.md`。先列清單、問過才轉，轉完開一個 commit、不 push；檔案內文不改；開著的對話要重開 |
 | `/output-style ADHD` | 開啟 ADHD 回覆風格（先求短、預設一則最多 10 行，第一句是動作、步驟編號、每輪講進度、清單短、無開場收尾、繁中白話）；`/output-style default` 關閉。Claude Code 啟動時才讀風格檔，裝好要重開。只對目前專案生效（寫進 `.claude/settings.local.json`）；要全專案預設，在 `~/.claude/settings.json` 設 `"outputStyle": "ADHD"` —— 但專案層 `.claude/settings*.json` 的 `outputStyle` 會蓋過它 |
 
-## Promoted Skills（預設部署，13 個）
+## Promoted Skills（預設部署，14 個）
 
 > 「Promoted」指該元件有實證使用紀錄，因此預設部署。唯一的例外是 `gate-guard`：它是 gate 的防護，不是「用過才收」的 skill。
 
 | Skill | 說明 |
 |-------|------|
+| client-quote | 業者需求估價：讀需求（文字或整個資料夾），估人工與搭配 AI 的工時、時程，跟業者出價比，產出內部報價單與業者版報價單（user-invoked，用 `/client-quote` 叫；需要 Python 3.9 以上） |
 | code-simplifier | 程式碼簡化（迴圈步驟 3 的 wrapper） |
 | dd-loop | 8 步迴圈各步的做法細則（起點與範圍、步驟 4 派工與報告落地、步驟 8 範圍）；全域 §3.9 在段落開始與步驟 3、4、8 前明寫呼叫 |
 | design-brainstorm | 蘇格拉底式設計對話（事實自己查、決策才問人） |
@@ -215,6 +216,7 @@ vendored 內容，各自附上游授權檔：
 | `skills/security-audit/LICENSE.txt` | MIT | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)（Cloudflare, Inc.） |
 | `output-styles/LICENSE.txt` | MIT | [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd)（只借規則，逐節去向見該檔） |
 | `rules/LICENSE.txt` | MIT | [affaan-m/ECC](https://github.com/affaan-m/ECC)（只借 `skills/api-design` 的概念）與 [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)（只借冪等與資料庫改結構的概念）；逐條來源見該檔 |
+| `skills/client-quote/LICENSE.txt` | MIT（自製） | 只借概念：[Leanware-io/software-estimation-skills](https://github.com/Leanware-io/software-estimation-skills)（MIT）、[ecappa/web-dev-estimation](https://github.com/ecappa/web-dev-estimation)（宣告 Apache-2.0，沒附授權全文）；借了哪些見該檔 |
 
 收編規則見 [CLAUDE.md「第三方 Skill / Agent 收編檢查清單」](CLAUDE.md)。
 

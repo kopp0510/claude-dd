@@ -45,7 +45,7 @@ cd claude-dd
 If the script isn't executable, run `chmod +x install-dd-pipeline.sh` first. Progress is shown as 7 steps (`1/7` … `7/7`):
 
 1. Check the environment (missing a hard requirement aborts; optional extras are notices only)
-2. Install 13 promoted Skills into `~/.claude/skills/`
+2. Install 14 promoted Skills into `~/.claude/skills/`
 3. Install 4 promoted Agents into `~/.claude/agents/`
 4. Check MCP servers (read-only, installs nothing)
 5. Register the official plugins (claude-md-management, skill-creator); one that isn't on disk is skipped; one with no readable version is skipped with the `claude plugin install` command to run
@@ -140,12 +140,13 @@ Every **feature increment** runs this (defined in global CLAUDE.md §3.9; the pr
 | `/dd-agents` (optionally `--exclude <path>`) | Convert this project's memory files from `CLAUDE.md` to `AGENTS.md`: the content moves to `AGENTS.md` in the same directory and a one-line `CLAUDE.md` containing `@AGENTS.md` stays in its place. It lists what it will do and asks first, then makes one commit and does not push; file contents are not rewritten; open conversations need a restart |
 | `/output-style ADHD` | Turn on the ADHD response style (short first — 10 lines per reply by default — then action first, numbered steps, progress every turn, short lists, no preamble or closers; written in Traditional Chinese); `/output-style default` turns it off. Claude Code reads style files at startup, so restart after installing. It applies to the current project only (saved to `.claude/settings.local.json`); for a default everywhere, set `"outputStyle": "ADHD"` in `~/.claude/settings.json` — a project's own `.claude/settings*.json` `outputStyle` still wins |
 
-## Promoted Skills (13, deployed by default)
+## Promoted Skills (14, deployed by default)
 
 > "Promoted" means the component has an evidenced usage record and therefore ships by default. One exception: `gate-guard` is a safeguard for the gate, not a skill that earned its place through use.
 
 | Skill | Description |
 |-------|-------------|
+| client-quote | Quote a client request: reads their requirements (text or a whole folder), estimates human and AI-assisted hours and the schedule, compares the result with what the client offers, and writes an internal quote plus a client-facing one (user-invoked — run it with `/client-quote`; needs Python 3.9+) |
 | code-simplifier | Code simplification (the wrapper used at step 3 of the loop) |
 | dd-loop | How each step of the 8-step loop is done (start point and range, step-4 dispatch and filed reports, step-8 range); global §3.9 calls it at the start of each increment and before steps 3, 4 and 8 |
 | design-brainstorm | Socratic design dialogue — look facts up yourself, only ask the human about decisions |
@@ -213,6 +214,7 @@ Vendored content, each shipping its own upstream licence file:
 | `skills/security-audit/LICENSE.txt` | MIT | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) (Cloudflare, Inc.) |
 | `output-styles/LICENSE.txt` | MIT | [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (rules only; see the file for where each section went) |
 | `rules/LICENSE.txt` | MIT | [affaan-m/ECC](https://github.com/affaan-m/ECC) (concepts from `skills/api-design` only) and [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) (concepts for idempotency and database schema changes only); see the file for where each item came from |
+| `skills/client-quote/LICENSE.txt` | MIT (own work) | concepts only from [Leanware-io/software-estimation-skills](https://github.com/Leanware-io/software-estimation-skills) (MIT) and [ecappa/web-dev-estimation](https://github.com/ecappa/web-dev-estimation) (declares Apache-2.0, ships no licence text); see the file for which ones |
 
 Intake rules: [CLAUDE.md, "第三方 Skill / Agent 收編檢查清單"](CLAUDE.md) *(Traditional Chinese)*.
 

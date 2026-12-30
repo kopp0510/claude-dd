@@ -53,6 +53,10 @@ jobs:
       - name: tech-diagram-gif 幾何閘門自我測試（變異 / 回歸 / 警告案例）
         run: python3 skills/tech-diagram-gif/scripts/test-verify-geometry.py
 
+      # 金額算錯或內部成本漏進業者版時，腳本照樣 exit 0、印得很正常 —— 只有手算過的案例抓得到。純標準庫。
+      - name: client-quote 計算與洩漏檢查測試
+        run: python3 skills/client-quote/scripts/test_client_quote.py
+
       # 這支 hook 的失效是完全靜默的（零輸出、exit 0，與「真的沒錯誤」無法區分），
       # shellcheck 與 bash -n 都驗不出來 —— 只有行為測試抓得到。純 bash，無外部依賴。
       - name: error-capture hook 行為測試（觸發 / 靜默各情境）

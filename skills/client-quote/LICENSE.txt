@@ -1,0 +1,23 @@
+client-quote 的內容是自製的，依本 repo 根目錄 LICENSE（MIT）授權。
+
+下列兩個專案只借了概念，沒有複製檔案、程式碼、數字表或成段文字。2026-12-30 讀的版本如下。
+
+1. Leanware-io/software-estimation-skills（commit b36a5ee，MIT License，附 LICENSE 檔）
+   借用的概念，用在 references/estimation.md 與 SKILL.md：
+   - 需求先編號，每個工作項目連回需求編號
+   - 風險天數加在有風險的那一項，不另列預備金
+   - 估完之前不看預算
+   - AI 省多少看產出能不能用機器檢查；要靠人判斷的省得少
+   - 每個項目用同一份 JSON 交給腳本計算
+   - 列出會改變金額的待釐清問題
+   沒有借用：節省比例表、九項評分與權重、市場費率研究、Excel 產生器、結尾的廣告文字。
+
+2. ecappa/web-dev-estimation（commit c61fb1c）
+   授權狀態：SKILL.md 的 frontmatter、package.json 與 README 宣告 Apache-2.0；該 repo 沒有附授權全文。
+   借用的概念，用在 references/estimation.md：
+   - 依工作類型分開看 AI 的效果
+   - 規格不清楚時 AI 的返工代價更高
+   - 接手現有系統要先讀程式碼再估
+   沒有借用：倍率表、參考時數表、輸出格式與結尾署名。
+
+也看過 liangdabiao/market-insight-claude-skill（沒有授權宣告），沒有借用任何內容。
